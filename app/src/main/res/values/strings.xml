@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">NotiLab</string>
+    <string name="channel_replaced">替换通知</string>
+    <string name="channel_original">验证用原通知</string>
+</resources>
