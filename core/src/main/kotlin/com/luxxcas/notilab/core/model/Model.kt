@@ -36,6 +36,7 @@ data class EvaluationContext(
 sealed interface Condition {
     fun matches(ctx: EvaluationContext): Boolean
 
+    @Serializable
     data class AppPackage(val packages: Set<String>, val exclude: Boolean = false) : Condition {
         override fun matches(ctx: EvaluationContext): Boolean {
             val hit = ctx.event.packageName in packages
@@ -43,6 +44,7 @@ sealed interface Condition {
         }
     }
 
+    @Serializable
     data class TextMatch(
         val fields: Set<TextField> = setOf(TextField.TITLE, TextField.BODY, TextField.BIG_TEXT),
         val patterns: List<String>,
@@ -68,6 +70,7 @@ sealed interface Condition {
         }
     }
 
+    @Serializable
     data class TimeWindow(val startMinute: Int, val endMinute: Int) : Condition {
         override fun matches(ctx: EvaluationContext): Boolean {
             val now = ctx.nowMinuteOfDay
@@ -76,6 +79,7 @@ sealed interface Condition {
         }
     }
 
+    @Serializable
     data class Weekday(val days: Set<Int>) : Condition {
         override fun matches(ctx: EvaluationContext): Boolean = ctx.weekday in days
     }
@@ -84,10 +88,13 @@ sealed interface Condition {
 /** Actions describe intent only; side effects are applied by adapters. */
 @Serializable
 sealed interface RuleAction {
+    @Serializable
     data class ReplaceContent(val titleTemplate: String? = null, val bodyTemplate: String? = null) : RuleAction
 
+    @Serializable
     data class ReplaceSound(val profileId: String) : RuleAction
 
+    @Serializable
     data object Suppress : RuleAction
 }
 

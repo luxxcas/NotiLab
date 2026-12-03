@@ -11,6 +11,7 @@ import com.luxxcas.notilab.core.port.ConfigStore
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.modules.subclass
 import java.io.File
 
 @Serializable
