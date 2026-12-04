@@ -16,7 +16,7 @@ import com.luxxcas.notilab.app.AppContainer
 import com.luxxcas.notilab.core.model.BindingScope
 import com.luxxcas.notilab.core.model.SoundBinding
 import com.luxxcas.notilab.core.model.SoundProfile
-import top.yukonga.miuix.kmp.basic.Divider
+import top.yukonga.miuix.kmp.basic.HorizontalDivider
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
@@ -32,7 +32,7 @@ fun SoundProfilesScreen(state: UiState, onOpenChannel: (String) -> Unit) {
                 MButton("系统设置") { onOpenChannel(p.channelId) }
             }
         }
-        Divider()
+        HorizontalDivider()
         MTextField(newName, { newName = it }, "新方案名称", Modifier.fillMaxWidth())
         MButton("新建方案") {
             if (newName.isNotBlank()) {
@@ -54,7 +54,7 @@ fun BindingsScreen(state: UiState) {
         snap.bindings.forEach { b ->
             MText("${b.scope} · ${b.targetKey.ifEmpty { "全局" }} → ${snap.profiles.firstOrNull { it.id == b.profileId }?.label ?: b.profileId}")
         }
-        Divider()
+        HorizontalDivider()
         MText("全局默认：${snap.profiles.firstOrNull { it.id == snap.bindings.firstOrNull { it.scope == BindingScope.GLOBAL }?.profileId }?.label ?: "未设置"}")
         MButton("设全局默认") {
             snap.profiles.firstOrNull()?.let { p ->

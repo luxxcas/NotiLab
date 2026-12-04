@@ -18,7 +18,7 @@ import com.luxxcas.notilab.core.model.Condition
 import com.luxxcas.notilab.core.model.Rule
 import com.luxxcas.notilab.core.model.RuleAction
 import com.luxxcas.notilab.core.model.SoundStrategy
-import top.yukonga.miuix.kmp.basic.Divider
+import top.yukonga.miuix.kmp.basic.HorizontalDivider
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /** Rule list + editor using Miuix widgets. Types map to dedicated forms (exhaustive when). */
@@ -38,7 +38,7 @@ fun RuleListScreen(state: UiState) {
                 }
                 MButton("编辑") { state.editingRuleId = rule.id }
             }
-            Divider()
+            HorizontalDivider()
         }
         MButton("新建规则") {
             val id = "rule-${System.currentTimeMillis()}"

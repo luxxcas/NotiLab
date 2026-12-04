@@ -21,7 +21,7 @@ import com.luxxcas.notilab.app.AppContainer
 import com.luxxcas.notilab.core.model.SoundStrategy
 import com.luxxcas.notilab.notification.capture.DiagLog
 import com.luxxcas.notilab.notification.permission.PermissionHelper
-import top.yukonga.miuix.kmp.basic.Divider
+import top.yukonga.miuix.kmp.basic.HorizontalDivider
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
@@ -59,7 +59,7 @@ fun LogScreen(state: UiState) {
     Column(Modifier.fillMaxWidth().padding(12.dp).verticalScroll(rememberScrollState())) {
         MText("诊断日志（${lines.size}）", style = MiuixTheme.textStyles.title3)
         MText("已脱敏：不记录完整通知正文", style = MiuixTheme.textStyles.body2)
-        Divider()
+        HorizontalDivider()
         lines.forEach { MText(it, style = MiuixTheme.textStyles.body2) }
     }
 }
@@ -78,7 +78,7 @@ fun SettingsScreen(
         MText("通知发布: ${if (PermissionHelper.postNotificationsGranted(ctx)) "已授权" else "未授权"}")
         MButton("授予通知读取权限", onGrantNls)
         MButton("应用详情（开启自启动）", onAutostart)
-        Divider()
+        HorizontalDivider()
         Row(verticalAlignment = Alignment.CenterVertically) {
             MCheckbox(checked = snap.shadowMode, onCheckedChange = { AppContainer.config?.setFlag(shadow = it); state.refresh() })
             MText("影子模式（只记录不改写）")
@@ -87,7 +87,7 @@ fun SettingsScreen(
             MCheckbox(checked = snap.logEnabled, onCheckedChange = { AppContainer.config?.setFlag(log = it); state.refresh() })
             MText("启用诊断日志")
         }
-        Divider()
+        HorizontalDivider()
         MText("声音策略（全局默认）", style = MiuixTheme.textStyles.title4)
         SoundStrategy.values().forEach { s ->
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -103,7 +103,7 @@ fun SettingsScreen(
         }
         MText("策略 A 需先把来源 App 的通知声音在系统设置里设为「无」", style = MiuixTheme.textStyles.body2)
         MButton("NotiLab 普通方案设置") { onChannel("notilab_normal") }
-        Divider()
+        HorizontalDivider()
         MButton("导出配置（写入诊断日志）", onExport)
         MTextField(importText, { importText = it }, "粘贴配置 JSON 导入", Modifier.fillMaxWidth())
         MButton("导入配置") { if (importText.isNotBlank()) { onImport(importText); state.refresh() } }
