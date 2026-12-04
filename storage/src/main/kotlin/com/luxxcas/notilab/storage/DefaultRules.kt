@@ -12,6 +12,9 @@ object DefaultRules {
         SoundProfile("sound-silent", "静音", "notilab_silent", silent = true)
     )
 
+    /** M0 test sources. M1 will replace with the user-facing app picker. */
+    val watchedPackages = setOf("com.tencent.mobileqq", "com.tencent.mm", "com.smjcco.wxpusher")
+
     /** Critical packages never rewritten: calls, SMS, alarms, system UI. */
     val safetyPackages = setOf(
         "com.android.phone", "com.android.dialer", "com.google.android.dialer",
@@ -19,15 +22,25 @@ object DefaultRules {
         "com.android.deskclock", "com.google.android.deskclock", "com.android.systemui"
     )
 
-    /** WeChat notifications containing ## or QQ mailbox reminder -> keep text, switch sound. */
+    /**
+     * M0 verification rule: any message notification containing ## -> keep original text,
+     * switch to the "normal" sound profile. Source apps include QQ, WeChat and WxPusher
+     * so the three M0 hypotheses can be verified with whichever app is convenient.
+     */
     val all = listOf(
         Rule(
-            id = "rule-m0-wechat-mail",
-            name = "微信邮箱提醒换音",
+            id = "rule-m0-keyword-sound",
+            name = "## 关键词换音（M0 验证）",
             priority = 10,
             conditions = listOf(
-                Condition.AppPackage(setOf("com.tencent.mm")),
-                Condition.TextMatch(patterns = listOf("##", "QQ邮箱提醒"))
+                Condition.AppPackage(
+                    setOf(
+                        "com.tencent.mobileqq",
+                        "com.tencent.mm",
+                        "com.smjcco.wxpusher"
+                    )
+                ),
+                Condition.TextMatch(patterns = listOf("##"))
             ),
             actions = listOf(
                 RuleAction.ReplaceContent(titleTemplate = "{{title}}", bodyTemplate = "{{body}}"),

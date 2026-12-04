@@ -28,7 +28,7 @@ class JsonConfigStore(private val context: Context) : ConfigStore {
         return AppSnapshot(
             rules = DefaultRules.all,
             profiles = DefaultRules.profiles,
-            watchedPackages = stored.watchedPackages,
+            watchedPackages = DefaultRules.watchedPackages,
             shadowMode = stored.shadowMode,
             watchAll = false,
             safetyExempt = DefaultRules.safetyPackages
