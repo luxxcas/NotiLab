@@ -22,6 +22,16 @@ enum class TextField { TITLE, BODY, BIG_TEXT }
 enum class TextMode { ANY, ALL }
 enum class MatchMode { ALL, ANY }
 
+/** Optional strategy for suppressing the source app's original notification sound. */
+enum class SoundStrategy {
+    /** Keep current behaviour: original sound and replacement sound may overlap. */
+    NONE,
+    /** Mute the notification stream briefly around the cancel+notify sequence. Experimental. */
+    INSTANT_MUTE,
+    /** Source app channel is muted by the user; NotiLab reposts every notification. */
+    FULL_TAKEOVER
+}
+
 /** Evaluation context built from the event plus pure environment facts. */
 data class EvaluationContext(
     val event: NotificationEvent,
@@ -83,6 +93,16 @@ sealed interface Condition {
     data class Weekday(val days: Set<Int>) : Condition {
         override fun matches(ctx: EvaluationContext): Boolean = ctx.weekday in days
     }
+
+    @Serializable
+    data class ScreenState(val on: Boolean) : Condition {
+        override fun matches(ctx: EvaluationContext): Boolean = ctx.screenOn == on
+    }
+
+    @Serializable
+    data class PowerState(val charging: Boolean) : Condition {
+        override fun matches(ctx: EvaluationContext): Boolean = ctx.charging == charging
+    }
 }
 
 /** Actions describe intent only; side effects are applied by adapters. */
@@ -96,7 +116,13 @@ sealed interface RuleAction {
 
     @Serializable
     data object Suppress : RuleAction
+
+    /** M2: forward the notification to a configured destination. No platform concepts here. */
+    @Serializable
+    data class Forward(val destinationId: String, val mode: ForwardMode = ForwardMode.VERBATIM) : RuleAction
 }
+
+enum class ForwardMode { OFF, VERBATIM, TEMPLATE }
 
 @Serializable
 data class Rule(
@@ -108,7 +134,15 @@ data class Rule(
     val conditions: List<Condition> = emptyList(),
     val actions: List<RuleAction> = emptyList(),
     val stopOnMatch: Boolean = true,
-    val categoryId: String? = null
+    val categoryId: String? = null,
+    val soundStrategy: SoundStrategy = SoundStrategy.NONE
+)
+
+@Serializable
+data class KeywordCategory(
+    val id: String,
+    val label: String,
+    val color: String = "#7F77DD"
 )
 
 @Serializable
@@ -132,13 +166,20 @@ enum class BindingScope { GLOBAL, APP, CATEGORY, APP_CATEGORY }
 data class ResolvedSound(val profileId: String?, val scope: BindingScope?)
 
 /** Engine output. Pure data, no platform objects. */
+data class ForwardRequest(
+    val destinationId: String,
+    val mode: ForwardMode = ForwardMode.VERBATIM
+)
+
 data class Decision(
     val matchedRuleId: String? = null,
     val categoryId: String? = null,
     val title: String? = null,
     val body: String? = null,
     val soundProfileId: String? = null,
-    val suppress: Boolean = false
+    val suppress: Boolean = false,
+    val soundStrategy: SoundStrategy = SoundStrategy.NONE,
+    val forwardRequests: List<ForwardRequest> = emptyList()
 ) {
     val matched: Boolean get() = matchedRuleId != null
 }

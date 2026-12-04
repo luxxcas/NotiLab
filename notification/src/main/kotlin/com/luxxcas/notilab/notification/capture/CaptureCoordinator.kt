@@ -3,9 +3,12 @@ package com.luxxcas.notilab.notification.capture
 import android.service.notification.StatusBarNotification
 import com.luxxcas.notilab.core.engine.RuleEngineImpl
 import com.luxxcas.notilab.core.engine.SoundResolver
+import com.luxxcas.notilab.core.model.Decision
 import com.luxxcas.notilab.core.model.EvaluationContext
 import com.luxxcas.notilab.core.model.NotificationEvent
+import com.luxxcas.notilab.core.model.SoundStrategy
 import com.luxxcas.notilab.core.port.ConfigStore
+import com.luxxcas.notilab.notification.channel.FullTakeoverPolicy
 import com.luxxcas.notilab.notification.writer.NotificationRewriter
 import java.util.Calendar
 
@@ -14,13 +17,14 @@ class CaptureCoordinator(
     private val config: ConfigStore,
     private val rewriter: NotificationRewriter,
     private val cancelOriginal: (String) -> Unit,
-    private val selfPackage: String
+    private val selfPackage: String,
+    private val soundSuppressor: SoundSuppressor? = null,
+    private val takeoverPolicy: FullTakeoverPolicy? = null
 ) {
     private val ruleEngine = RuleEngineImpl()
     private val soundResolver = SoundResolver()
     private val lastFingerprint = mutableMapOf<String, String>()
 
-    /** Critical packages never rewritten, even if the user adds them to the watch list. */
     private val SAFETY_ALWAYS_BLOCK = setOf(
         "com.android.phone", "com.android.dialer", "com.google.android.dialer",
         "com.android.messaging", "com.google.android.apps.messaging",
@@ -35,25 +39,28 @@ class CaptureCoordinator(
         if (!snapshot.watchAll && event.packageName !in snapshot.watchedPackages) return
 
         val fp = event.fingerprint()
-        if (lastFingerprint[event.key] == fp) {
-            DiagLog.add("跳过：同 key 内容未变 ${event.packageName}")
-            return
-        }
-
-        val cal = Calendar.getInstance()
-        val ctx = EvaluationContext(
-            event = event,
-            nowMinuteOfDay = cal.get(Calendar.HOUR_OF_DAY) * 60 + cal.get(Calendar.MINUTE),
-            weekday = when (cal.get(Calendar.DAY_OF_WEEK)) {
-                Calendar.SUNDAY -> 7
-                else -> cal.get(Calendar.DAY_OF_WEEK) - 1
-            }
-        )
-        val decision = ruleEngine.evaluate(ctx, snapshot.rules)
+        if (lastFingerprint[event.key] == fp) return
         lastFingerprint[event.key] = fp
 
+        val ctx = EvaluationContext(
+            event = event,
+            nowMinuteOfDay = Calendar.getInstance().let { it.get(Calendar.HOUR_OF_DAY) * 60 + it.get(Calendar.MINUTE) },
+            weekday = Calendar.getInstance().get(Calendar.DAY_OF_WEEK).let { if (it == Calendar.SUNDAY) 7 else it - 1 }
+        )
+        val decision = ruleEngine.evaluate(ctx, snapshot.rules)
+        val strategy = effectiveStrategy(decision, snapshot.nativeSoundStrategy)
+
+        // Full takeover: even non-matching notifications are reposted via an echo channel.
         if (!decision.matched) {
-            DiagLog.add("未命中 ${event.packageName}: ${event.title.take(20)}")
+            if (strategy == SoundStrategy.FULL_TAKEOVER && takeoverPolicy != null) {
+                val echo = takeoverPolicy.channelIdFor(event.packageName)
+                val echoProfile = com.luxxcas.notilab.core.model.SoundProfile(
+                    id = "echo_${event.packageName}", label = "复刻原声", channelId = echo
+                )
+                repost(sbn, event, Decision(), SoundStrategy.NONE, snapshot.profiles + echoProfile)
+            } else {
+                DiagLog.add("未命中 ${event.packageName}: ${event.title.take(20)}")
+            }
             return
         }
 
@@ -61,22 +68,45 @@ class CaptureCoordinator(
             event.packageName, decision.categoryId, decision.soundProfileId, snapshot.bindings
         )
         val resolved = if (sound.profileId != null) decision.copy(soundProfileId = sound.profileId) else decision
-        DiagLog.add("命中 rule=${decision.matchedRuleId} sound=${sound.profileId} scope=${sound.scope}")
+        DiagLog.add("命中 rule=${decision.matchedRuleId} sound=${sound.profileId} scope=${sound.scope} strategy=$strategy")
 
         if (snapshot.shadowMode) {
             DiagLog.add("影子模式：不改写")
             return
         }
-
         if (resolved.suppress) {
             runCatching { cancelOriginal(event.key) }
             return
         }
+        repost(sbn, event, resolved, strategy, snapshot.profiles)
+    }
 
-        runCatching {
+    private fun effectiveStrategy(
+        decision: Decision,
+        global: SoundStrategy
+    ): SoundStrategy = when {
+        decision.soundStrategy != SoundStrategy.NONE -> decision.soundStrategy
+        else -> global
+    }
+
+    private fun repost(
+        sbn: StatusBarNotification,
+        event: NotificationEvent,
+        decision: Decision,
+        strategy: SoundStrategy,
+        profiles: List<com.luxxcas.notilab.core.model.SoundProfile>
+    ) {
+        val sequence = {
             cancelOriginal(event.key)
-            val result = rewriter.repost(sbn, event, resolved, snapshot.profiles)
+            val result = rewriter.repost(sbn, event, decision, profiles)
             DiagLog.add(if (result.isSuccess) "替换成功 -> ${event.key}" else "替换失败: ${result.exceptionOrNull()?.message}")
+        }
+        runCatching {
+            if (strategy == SoundStrategy.INSTANT_MUTE && soundSuppressor != null) {
+                soundSuppressor.withMutedSound(sequence)
+            } else {
+                sequence()
+            }
         }.onFailure { DiagLog.add("替换异常，保留原通知: ${it.message}") }
     }
 
@@ -84,4 +114,6 @@ class CaptureCoordinator(
         lastFingerprint.remove(key)
         rewriter.forget(key)
     }
+
+    fun onServiceLost() { soundSuppressor?.forceRestore("NLS disconnected") }
 }

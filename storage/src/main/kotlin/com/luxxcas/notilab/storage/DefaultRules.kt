@@ -1,12 +1,15 @@
 package com.luxxcas.notilab.storage
 
 import com.luxxcas.notilab.core.model.Condition
+import com.luxxcas.notilab.core.model.KeywordCategory
 import com.luxxcas.notilab.core.model.Rule
 import com.luxxcas.notilab.core.model.RuleAction
 import com.luxxcas.notilab.core.model.SoundProfile
 
-/** M0 defaults. M1 will move these to user-editable config persisted as JSON. */
+/** First-run defaults. Everything here becomes user-editable once persisted. */
 object DefaultRules {
+    val categories = listOf(KeywordCategory("cat-mail", "邮箱提醒"), KeywordCategory("cat-verify", "验证码"))
+
     val profiles = listOf(
         SoundProfile("sound-normal", "普通", "notilab_normal"),
         SoundProfile("sound-silent", "静音", "notilab_silent", silent = true)

@@ -60,4 +60,29 @@ class CoreTest {
         assertEquals("app", r.resolve("com.tencent.mm", null, null, bindings).profileId)
         assertEquals("override", r.resolve("com.tencent.mm", "mail", "override", bindings).profileId)
     }
+
+    @Test
+    fun `context conditions screen and power`() {
+        val base = ctx("hello")
+        val on = base.copy(screenOn = true, charging = false)
+        assertTrue(Condition.ScreenState(true).matches(on))
+        assertTrue(!Condition.ScreenState(false).matches(on))
+        assertTrue(Condition.PowerState(false).matches(on))
+        assertTrue(!Condition.PowerState(true).matches(on))
+        assertTrue(Condition.TimeWindow(600, 700).matches(base))
+        assertTrue(!Condition.TimeWindow(0, 100).matches(base))
+        assertTrue(Condition.Weekday(setOf(1, 2)).matches(base))
+    }
+
+    @Test
+    fun `forward action is captured in decision`() {
+        val rule = Rule(
+            id = "f1", name = "forward",
+            conditions = listOf(Condition.TextMatch(patterns = listOf("##"))),
+            actions = listOf(RuleAction.Forward("dest-1"))
+        )
+        val d = RuleEngineImpl().evaluate(ctx("##mail"), listOf(rule))
+        assertTrue(d.forwardRequests.size == 1)
+        assertEquals("dest-1", d.forwardRequests[0].destinationId)
+    }
 }

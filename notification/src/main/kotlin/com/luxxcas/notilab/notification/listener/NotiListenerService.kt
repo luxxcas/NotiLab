@@ -18,6 +18,7 @@ class NotiListenerService : NotificationListenerService() {
 
     override fun onListenerDisconnected() {
         ListenerRegistry.onDisconnected()
+        ListenerRegistry.coordinator?.onServiceLost()
         DiagLog.add("NLS disconnected")
         super.onListenerDisconnected()
     }

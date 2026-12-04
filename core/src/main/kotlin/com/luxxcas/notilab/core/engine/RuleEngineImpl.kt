@@ -3,6 +3,7 @@ package com.luxxcas.notilab.core.engine
 import com.luxxcas.notilab.core.model.Condition
 import com.luxxcas.notilab.core.model.Decision
 import com.luxxcas.notilab.core.model.EvaluationContext
+import com.luxxcas.notilab.core.model.ForwardRequest
 import com.luxxcas.notilab.core.model.MatchMode
 import com.luxxcas.notilab.core.model.Rule
 import com.luxxcas.notilab.core.model.RuleAction
@@ -19,7 +20,11 @@ class RuleEngineImpl : RuleEngine {
             }
             if (!matched) continue
 
-            var decision = Decision(matchedRuleId = rule.id, categoryId = rule.categoryId)
+            var decision = Decision(
+                matchedRuleId = rule.id,
+                categoryId = rule.categoryId,
+                soundStrategy = rule.soundStrategy
+            )
             for (action in rule.actions) {
                 decision = when (action) {
                     is RuleAction.ReplaceContent -> decision.copy(
@@ -28,6 +33,10 @@ class RuleEngineImpl : RuleEngine {
                     )
                     is RuleAction.ReplaceSound -> decision.copy(soundProfileId = action.profileId)
                     is RuleAction.Suppress -> decision.copy(suppress = true)
+                    is RuleAction.Forward -> decision.copy(
+                        forwardRequests = decision.forwardRequests +
+                            ForwardRequest(action.destinationId, action.mode)
+                    )
                 }
             }
             return decision
