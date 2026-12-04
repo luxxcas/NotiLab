@@ -2,11 +2,11 @@ package com.luxxcas.notilab.notification.capture
 
 import android.util.Log
 
-/** In-memory + logcat diagnostic ring. Redacted: no full notification bodies. */
+/** In-memory + logcat diagnostic ring. Dev build records full notification text for debugging. */
 object DiagLog {
     private const val TAG = "NotiLabDiag"
     private val entries = ArrayDeque<String>()
-    private const val MAX = 80
+    private const val MAX = 150
 
     @Synchronized
     fun add(line: String) {

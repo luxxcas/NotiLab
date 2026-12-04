@@ -33,7 +33,9 @@ Five Gradle modules: `core` (pure Kotlin rules), `notification` (NLS capture + r
 ## Privacy
 
 Notifications are processed on-device. Forwarding is not enabled in M0. No notification content leaves
-the device. Diagnostic logs are redacted and kept in memory only.
+the device. This is a development build: the in-app diagnostic log shows full notification text and is
+kept in memory only (cleared on process restart), so you can debug rules. Do not share log screenshots
+containing private message content.
 
 ## License
 

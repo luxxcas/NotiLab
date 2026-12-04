@@ -2,11 +2,15 @@ package com.luxxcas.notilab.app.ui
 
 import android.content.Context
 import android.content.pm.PackageManager
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
@@ -16,6 +20,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.unit.dp
 import com.luxxcas.notilab.app.AppContainer
 import com.luxxcas.notilab.core.model.SoundStrategy
@@ -24,15 +30,32 @@ import com.luxxcas.notilab.notification.permission.PermissionHelper
 import top.yukonga.miuix.kmp.basic.HorizontalDivider
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
+private data class AppEntry(val pkg: String, val label: String, val icon: ImageBitmap?)
+
+private fun toImageBitmap(pkg: String, pm: PackageManager): ImageBitmap? = runCatching {
+    val info = pm.getApplicationInfo(pkg, 0)
+    val drawable = pm.getApplicationIcon(info) ?: return@runCatching null
+    val w = drawable.intrinsicWidth.coerceAtLeast(1)
+    val h = drawable.intrinsicHeight.coerceAtLeast(1)
+    val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+    val canvas = Canvas(bmp)
+    drawable.setBounds(0, 0, w, h)
+    drawable.draw(canvas)
+    bmp.asImageBitmap()
+}.getOrNull()
+
 @Composable
 fun AppsScreen(state: UiState) {
     val ctx = AppContainer.context ?: return
+    val pm = ctx.packageManager
     val apps = remember {
-        val pm = ctx.packageManager
         pm.getInstalledApplications(PackageManager.MATCH_UNINSTALLED_PACKAGES)
             .filter { it.flags and android.content.pm.ApplicationInfo.FLAG_SYSTEM == 0 && pm.getLaunchIntentForPackage(it.packageName) != null }
-            .map { it.packageName to (pm.getApplicationLabel(it)?.toString() ?: it.packageName) }
-            .sortedBy { it.second }
+            .map { info ->
+                val label = pm.getApplicationLabel(info)?.toString() ?: info.packageName
+                AppEntry(info.packageName, label, toImageBitmap(info.packageName, pm))
+            }
+            .sortedBy { it.label }
     }
     var query by remember { mutableStateOf("") }
     val snap = state.snapshot
@@ -40,13 +63,14 @@ fun AppsScreen(state: UiState) {
         MText("监听应用（${snap.watchedPackages.size} 已选）", style = MiuixTheme.textStyles.title3)
         MTextField(query, { query = it }, "搜索应用名或包名", Modifier.fillMaxWidth())
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
-            apps.filter { query.isBlank() || it.first.contains(query, true) || it.second.contains(query, true) }.forEach { (pkg, label) ->
+            apps.filter { query.isBlank() || it.pkg.contains(query, true) || it.label.contains(query, true) }.forEach { app ->
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    MCheckbox(checked = pkg in snap.watchedPackages, onCheckedChange = {
-                        val next = if (it) snap.watchedPackages + pkg else snap.watchedPackages - pkg
+                    MCheckbox(checked = app.pkg in snap.watchedPackages, onCheckedChange = {
+                        val next = if (it) snap.watchedPackages + app.pkg else snap.watchedPackages - app.pkg
                         AppContainer.config?.setWatched(next); state.refresh()
                     })
-                    MText("$label  ($pkg)", style = MiuixTheme.textStyles.body2)
+                    app.icon?.let { Image(it, contentDescription = null, modifier = Modifier.size(32.dp).padding(end = 6.dp)) }
+                    MText("${app.label}  (${app.pkg})", style = MiuixTheme.textStyles.body2)
                 }
             }
         }
@@ -58,7 +82,7 @@ fun LogScreen(state: UiState) {
     val lines = DiagLog.all().asReversed()
     Column(Modifier.fillMaxWidth().padding(12.dp).verticalScroll(rememberScrollState())) {
         MText("诊断日志（${lines.size}）", style = MiuixTheme.textStyles.title3)
-        MText("已脱敏：不记录完整通知正文", style = MiuixTheme.textStyles.body2)
+        MText("开发版：完整显示通知正文，仅存内存", style = MiuixTheme.textStyles.body2)
         HorizontalDivider()
         lines.forEach { MText(it, style = MiuixTheme.textStyles.body2) }
     }
@@ -76,7 +100,9 @@ fun SettingsScreen(
         MText("设置与权限", style = MiuixTheme.textStyles.title3)
         MText("NLS: ${if (PermissionHelper.isNotificationListenerEnabled(ctx)) "已授权" else "未授权"}")
         MText("通知发布: ${if (PermissionHelper.postNotificationsGranted(ctx)) "已授权" else "未授权"}")
+        MText("勿扰访问（瞬时抑制需要）: ${if (PermissionHelper.notificationPolicyGranted(ctx)) "已授权" else "未授权"}")
         MButton("授予通知读取权限") { onGrantNls() }
+        MButton("授予勿扰访问权限") { ctx.startActivity(PermissionHelper.notificationPolicySettingsIntent()) }
         MButton("应用详情（开启自启动）") { onAutostart() }
         HorizontalDivider()
         Row(verticalAlignment = Alignment.CenterVertically) {

@@ -4,13 +4,13 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: 'Release tag (e.g. v0.1.0-m0)'
+        description: 'Release tag (e.g. v0.4.0-m1-dev)'
         required: true
-        default: 'v0.1.0-m0'
+        default: 'v0.4.0-m1-dev'
       name:
         description: 'Release name'
         required: true
-        default: 'NotiLab M0 test build'
+        default: 'NotiLab M1 dev build'
 
 permissions:
   contents: write
@@ -82,13 +82,15 @@ jobs:
           tag_name: ${{ inputs.tag }}
           name: ${{ inputs.name }}
           body: |
-            NotiLab M0 verification build.
+            NotiLab M1 development build.
 
-            Scope: NLS authorization, notification capture, cancel + repost with original click intent,
-            two sound profile channels, on-device diagnostic log.
+            What's new vs M0: editable rules and app picker (with icons), sound strategies
+            (instant mute / full takeover, both off by default), full-text diagnostic log,
+            config import/export, and Miuix UI.
 
-            Rule under test: WeChat notifications containing ## or QQ mailbox reminder -> keep original
-            text, switch to the "normal" sound profile. Forwarding is not enabled yet.
+            Testing sound overlap: in Settings grant "Do Not Disturb access" then enable
+            "Instant mute"; or mute the source app's channel in system settings and enable
+            "Full takeover". Forwarding is not enabled yet.
 
             Install on Android 8.0+, grant notification access, then enable autostart for reliable rebinding.
           files: app/build/outputs/apk/release/notilab-m0-release.apk

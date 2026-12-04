@@ -25,4 +25,12 @@ object PermissionHelper {
         Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
             ContextCompat.checkSelfPermission(context, android.Manifest.permission.POST_NOTIFICATIONS) ==
             android.content.pm.PackageManager.PERMISSION_GRANTED
+
+    /** Required by the INSTANT_MUTE strategy; without it that strategy degrades to no-op. */
+    fun notificationPolicyGranted(context: Context): Boolean =
+        Build.VERSION.SDK_INT < Build.VERSION_CODES.M ||
+            context.getSystemService(android.app.NotificationManager::class.java)?.isNotificationPolicyAccessGranted == true
+
+    fun notificationPolicySettingsIntent(): Intent =
+        Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
 }

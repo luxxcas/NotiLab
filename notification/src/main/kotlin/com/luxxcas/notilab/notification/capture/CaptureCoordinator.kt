@@ -42,6 +42,9 @@ class CaptureCoordinator(
         if (lastFingerprint[event.key] == fp) return
         lastFingerprint[event.key] = fp
 
+        // Dev build: log the full notification text (no redaction) to help diagnose rules.
+        DiagLog.add("收到通知 pkg=${event.packageName} key=${event.key} title=[${event.title}] body=[${event.body}] big=[${event.bigText.orEmpty()}]")
+
         val ctx = EvaluationContext(
             event = event,
             nowMinuteOfDay = Calendar.getInstance().let { it.get(Calendar.HOUR_OF_DAY) * 60 + it.get(Calendar.MINUTE) },
@@ -59,7 +62,7 @@ class CaptureCoordinator(
                 )
                 repost(sbn, event, Decision(), SoundStrategy.NONE, snapshot.profiles + echoProfile)
             } else {
-                DiagLog.add("未命中 ${event.packageName}: ${event.title.take(20)}")
+                DiagLog.add("未命中 ${event.packageName}: ${event.title} / ${event.body}")
             }
             return
         }
