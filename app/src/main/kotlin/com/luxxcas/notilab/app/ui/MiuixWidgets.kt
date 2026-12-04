@@ -19,7 +19,7 @@ fun MText(text: String, modifier: Modifier = Modifier, style: TextStyle? = null)
 }
 
 @Composable
-fun MButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+fun MButton(text: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
     Button(onClick = onClick, modifier = modifier) { Text(text) }
 }
 

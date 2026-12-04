@@ -76,8 +76,8 @@ fun SettingsScreen(
         MText("设置与权限", style = MiuixTheme.textStyles.title3)
         MText("NLS: ${if (PermissionHelper.isNotificationListenerEnabled(ctx)) "已授权" else "未授权"}")
         MText("通知发布: ${if (PermissionHelper.postNotificationsGranted(ctx)) "已授权" else "未授权"}")
-        MButton("授予通知读取权限", onGrantNls)
-        MButton("应用详情（开启自启动）", onAutostart)
+        MButton("授予通知读取权限") { onGrantNls() }
+        MButton("应用详情（开启自启动）") { onAutostart() }
         HorizontalDivider()
         Row(verticalAlignment = Alignment.CenterVertically) {
             MCheckbox(checked = snap.shadowMode, onCheckedChange = { AppContainer.config?.setFlag(shadow = it); state.refresh() })
@@ -104,7 +104,7 @@ fun SettingsScreen(
         MText("策略 A 需先把来源 App 的通知声音在系统设置里设为「无」", style = MiuixTheme.textStyles.body2)
         MButton("NotiLab 普通方案设置") { onChannel("notilab_normal") }
         HorizontalDivider()
-        MButton("导出配置（写入诊断日志）", onExport)
+        MButton("导出配置（写入诊断日志）") { onExport() }
         MTextField(importText, { importText = it }, "粘贴配置 JSON 导入", Modifier.fillMaxWidth())
         MButton("导入配置") { if (importText.isNotBlank()) { onImport(importText); state.refresh() } }
     }
