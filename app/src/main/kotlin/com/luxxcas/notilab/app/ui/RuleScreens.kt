@@ -5,12 +5,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Button
-import androidx.compose.material3.Checkbox
-import androidx.compose.material3.Divider
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -19,45 +13,47 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.luxxcas.notilab.app.AppContainer
 import com.luxxcas.notilab.core.model.Condition
-import com.luxxcas.notilab.core.model.MatchMode
 import com.luxxcas.notilab.core.model.Rule
 import com.luxxcas.notilab.core.model.RuleAction
 import com.luxxcas.notilab.core.model.SoundStrategy
+import top.yukonga.miuix.kmp.basic.Divider
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 
-/** Rule list + editor. Types are mapped to dedicated forms with exhaustive when (compiler-enforced). */
+/** Rule list + editor using Miuix widgets. Types map to dedicated forms (exhaustive when). */
 @Composable
 fun RuleListScreen(state: UiState) {
     val snap = state.snapshot
     Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text("规则列表（${snap.rules.size}）", style = MaterialTheme.typography.titleMedium)
+        MText("规则列表（${snap.rules.size}）", style = MiuixTheme.textStyles.title3)
         snap.rules.sortedByDescending { it.priority }.forEach { rule ->
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Checkbox(checked = rule.enabled, onCheckedChange = {
-                    com.luxxcas.notilab.app.AppContainer.config?.upsertRule(rule.copy(enabled = it)); state.refresh()
+                MCheckbox(checked = rule.enabled, onCheckedChange = {
+                    AppContainer.config?.upsertRule(rule.copy(enabled = it)); state.refresh()
                 })
                 Column(Modifier.weight(1f)) {
-                    Text(rule.name, style = MaterialTheme.typography.bodyLarge)
-                    Text("优先级 ${rule.priority} · ${rule.conditions.size} 条件 · ${rule.actions.size} 动作", style = MaterialTheme.typography.bodySmall)
+                    MText(rule.name)
+                    MText("优先级 ${rule.priority} · ${rule.conditions.size} 条件 · ${rule.actions.size} 动作", style = MiuixTheme.textStyles.subtitle)
                 }
-                Button(onClick = { state.editingRuleId = rule.id }) { Text("编辑") }
+                MButton("编辑") { state.editingRuleId = rule.id }
             }
             Divider()
         }
-        Button(onClick = {
+        MButton("新建规则") {
             val id = "rule-${System.currentTimeMillis()}"
-            com.luxxcas.notilab.app.AppContainer.config?.upsertRule(
+            AppContainer.config?.upsertRule(
                 Rule(id = id, name = "新规则", conditions = listOf(Condition.TextMatch(patterns = listOf("关键词"))))
             )
             state.editingRuleId = id
             state.refresh()
-        }) { Text("新建规则") }
+        }
     }
 }
 
 @Composable
 fun RuleEditScreen(state: UiState, ruleId: String, onBack: () -> Unit) {
-    val store = com.luxxcas.notilab.app.AppContainer.config
+    val store = AppContainer.config
     val original = state.snapshot.rules.firstOrNull { it.id == ruleId } ?: run { onBack(); return }
     var name by remember(ruleId) { mutableStateOf(original.name) }
     var priority by remember(ruleId) { mutableStateOf(original.priority.toString()) }
@@ -67,18 +63,18 @@ fun RuleEditScreen(state: UiState, ruleId: String, onBack: () -> Unit) {
     var profileId by remember(ruleId) { mutableStateOf(original.actions.filterIsInstance<RuleAction.ReplaceSound>().firstOrNull()?.profileId ?: "sound-normal") }
 
     Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text("编辑规则", style = MaterialTheme.typography.titleMedium)
-        OutlinedTextField(name, { name = it }, label = { Text("名称") }, modifier = Modifier.fillMaxWidth())
-        OutlinedTextField(priority, { priority = it }, label = { Text("优先级") }, modifier = Modifier.fillMaxWidth())
-        OutlinedTextField(keywords, { keywords = it }, label = { Text("关键词（逗号分隔）") }, modifier = Modifier.fillMaxWidth())
-        OutlinedTextField(packages, { packages = it }, label = { Text("来源包名（逗号分隔，留空=全部）") }, modifier = Modifier.fillMaxWidth())
-        Text("声音方案：${state.snapshot.profiles.map { it.label }.joinToString(" / ")}")
-        OutlinedTextField(profileId, { profileId = it }, label = { Text("方案 ID") }, modifier = Modifier.fillMaxWidth())
-        Text("原生声音策略", style = MaterialTheme.typography.titleSmall)
+        MText("编辑规则", style = MiuixTheme.textStyles.title3)
+        MTextField(name, { name = it }, "名称", Modifier.fillMaxWidth())
+        MTextField(priority, { priority = it }, "优先级", Modifier.fillMaxWidth())
+        MTextField(keywords, { keywords = it }, "关键词（逗号分隔）", Modifier.fillMaxWidth())
+        MTextField(packages, { packages = it }, "来源包名（逗号分隔，留空=全部）", Modifier.fillMaxWidth())
+        MText("声音方案：${state.snapshot.profiles.map { it.label }.joinToString(" / ")}")
+        MTextField(profileId, { profileId = it }, "方案 ID", Modifier.fillMaxWidth())
+        MText("原生声音策略", style = MiuixTheme.textStyles.title4)
         SoundStrategy.values().forEach { s ->
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Checkbox(checked = strategy == s, onCheckedChange = { if (it) strategy = s })
-                Text(when (s) {
+                MCheckbox(checked = strategy == s, onCheckedChange = { if (it) strategy = s })
+                MText(when (s) {
                     SoundStrategy.NONE -> "默认（可能重叠）"
                     SoundStrategy.INSTANT_MUTE -> "瞬时抑制（实验性）"
                     SoundStrategy.FULL_TAKEOVER -> "源头静音+全量接管"
@@ -86,21 +82,18 @@ fun RuleEditScreen(state: UiState, ruleId: String, onBack: () -> Unit) {
             }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Button(onClick = {
+            MButton("保存") {
                 val conds = mutableListOf<Condition>()
                 if (packages.isNotBlank()) conds += Condition.AppPackage(packages.split(",").map { it.trim() }.filter { it.isNotEmpty() }.toSet())
                 if (keywords.isNotBlank()) conds += Condition.TextMatch(patterns = keywords.split(",").map { it.trim() }.filter { it.isNotEmpty() })
                 store?.upsertRule(original.copy(
                     name = name, priority = priority.toIntOrNull() ?: 0,
                     conditions = conds, soundStrategy = strategy,
-                    actions = listOf(
-                        RuleAction.ReplaceContent("{{title}}", "{{body}}"),
-                        RuleAction.ReplaceSound(profileId)
-                    )
+                    actions = listOf(RuleAction.ReplaceContent("{{title}}", "{{body}}"), RuleAction.ReplaceSound(profileId))
                 ))
                 state.refresh(); onBack()
-            }) { Text("保存") }
-            Button(onClick = { store?.deleteRule(ruleId); state.refresh(); onBack() }) { Text("删除") }
+            }
+            MButton("删除") { store?.deleteRule(ruleId); state.refresh(); onBack() }
         }
     }
 }

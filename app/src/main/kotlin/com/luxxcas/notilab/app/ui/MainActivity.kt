@@ -12,19 +12,21 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.systemBarsPadding
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
-import com.luxxcas.notilab.notification.permission.PermissionHelper
+import top.yukonga.miuix.kmp.basic.NavigationBar
+import top.yukonga.miuix.kmp.basic.NavigationBarItem
+import top.yukonga.miuix.kmp.basic.Scaffold
+import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.extended.GridView
+import top.yukonga.miuix.kmp.icon.extended.Info
+import top.yukonga.miuix.kmp.icon.extended.Music
+import top.yukonga.miuix.kmp.icon.extended.Settings
+import top.yukonga.miuix.kmp.icon.extended.Tune
 
 class MainActivity : ComponentActivity() {
     private val requestPostNotifications = registerForActivityResult(
@@ -42,13 +44,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContent {
-            MaterialTheme {
-                Surface(Modifier.fillMaxSize().systemBarsPadding()) {
-                    NotiLabApp()
-                }
-            }
-        }
+        setContent { NotiLabTheme { NotiLabApp() } }
     }
 }
 
@@ -56,7 +52,13 @@ class MainActivity : ComponentActivity() {
 private fun NotiLabApp() {
     val state = remember { UiState() }
     val ctx = LocalContext.current
-    val tabs = listOf("规则", "应用", "声音", "日志", "设置")
+    val tabs = listOf(
+        Tab("规则", MiuixIcons.Tune),
+        Tab("应用", MiuixIcons.GridView),
+        Tab("声音", MiuixIcons.Music),
+        Tab("日志", MiuixIcons.Info),
+        Tab("设置", MiuixIcons.Settings)
+    )
 
     if (state.editingRuleId != null) {
         RuleEditScreen(state, state.editingRuleId!!) { state.editingRuleId = null }
@@ -65,13 +67,13 @@ private fun NotiLabApp() {
 
     Scaffold(
         bottomBar = {
-            NavigationBar {
-                tabs.forEachIndexed { i, label ->
+            NavigationBar(defaultWindowInsetsPadding = true) {
+                tabs.forEachIndexed { i, tab ->
                     NavigationBarItem(
                         selected = state.tab == i,
                         onClick = { state.tab = i },
-                        label = { Text(label) },
-                        icon = { }
+                        icon = tab.icon,
+                        label = tab.label
                     )
                 }
             }
@@ -100,6 +102,8 @@ private fun NotiLabApp() {
         }
     }
 }
+
+private data class Tab(val label: String, val icon: ImageVector)
 
 private fun openChannel(ctx: android.content.Context, channelId: String) {
     val intent = Intent(Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS)
