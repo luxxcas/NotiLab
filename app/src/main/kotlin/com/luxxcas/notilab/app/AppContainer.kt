@@ -11,6 +11,8 @@ import com.luxxcas.notilab.storage.JsonConfigStore
 
 /** Manual DI. Single composition root, no annotation processing. */
 object AppContainer {
+    @Volatile var context: Context? = null
+        private set
     @Volatile var config: JsonConfigStore? = null
         private set
     @Volatile var suppressor: SoundSuppressor? = null
@@ -20,6 +22,7 @@ object AppContainer {
 
     fun init(context: Context) {
         val app = context.applicationContext
+        this.context = app
         val store = JsonConfigStore(app)
         config = store
         val snap = store.snapshot()
