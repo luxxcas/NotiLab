@@ -11,8 +11,8 @@ android {
         applicationId = "com.luxxcas.notilab"
         minSdk = 26
         targetSdk = 36
-        versionCode = 6
-        versionName = "0.6.0-m1-dev"
+        versionCode = 7
+        versionName = "0.6.1-m1-dev"
     }
 
     signingConfigs {

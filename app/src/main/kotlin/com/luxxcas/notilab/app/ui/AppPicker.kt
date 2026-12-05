@@ -87,10 +87,13 @@ private fun PickCircle(checked: Boolean) {
 fun AppMultiSelect(
     selected: Set<String>,
     onToggle: (String, Boolean) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    scrollable: Boolean = true
 ) {
     val apps = rememberInstalledApps()
-    Column(modifier.fillMaxWidth().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+    val listModifier = if (scrollable) modifier.fillMaxWidth().verticalScroll(rememberScrollState())
+                       else modifier.fillMaxWidth()
+    Column(listModifier, verticalArrangement = Arrangement.spacedBy(2.dp)) {
         apps.forEach { app ->
             val checked = app.pkg in selected
             Row(

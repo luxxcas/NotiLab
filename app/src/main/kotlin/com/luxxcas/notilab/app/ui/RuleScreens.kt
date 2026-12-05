@@ -4,8 +4,9 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -67,7 +68,10 @@ fun RuleEditScreen(state: UiState, ruleId: String, onBack: () -> Unit) {
     var strategy by remember(ruleId) { mutableStateOf(original.soundStrategy) }
     var profileId by remember(ruleId) { mutableStateOf(original.actions.filterIsInstance<RuleAction.ReplaceSound>().firstOrNull()?.profileId ?: "sound-normal") }
 
-    Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(
+        Modifier.fillMaxWidth().padding(12.dp).verticalScroll(rememberScrollState()),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
         MText("编辑规则", style = MiuixTheme.textStyles.title3)
         MTextField(name, { name = it }, "名称", Modifier.fillMaxWidth())
         MTextField(priority, { priority = it }, "优先级", Modifier.fillMaxWidth())
@@ -78,7 +82,7 @@ fun RuleEditScreen(state: UiState, ruleId: String, onBack: () -> Unit) {
             onToggle = { pkg, checked ->
                 packages = if (checked) packages + pkg else packages - pkg
             },
-            modifier = Modifier.fillMaxWidth().height(360.dp)
+            scrollable = false
         )
         MText("声音方案：${state.snapshot.profiles.map { it.label }.joinToString(" / ")}")
         MTextField(profileId, { profileId = it }, "方案 ID", Modifier.fillMaxWidth())
