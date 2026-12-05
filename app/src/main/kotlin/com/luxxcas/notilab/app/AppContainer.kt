@@ -33,9 +33,13 @@ object AppContainer {
         this.suppressor = suppressor
         this.takeover = takeover
 
-        // Pre-build echo channels off the hot path for full-takeover apps.
+        // Pre-build echo channels off the hot path for apps declared as a rule source.
+        // Source scope now comes from rules, not a global watched-app list.
         if (snap.nativeSoundStrategy == com.luxxcas.notilab.core.model.SoundStrategy.FULL_TAKEOVER) {
-            snap.watchedPackages.forEach { takeover.ensureEchoChannel(it, null) }
+            snap.rules.flatMap { rule ->
+                rule.conditions.filterIsInstance<com.luxxcas.notilab.core.model.Condition.AppPackage>()
+                    .filter { !it.exclude }.flatMap { it.packages.toList() }
+            }.distinct().forEach { takeover.ensureEchoChannel(it, null) }
         }
 
         val coordinator = CaptureCoordinator(

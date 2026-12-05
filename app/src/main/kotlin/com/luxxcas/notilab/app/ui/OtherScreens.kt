@@ -1,9 +1,6 @@
 package com.luxxcas.notilab.app.ui
 
 import android.content.Context
-import android.content.pm.PackageManager
-import android.graphics.Bitmap
-import android.graphics.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -20,59 +17,57 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.unit.dp
 import com.luxxcas.notilab.app.AppContainer
+import com.luxxcas.notilab.core.model.Condition
 import com.luxxcas.notilab.core.model.SoundStrategy
 import com.luxxcas.notilab.notification.capture.DiagLog
 import com.luxxcas.notilab.notification.permission.PermissionHelper
 import top.yukonga.miuix.kmp.basic.HorizontalDivider
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
-private data class AppEntry(val pkg: String, val label: String, val icon: ImageBitmap?)
-
-private fun toImageBitmap(pkg: String, pm: PackageManager): ImageBitmap? = runCatching {
-    val info = pm.getApplicationInfo(pkg, 0)
-    val drawable = pm.getApplicationIcon(info) ?: return@runCatching null
-    val w = drawable.intrinsicWidth.coerceAtLeast(1)
-    val h = drawable.intrinsicHeight.coerceAtLeast(1)
-    val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
-    val canvas = Canvas(bmp)
-    drawable.setBounds(0, 0, w, h)
-    drawable.draw(canvas)
-    bmp.asImageBitmap()
-}.getOrNull()
-
+/**
+ * Read-only overview: which apps are watched by which rules. Selection is no longer global —
+ * each rule declares its own source apps in the rule editor (AppMultiSelect). This page just
+ * makes the resulting configuration understandable at a glance.
+ */
 @Composable
 fun AppsScreen(state: UiState) {
-    val ctx = AppContainer.context ?: return
-    val pm = ctx.packageManager
-    val apps = remember {
-        pm.getInstalledApplications(PackageManager.MATCH_UNINSTALLED_PACKAGES)
-            .filter { it.flags and android.content.pm.ApplicationInfo.FLAG_SYSTEM == 0 && pm.getLaunchIntentForPackage(it.packageName) != null }
-            .map { info ->
-                val label = pm.getApplicationLabel(info)?.toString() ?: info.packageName
-                AppEntry(info.packageName, label, toImageBitmap(info.packageName, pm))
-            }
-            .sortedBy { it.label }
-    }
-    var query by remember { mutableStateOf("") }
     val snap = state.snapshot
+    val apps = rememberInstalledApps()
+    var query by remember { mutableStateOf("") }
+
+    // pkg -> list of rule names that declare it as a source
+    val watchedBy = remember(snap.rules) {
+        val map = mutableMapOf<String, MutableList<String>>()
+        snap.rules.forEach { rule ->
+            rule.conditions.filterIsInstance<Condition.AppPackage>().filter { !it.exclude }
+                .flatMap { it.packages }.distinct().forEach { pkg ->
+                    map.getOrPut(pkg) { mutableListOf() }.add(rule.name)
+                }
+        }
+        map
+    }
+    val watchedCount = watchedBy.size
+
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        MText("监听应用（${snap.watchedPackages.size} 已选）", style = MiuixTheme.textStyles.title3)
+        MText("监听总览（$watchedCount 个应用被规则监听）", style = MiuixTheme.textStyles.title3)
+        MText("监听范围由各条规则决定；请在「规则」里编辑某条规则的来源应用。", style = MiuixTheme.textStyles.body2)
         MTextField(query, { query = it }, "搜索应用名或包名", Modifier.fillMaxWidth())
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
-            apps.filter { query.isBlank() || it.pkg.contains(query, true) || it.label.contains(query, true) }.forEach { app ->
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    MCheckbox(checked = app.pkg in snap.watchedPackages, onCheckedChange = {
-                        val next = if (it) snap.watchedPackages + app.pkg else snap.watchedPackages - app.pkg
-                        AppContainer.config?.setWatched(next); state.refresh()
-                    })
-                    app.icon?.let { Image(it, contentDescription = null, modifier = Modifier.size(32.dp).padding(end = 6.dp)) }
-                    MText("${app.label}  (${app.pkg})", style = MiuixTheme.textStyles.body2)
+            apps.filter { query.isBlank() || it.pkg.contains(query, true) || it.label.contains(query, true) }
+                .forEach { app ->
+                    val rules = watchedBy[app.pkg]
+                    Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                        app.icon?.let { Image(it, contentDescription = null, modifier = Modifier.size(32.dp).padding(end = 6.dp)) }
+                        Column {
+                            MText("${app.label}  (${app.pkg})", style = MiuixTheme.textStyles.body2)
+                            if (rules != null) {
+                                MText("  ← ${rules.joinToString("、")}", style = MiuixTheme.textStyles.body2)
+                            }
+                        }
+                    }
                 }
-            }
         }
     }
 }

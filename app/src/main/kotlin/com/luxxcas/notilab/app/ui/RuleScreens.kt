@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -58,7 +59,11 @@ fun RuleEditScreen(state: UiState, ruleId: String, onBack: () -> Unit) {
     var name by remember(ruleId) { mutableStateOf(original.name) }
     var priority by remember(ruleId) { mutableStateOf(original.priority.toString()) }
     var keywords by remember(ruleId) { mutableStateOf(original.conditions.filterIsInstance<Condition.TextMatch>().firstOrNull()?.patterns?.joinToString(",") ?: "") }
-    var packages by remember(ruleId) { mutableStateOf(original.conditions.filterIsInstance<Condition.AppPackage>().firstOrNull()?.packages?.joinToString(",") ?: "") }
+    var packages: Set<String> by remember(ruleId) {
+        mutableStateOf(
+            original.conditions.filterIsInstance<Condition.AppPackage>().firstOrNull()?.packages ?: emptySet()
+        )
+    }
     var strategy by remember(ruleId) { mutableStateOf(original.soundStrategy) }
     var profileId by remember(ruleId) { mutableStateOf(original.actions.filterIsInstance<RuleAction.ReplaceSound>().firstOrNull()?.profileId ?: "sound-normal") }
 
@@ -67,7 +72,14 @@ fun RuleEditScreen(state: UiState, ruleId: String, onBack: () -> Unit) {
         MTextField(name, { name = it }, "名称", Modifier.fillMaxWidth())
         MTextField(priority, { priority = it }, "优先级", Modifier.fillMaxWidth())
         MTextField(keywords, { keywords = it }, "关键词（逗号分隔）", Modifier.fillMaxWidth())
-        MTextField(packages, { packages = it }, "来源包名（逗号分隔，留空=全部）", Modifier.fillMaxWidth())
+        MText("来源应用（已选 ${packages.size}，不勾选=监听全部）", style = MiuixTheme.textStyles.title4)
+        AppMultiSelect(
+            selected = packages,
+            onToggle = { pkg, checked ->
+                packages = if (checked) packages + pkg else packages - pkg
+            },
+            modifier = Modifier.fillMaxWidth().height(360.dp)
+        )
         MText("声音方案：${state.snapshot.profiles.map { it.label }.joinToString(" / ")}")
         MTextField(profileId, { profileId = it }, "方案 ID", Modifier.fillMaxWidth())
         MText("原生声音策略", style = MiuixTheme.textStyles.title4)
@@ -84,7 +96,7 @@ fun RuleEditScreen(state: UiState, ruleId: String, onBack: () -> Unit) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             MButton("保存") {
                 val conds = mutableListOf<Condition>()
-                if (packages.isNotBlank()) conds += Condition.AppPackage(packages.split(",").map { it.trim() }.filter { it.isNotEmpty() }.toSet())
+                if (packages.isNotEmpty()) conds += Condition.AppPackage(packages)
                 if (keywords.isNotBlank()) conds += Condition.TextMatch(patterns = keywords.split(",").map { it.trim() }.filter { it.isNotEmpty() })
                 store?.upsertRule(original.copy(
                     name = name, priority = priority.toIntOrNull() ?: 0,

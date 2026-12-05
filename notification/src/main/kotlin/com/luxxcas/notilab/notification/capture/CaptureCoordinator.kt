@@ -36,7 +36,9 @@ class CaptureCoordinator(
         if (sbn.packageName == selfPackage) return
         if (event.ongoing || event.isGroupSummary) return
         if (event.packageName in SAFETY_ALWAYS_BLOCK) return
-        if (!snapshot.watchAll && event.packageName !in snapshot.watchedPackages) return
+        // No global watched-app gate: each rule declares its own source apps via
+        // Condition.AppPackage. Every notification reaches the rule engine so rule A only
+        // handles app A and rule B only handles app B, independent of each other.
 
         val fp = event.fingerprint()
         if (lastFingerprint[event.key] == fp) return
@@ -53,9 +55,15 @@ class CaptureCoordinator(
         val decision = ruleEngine.evaluate(ctx, snapshot.rules)
         val strategy = effectiveStrategy(decision, snapshot.nativeSoundStrategy)
 
-        // Full takeover: even non-matching notifications are reposted via an echo channel.
+        // Full takeover: non-matching notifications from apps that are declared as a source
+        // by at least one rule are still reposted via an echo channel. Apps no rule cares
+        // about are left untouched, so takeover scope is defined by rules, not a global list.
         if (!decision.matched) {
-            if (strategy == SoundStrategy.FULL_TAKEOVER && takeoverPolicy != null) {
+            val declaredSource = snapshot.rules.any { r ->
+                r.conditions.filterIsInstance<com.luxxcas.notilab.core.model.Condition.AppPackage>()
+                    .any { it.packages.contains(event.packageName) && !it.exclude }
+            }
+            if (strategy == SoundStrategy.FULL_TAKEOVER && takeoverPolicy != null && declaredSource) {
                 val echo = takeoverPolicy.channelIdFor(event.packageName)
                 val echoProfile = com.luxxcas.notilab.core.model.SoundProfile(
                     id = "echo_${event.packageName}", label = "复刻原声", channelId = echo
