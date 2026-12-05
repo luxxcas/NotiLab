@@ -1,66 +1,70 @@
 package com.luxxcas.notilab.notification.capture
 
-import android.app.NotificationManager
 import android.content.Context
 import android.media.AudioManager
-import android.os.Build
-import android.provider.Settings
-import com.luxxcas.notilab.notification.capture.DiagLog
+import android.os.Handler
+import android.os.Looper
 
 /**
- * Experimental: briefly mute STREAM_NOTIFICATION around cancel+notify so the source app's
- * already-started ringtone is cut off. NEVER enabled by default.
+ * Experimental: briefly drop STREAM_NOTIFICATION to 0 around cancel+notify so the source app's
+ * already-started ringtone is cut off. Uses setStreamVolume (synchronous, immediate) instead of
+ * the deprecated setStreamMute (reference-counted, async, unreliable for already-playing audio).
  *
  * Safety invariants:
- *  - setStreamMute is reference-counted: mute/unmute must pair exactly.
- *  - 2s watchdog force-restores even if the caller crashes mid-sequence.
- *  - API 23+ requires notification policy access; without it we degrade to no-op.
- *  - Never touch RINGER_MODE_* (that would silence calls too).
+ *  - Save the exact original volume and restore it exactly once, synchronously in finally.
+ *    setStreamVolume is a GLOBAL setting: unlike setStreamMute it is NOT auto-released on process
+ *    death, so the mute window must be as short as the cancel+notify sequence itself.
+ *  - 2s watchdog force-restores only as a last-resort guard for a stuck caller.
+ *  - Never touch RINGER_MODE_* or any other stream (incoming calls stay audible).
+ *  - No notification-policy (DND) permission needed: setStreamVolume works without it.
+ *  - fail-open: any exception is swallowed by the caller and the repost still proceeds.
  */
 class SoundSuppressor(private val context: Context) {
     private val audio = context.getSystemService(AudioManager::class.java)
-    private val nm = context.getSystemService(NotificationManager::class.java)
-    private val watchdog = android.os.Handler(android.os.Looper.getMainLooper())
-    private var activeMutes = 0
+    private val watchdog = Handler(Looper.getMainLooper())
+    private var savedVolume: Int? = null
     private val restoreRunnable = Runnable { forceRestore("watchdog timeout") }
 
-    private fun canMute(): Boolean {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) return true
-        return nm?.isNotificationPolicyAccessGranted == true
-    }
-
-    /** Run [block] with the notification stream muted. Returns the block's result. */
+    /** Run [block] with the notification stream volume dropped to 0. Returns the block's result. */
     fun <T> withMutedSound(block: () -> T): T {
         var muted = false
+        val t0 = System.currentTimeMillis()
         return try {
-            if (canMute()) {
-                @Suppress("DEPRECATION")
-                audio?.setStreamMute(AudioManager.STREAM_NOTIFICATION, true)
-                activeMutes++
+            val original = audio?.getStreamVolume(AudioManager.STREAM_NOTIFICATION)
+            if (original != null && original > 0) {
+                savedVolume = original
+                audio?.setStreamVolume(AudioManager.STREAM_NOTIFICATION, 0, 0)
                 muted = true
                 watchdog.postDelayed(restoreRunnable, WATCHDOG_MS)
+                DiagLog.add("瞬时抑制: 通知流音量 $original -> 0")
             } else {
-                DiagLog.add("瞬时抑制跳过：未授予勿扰访问权限")
+                DiagLog.add("瞬时抑制跳过: 通知流音量=${original ?: "未知"} (为0或不可读)")
             }
             block()
         } finally {
             if (muted) restore()
+            DiagLog.add("瞬时抑制: 序列耗时 ${System.currentTimeMillis() - t0}ms")
         }
     }
 
     private fun restore() {
         watchdog.removeCallbacks(restoreRunnable)
-        repeat(activeMutes.coerceAtLeast(0)) {
-            @Suppress("DEPRECATION")
-            audio?.setStreamMute(AudioManager.STREAM_NOTIFICATION, false)
+        val v = savedVolume
+        savedVolume = null
+        if (v != null) {
+            try {
+                audio?.setStreamVolume(AudioManager.STREAM_NOTIFICATION, v, 0)
+                DiagLog.add("瞬时抑制: 恢复通知流音量 -> $v")
+            } catch (e: Exception) {
+                DiagLog.add("瞬时抑制恢复失败: ${e.message}")
+            }
         }
-        activeMutes = 0
     }
 
     /** Called on process/NLS teardown and watchdog expiry. */
     fun forceRestore(reason: String) {
-        if (activeMutes > 0) {
-            DiagLog.add("强制恢复通知音频流: $reason (mutes=$activeMutes)")
+        if (savedVolume != null) {
+            DiagLog.add("强制恢复通知音量: $reason")
             restore()
         }
     }
