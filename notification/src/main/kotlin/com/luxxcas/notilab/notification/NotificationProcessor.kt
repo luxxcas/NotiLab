@@ -1,6 +1,7 @@
 package com.luxxcas.notilab.notification
 
 import android.app.Notification
+import android.app.NotificationManager
 import android.content.Context
 import android.os.Bundle
 import android.service.notification.NotificationListenerService
@@ -23,6 +24,10 @@ class NotificationProcessor(
     private val engine: RuleEngine,
     private val selfPackage: String,
 ) {
+    private val notificationManager: NotificationManager =
+        context.getSystemService(NotificationManager::class.java)
+            ?: error("NotificationManager unavailable")
+
     fun onNotificationPosted(sbn: StatusBarNotification, listener: NotificationListenerService) {
         val config = configRepository.snapshot()
         val event = NotificationEventMapper.map(sbn)
@@ -65,12 +70,12 @@ class NotificationProcessor(
                 .addExtras(extras)
                 .build()
 
-            listener.notify(sbn.tag, sbn.id, replacement)
+            notificationManager.notify(sbn.tag, sbn.id, replacement)
             record(evaluation, event.packageName, "替换成功", "channel=$channelId")
         } catch (t: Throwable) {
             // Fail open: never swallow someone else's notification because
             // our rewrite failed. Restore the exact original if possible.
-            runCatching { listener.notify(sbn.tag, sbn.id, sbn.notification) }
+            runCatching { notificationManager.notify(sbn.tag, sbn.id, sbn.notification) }
             record(evaluation, event.packageName, "失败降级", "${t.javaClass.simpleName}: ${t.message.orEmpty()}")
         }
     }
