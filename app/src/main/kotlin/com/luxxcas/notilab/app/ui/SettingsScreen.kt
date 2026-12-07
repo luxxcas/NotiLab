@@ -1,0 +1,199 @@
+package com.luxxcas.notilab.app.ui
+
+import android.Manifest
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.net.Uri
+import android.os.Build
+import android.provider.Settings
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.LifecycleEventEffect
+import androidx.core.app.NotificationManagerCompat
+import androidx.core.content.ContextCompat
+import androidx.lifecycle.Lifecycle
+import com.luxxcas.notilab.app.AppState
+import com.luxxcas.notilab.notification.NotificationChannelManager
+import top.yukonga.miuix.kmp.basic.SmallTitle
+import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.basic.TextButton
+import top.yukonga.miuix.kmp.preference.ArrowPreference
+import top.yukonga.miuix.kmp.preference.OverlayDropdownPreference
+import top.yukonga.miuix.kmp.preference.SwitchPreference
+import top.yukonga.miuix.kmp.theme.LocalDismissState
+import top.yukonga.miuix.kmp.theme.MiuixTheme
+import top.yukonga.miuix.kmp.window.WindowDialog
+
+private val THEME_MODES = listOf("monet-system", "system-static", "light", "dark")
+private val THEME_LABELS = listOf("动态色 · 跟随系统", "静态色 · 跟随系统", "浅色", "深色")
+
+@Composable
+fun SettingsScreen(state: AppState, contentPadding: PaddingValues) {
+    val context = LocalContext.current
+    val settings by state.settings.collectAsState()
+    val rules by state.rules.collectAsState()
+
+    var lifecycleTick by remember { mutableIntStateOf(0) }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { lifecycleTick++ }
+
+    val listenerEnabled = remember(lifecycleTick) {
+        NotificationManagerCompat.from(context).enabledListenerPackages.contains(context.packageName)
+    }
+    val postPermission = remember(lifecycleTick) {
+        Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
+            ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
+    }
+
+    val permissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {}
+    var dialog by remember { mutableStateOf<Pair<String, String>?>(null) }
+
+    val importLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
+        uri?.let {
+            val raw = context.contentResolver.openInputStream(it)?.bufferedReader()?.use { reader -> reader.readText() }
+            if (raw != null) {
+                val result = state.importConfig(raw)
+                dialog = "配置导入" to if (result.isSuccess) "导入成功。" else "导入失败：${result.exceptionOrNull()?.message.orEmpty()}"
+            }
+        }
+    }
+    val exportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri: Uri? ->
+        uri?.let {
+            context.contentResolver.openOutputStream(it)?.bufferedWriter()?.use { writer -> writer.write(state.exportConfig()) }
+            dialog = "配置导出" to "已导出到所选位置。"
+        }
+    }
+
+    LazyColumn(
+        modifier = Modifier.fillMaxWidth(),
+        contentPadding = PaddingValues(
+            top = contentPadding.calculateTopPadding() + 12.dp,
+            bottom = contentPadding.calculateBottomPadding() + 24.dp,
+            start = 16.dp,
+            end = 16.dp,
+        ),
+    ) {
+        item { SmallTitle(text = "权限中心") }
+        item {
+            ArrowPreference(
+                title = "通知使用权",
+                summary = if (listenerEnabled) "已开启" else "未开启 · 点击前往授权（必需）",
+                onClick = { context.startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) },
+            )
+        }
+        item {
+            ArrowPreference(
+                title = "通知发送权限",
+                summary = if (postPermission) "已开启" else "未开启 · 点击授权",
+                onClick = {
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                        permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                    }
+                },
+            )
+        }
+        item {
+            ArrowPreference(
+                title = "后台运行",
+                summary = "如接收不稳定，请在系统设置中允许自启动与后台运行",
+                onClick = {
+                    val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS)
+                        .setData(Uri.fromParts("package", context.packageName, null))
+                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    context.startActivity(intent)
+                },
+            )
+        }
+
+        item { Spacer(Modifier.height(8.dp)); SmallTitle(text = "运行") }
+        item {
+            SwitchPreference(
+                checked = settings.shadowMode,
+                onCheckedChange = { checked -> state.updateSettings { current -> current.copy(shadowMode = checked) } },
+                title = "影子模式",
+                summary = "只记录命中结果，不改动真实通知",
+            )
+        }
+        item {
+            OverlayDropdownPreference(
+                items = THEME_LABELS,
+                selectedIndex = THEME_MODES.indexOf(settings.themeMode).coerceAtLeast(0),
+                title = "主题",
+                onSelectedIndexChange = { index -> state.updateSettings { it.copy(themeMode = THEME_MODES[index]) } },
+            )
+        }
+
+        if (rules.isNotEmpty()) {
+            item { Spacer(Modifier.height(8.dp)); SmallTitle(text = "规则提示音") }
+            items(rules.size) { index ->
+                val rule = rules[index]
+                ArrowPreference(
+                    title = "提示音 · ${rule.name}",
+                    summary = "未设置声音时静默 · 点击前往系统设置",
+                    onClick = {
+                        NotificationChannelManager.ensureChannel(context, rule.id, rule.name)
+                        NotificationChannelManager.openChannelSettings(context, rule.id)
+                    },
+                )
+            }
+        }
+
+        item { Spacer(Modifier.height(8.dp)); SmallTitle(text = "配置与说明") }
+        item {
+            ArrowPreference(title = "导入配置", summary = "从 JSON 文件恢复规则", onClick = {
+                importLauncher.launch(arrayOf("application/json", "text/plain"))
+            })
+        }
+        item {
+            ArrowPreference(title = "导出配置", summary = "把规则保存到 JSON 文件", onClick = {
+                exportLauncher.launch("notilab-config.json")
+            })
+        }
+        item {
+            ArrowPreference(title = "隐私说明", summary = "通知内容仅在本机处理", onClick = {
+                dialog = "隐私说明" to (
+                    "NotiLab 需要处理通知内容才能按规则替换文案。\n\n" +
+                        "所有规则、日志均保存在本机；转发功能尚未启用，不会上传通知内容。\n\n" +
+                        "通知使用权可随时在系统设置中关闭。"
+                    )
+            })
+        }
+        item {
+            ArrowPreference(title = "关于", summary = "版本与开源信息", onClick = {
+                dialog = "关于 NotiLab" to "NotiLab · 按规则改写通知\n开源地址：github.com/luxxcas/NotiLab\n许可证：Apache 2.0"
+            })
+        }
+        item {
+            Text(
+                text = "界面与动效遵循 Miuix 组件库，无自绘动画。",
+                style = MiuixTheme.textStyles.footnote1,
+                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+            )
+        }
+    }
+
+    dialog?.let { (title, summary) ->
+        WindowDialog(show = true, title = title, summary = summary, onDismissRequest = { dialog = null }) {
+            val dismiss = LocalDismissState.current
+            TextButton(
+                text = "知道了",
+                onClick = { dismiss?.invoke(); dialog = null },
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
+    }
+}

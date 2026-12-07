@@ -1,0 +1,91 @@
+package com.luxxcas.notilab.notification
+
+import android.app.Notification
+import android.content.Context
+import android.os.Bundle
+import android.service.notification.NotificationListenerService
+import android.service.notification.StatusBarNotification
+import com.luxxcas.notilab.core.engine.Evaluation
+import com.luxxcas.notilab.core.engine.RuleEngine
+import com.luxxcas.notilab.core.model.LogEntry
+import com.luxxcas.notilab.core.port.ConfigRepository
+import com.luxxcas.notilab.core.port.LogRepository
+import java.util.UUID
+
+/**
+ * Synchronous "fast path": only in-memory decisions plus the cancel/repost pair.
+ * All logging and persistence go through the repositories asynchronously.
+ */
+class NotificationProcessor(
+    private val context: Context,
+    private val configRepository: ConfigRepository,
+    private val logRepository: LogRepository,
+    private val engine: RuleEngine,
+    private val selfPackage: String,
+) {
+    fun onNotificationPosted(sbn: StatusBarNotification, listener: NotificationListenerService) {
+        val config = configRepository.snapshot()
+        val event = NotificationEventMapper.map(sbn)
+        val evaluation = engine.evaluate(event, config, selfPackage)
+        if (!evaluation.matched) return
+
+        record(evaluation, event.packageName, "命中", evaluation.reasons.joinToString(" · "))
+
+        if (config.settings.shadowMode) {
+            record(evaluation, event.packageName, "影子模式", "仅记录，未改动通知")
+            return
+        }
+
+        try {
+            // NLS callback lands ~200ms after posting; cancelling here actually
+            // cuts off audio that has already started.
+            listener.cancelNotification(sbn.key)
+            record(evaluation, event.packageName, "瞬时抑制", "cancelNotification(${sbn.key})")
+
+            if (evaluation.suppress) {
+                record(evaluation, event.packageName, "仅抑制", "不重发")
+                return
+            }
+
+            val rule = requireNotNull(evaluation.rule)
+            val channelId = requireNotNull(evaluation.channelId)
+            NotificationChannelManager.ensureChannel(context, rule.id, rule.name)
+
+            val extras = Bundle(sbn.notification.extras ?: Bundle.EMPTY).apply {
+                putCharSequence(Notification.EXTRA_TITLE, evaluation.title)
+                putCharSequence(Notification.EXTRA_TEXT, evaluation.text)
+                putBoolean(NotificationEventMapper.MARKER_KEY, true)
+            }
+            val replacement = Notification.Builder(context, channelId)
+                .setSmallIcon(android.R.drawable.stat_notify_chat)
+                .setContentIntent(sbn.notification.contentIntent)
+                .setDeleteIntent(sbn.notification.deleteIntent)
+                .setCategory(sbn.notification.category)
+                .setAutoCancel(sbn.notification.flags and Notification.FLAG_AUTO_CANCEL != 0)
+                .addExtras(extras)
+                .build()
+
+            listener.notify(sbn.tag, sbn.id, replacement)
+            record(evaluation, event.packageName, "替换成功", "channel=$channelId")
+        } catch (t: Throwable) {
+            // Fail open: never swallow someone else's notification because
+            // our rewrite failed. Restore the exact original if possible.
+            runCatching { listener.notify(sbn.tag, sbn.id, sbn.notification) }
+            record(evaluation, event.packageName, "失败降级", "${t.javaClass.simpleName}: ${t.message.orEmpty()}")
+        }
+    }
+
+    private fun record(evaluation: Evaluation, packageName: String, stage: String, detail: String) {
+        logRepository.append(
+            LogEntry(
+                id = UUID.randomUUID().toString(),
+                at = System.currentTimeMillis(),
+                packageName = packageName,
+                ruleId = evaluation.rule?.id,
+                ruleName = evaluation.rule?.name,
+                stage = stage,
+                detail = detail,
+            ),
+        )
+    }
+}

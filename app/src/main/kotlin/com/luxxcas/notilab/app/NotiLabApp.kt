@@ -1,0 +1,19 @@
+package com.luxxcas.notilab.app
+
+import android.app.Application
+import com.luxxcas.notilab.notification.NotificationProcessor
+import com.luxxcas.notilab.notification.NotificationProcessorProvider
+
+class NotiLabApp : Application(), NotificationProcessorProvider {
+    lateinit var container: AppContainer
+        private set
+
+    override val notificationProcessor: NotificationProcessor
+        get() = container.notificationProcessor
+
+    override fun onCreate() {
+        super.onCreate()
+        container = AppContainer(this)
+        container.init { /* state flows update themselves */ }
+    }
+}

@@ -1,0 +1,55 @@
+# NotiLab 架构说明
+
+## 平台与构建基线（2026-12-07 核实）
+
+| 项 | 值 | 说明 |
+| --- | --- | --- |
+| Android | minSdk 33 / targetSdk 37 / compileSdk 37.2 | 最近 5 个大版本：Android 13–17；37.2 是 Miuix 0.9.5 的最低编译要求 |
+| Kotlin | 2.5.0 | AGP 9 使用内置 Kotlin；仅 `:core` 显式应用 KGP |
+| Gradle | 9.7.0 | wrapper 已固定并校验 SHA-256 |
+| AGP | 9.5.3 | 稳定版；不要应用 `org.jetbrains.kotlin.android` |
+| Compose BOM | 2026.11.01 | Compose 1.13.0，与 Miuix 基线一致 |
+| Miuix | 0.9.5-rc05 | 0.9.4 无 `miuix-icons-symbol-android`；0.9.5 RC 与当前文档/示例一致 |
+
+## 模块与依赖方向
+
+```
+:app  ──> :notification ──> :core
+  │  ──> :storage ───────> :core
+  │  ──> :forwarding ────> :core
+  └──> :core
+```
+
+- `:core`：纯 Kotlin JVM。规则模型、条件/动作 sealed 类型、规则引擎、模板渲染、安全白名单、端口接口。没有 Android 类型，单元测试可直接跑。
+- `:storage`：DataStore 实现配置与日志仓库。配置在内存里保存快照，磁盘写入异步进行。
+- `:notification`：NLS 服务、通知事件映射、规则级渠道、取消 + 重发快速通道。
+- `:forwarding`：转发占位；不改变通知行为。
+- `:app`：手工组装 `AppContainer`、Compose/Miuix 界面、权限与导入导出。
+
+下层不得 import 上层。新依赖必须先在对应模块的 `build.gradle.kts` 显式声明。
+
+## 关键路径
+
+1. `onNotificationPosted` 映射为纯数据 `NotificationEvent`。
+2. 同步段调用 `RuleEngine.evaluate`：白名单、自身通知、常驻/分组摘要、幂等标记、来源应用、条件、优先级，全部在内存中完成。
+3. 命中后 `cancelNotification(key)` 做瞬时抑制，再以 `notilab_rule_<id>` 渠道重发；`contentIntent`/`deleteIntent` 复用原通知。
+4. 任一步失败则尝试重发原通知，并记录“失败降级”——宁可放过，不吞消息。
+5. 渠道只创建一次，且初始无声；之后用户修改的声音由系统保存，App 不重置。
+
+## 设计取舍
+
+- **规则是唯一配置对象**：没有全局应用页/声音页，避免用户心智与数据模型分裂。
+- **sealed 类型 + 穷尽 `when`**：新增条件或动作时编译器会指出所有需要更新的位置；不使用运行时注册表。
+- **快慢通道分离**：NLS 回调不做磁盘/网络 I/O；日志与持久化走后台协程。
+- **不引入 Hilt / Room / 网络库**：配置规模小，DataStore + 手工组装的维护成本更低；转发真正实现时再评估网络层。
+- **VM 替代方案**：使用 Application 持有的普通状态容器 + StateFlow，避免为简单界面引入额外生命周期层。
+
+## UI 与动效约束
+
+所有可见控件与交互动效来自 Miuix 组件，不手写按压动画、不混用 Material3。逐组件审阅记录见 [`miuix-review.md`](miuix-review.md)。
+
+## CI
+
+- `ci.yml`：push main / PR / 手动 → `:core:test` + `:app:assembleDebug`，上传 Debug APK。
+- `release.yml`：`v*` 标签 → 签名 Release APK 并创建 GitHub Release；手动触发为 debug 签名的开发包。
+- 发布密钥通过 Actions Secrets 注入：`KEYSTORE_BASE64`、`KEYSTORE_PASSWORD`、`KEY_PASSWORD`、`KEY_ALIAS`。

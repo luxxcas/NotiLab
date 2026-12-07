@@ -1,0 +1,94 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@0b6dd653ba04f4f93bf581ec31e66cbd7dcb644d # v4
+
+      - name: Resolve version and signing mode
+        id: version
+        run: |
+          set -euo pipefail
+          if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ]; then
+            VERSION_NAME="0.0.1-dev-${GITHUB_RUN_NUMBER}"
+            echo "dev=true" >> "$GITHUB_OUTPUT"
+          else
+            TAG="$GITHUB_REF_NAME"
+            if ! printf '%s' "$TAG" | grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+$'; then
+              echo "Invalid release tag: $TAG"; exit 1
+            fi
+            VERSION_NAME="${TAG#v}"
+            echo "dev=false" >> "$GITHUB_OUTPUT"
+          fi
+          echo "name=$VERSION_NAME" >> "$GITHUB_OUTPUT"
+          NUMERIC="${VERSION_NAME%%-*}"
+          IFS='.' read -r MAJOR MINOR PATCH <<< "$NUMERIC"
+          MAJOR=${MAJOR:-0}; MINOR=${MINOR:-0}; PATCH=${PATCH:-0}
+          MAJOR=$((10#$MAJOR)); MINOR=$((10#$MINOR)); PATCH=$((10#$PATCH))
+          echo "code=$((MAJOR * 1000000 + MINOR * 10000 + PATCH * 100))" >> "$GITHUB_OUTPUT"
+
+      - name: Run JVM unit tests
+        run: |
+          chmod +x ./gradlew
+          ./gradlew :core:test
+
+      - name: Build APK
+        env:
+          VERSION_NAME: ${{ steps.version.outputs.name }}
+          IS_DEV: ${{ steps.version.outputs.dev }}
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+        run: |
+          set -euo pipefail
+          ARGS=(-PversionName="$VERSION_NAME" -PversionCode="${{ steps.version.outputs.code }}")
+          if [ "$IS_DEV" = "true" ]; then
+            ARGS+=(-PnotilabDevBuild=true)
+          fi
+          ./gradlew :app:assembleRelease "${ARGS[@]}"
+          cp app/build/outputs/apk/release/app-release.apk "NotiLab-v${VERSION_NAME}.apk"
+          sha256sum "NotiLab-v${VERSION_NAME}.apk"
+
+      - name: Upload artifact (manual build)
+        if: github.event_name == 'workflow_dispatch'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: NotiLab-dev
+          path: NotiLab-v*.apk
+
+      - name: Create GitHub Release (tag only)
+        if: github.event_name == 'push'
+        uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2
+        with:
+          files: NotiLab-v${{ steps.version.outputs.name }}.apk
+          name: NotiLab v${{ steps.version.outputs.name }}
+          generate_release_notes: true
+          overwrite_files: true
