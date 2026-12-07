@@ -39,9 +39,10 @@ jobs:
           if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ]; then
             VERSION_NAME="0.0.1-dev-${GITHUB_RUN_NUMBER}"
             echo "dev=true" >> "$GITHUB_OUTPUT"
+            echo "is_beta=false" >> "$GITHUB_OUTPUT"
           else
             TAG="$GITHUB_REF_NAME"
-            if ! printf '%s' "$TAG" | grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+$'; then
+            if ! printf '%s' "$TAG" | grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+(-beta[0-9]+)?$'; then
               echo "Invalid release tag: $TAG"; exit 1
             fi
             VERSION_NAME="${TAG#v}"
@@ -52,7 +53,18 @@ jobs:
           IFS='.' read -r MAJOR MINOR PATCH <<< "$NUMERIC"
           MAJOR=${MAJOR:-0}; MINOR=${MINOR:-0}; PATCH=${PATCH:-0}
           MAJOR=$((10#$MAJOR)); MINOR=$((10#$MINOR)); PATCH=$((10#$PATCH))
-          echo "code=$((MAJOR * 1000000 + MINOR * 10000 + PATCH * 100))" >> "$GITHUB_OUTPUT"
+          VERSION_CODE=$((MAJOR * 1000000 + MINOR * 10000 + PATCH * 100))
+          if [[ "$VERSION_NAME" == *beta* ]]; then
+            BETA_NUM=$(printf '%s' "$VERSION_NAME" | sed -n 's/.*beta\([0-9]*\).*/\1/p')
+            BETA_NUM=$((10#${BETA_NUM:-1}))
+            if [ "$BETA_NUM" -ge 100 ]; then echo "beta number >= 100 unsupported"; exit 1; fi
+            VERSION_CODE=$((VERSION_CODE + BETA_NUM))
+            echo "is_beta=true" >> "$GITHUB_OUTPUT"
+          else
+            VERSION_CODE=$((VERSION_CODE + 100))
+            echo "is_beta=false" >> "$GITHUB_OUTPUT"
+          fi
+          echo "code=$VERSION_CODE" >> "$GITHUB_OUTPUT"
 
       - name: Run JVM unit tests
         run: |
@@ -91,4 +103,5 @@ jobs:
           files: NotiLab-v${{ steps.version.outputs.name }}.apk
           name: NotiLab v${{ steps.version.outputs.name }}
           generate_release_notes: true
+          prerelease: ${{ steps.version.outputs.is_beta == 'true' }}
           overwrite_files: true
