@@ -40,7 +40,7 @@ class RuleEngineTest {
         id: String = "r1",
         packages: Set<String> = emptySet(),
         condition: Condition = Condition.Keyword("hello"),
-        actions: List<RuleAction> = listOf(RuleAction.Rewrite("新:$title", "新:$text"), RuleAction.Silence),
+        actions: List<RuleAction> = listOf(RuleAction.Rewrite("新:\$title", "新:\$text"), RuleAction.Silence),
         priority: Int = 0,
     ) = Rule(id, id, true, packages, condition, actions, priority)
 
