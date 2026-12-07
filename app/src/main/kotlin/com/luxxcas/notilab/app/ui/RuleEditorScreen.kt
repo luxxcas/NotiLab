@@ -45,6 +45,44 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 private val FIELD_LABELS = listOf("全部字段", "标题", "正文")
 private val FIELDS = listOf(MatchField.ALL, MatchField.TITLE, MatchField.TEXT)
+private val LOGIC_LABELS = listOf("全部满足", "任一满足")
+
+private data class EditorConditionState(
+    val keyword: String = "",
+    val fieldIndex: Int = 0,
+    val caseSensitive: Boolean = false,
+    val categories: String = "",
+    val logicIndex: Int = 0,
+)
+
+/** Flattens the serialized condition tree back into the three form fields. */
+private fun decomposeCondition(condition: Condition): EditorConditionState = when (condition) {
+    Condition.Always -> EditorConditionState()
+    is Condition.Keyword -> EditorConditionState(
+        keyword = condition.value,
+        fieldIndex = FIELDS.indexOf(condition.field).coerceAtLeast(0),
+        caseSensitive = condition.caseSensitive,
+    )
+    is Condition.Category -> EditorConditionState(categories = condition.values.joinToString(", "))
+    is Condition.AllOf -> decomposeComposite(condition.items, any = false)
+    is Condition.AnyOf -> decomposeComposite(condition.items, any = true)
+}
+
+private fun decomposeComposite(items: List<Condition>, any: Boolean): EditorConditionState {
+    var state = EditorConditionState(logicIndex = if (any) 1 else 0)
+    items.forEach { item ->
+        when (item) {
+            is Condition.Keyword -> state = state.copy(
+                keyword = item.value,
+                fieldIndex = FIELDS.indexOf(item.field).coerceAtLeast(0),
+                caseSensitive = item.caseSensitive,
+            )
+            is Condition.Category -> state = state.copy(categories = item.values.joinToString(", "))
+            Condition.Always, is Condition.AllOf, is Condition.AnyOf -> Unit
+        }
+    }
+    return state
+}
 
 @Composable
 fun RuleEditorScreen(
@@ -60,13 +98,13 @@ fun RuleEditorScreen(
         else rules.firstOrNull { it.id == ruleId } ?: AppState.newRule()
     }
 
+    val initialCondition = remember(ruleId) { decomposeCondition(initial.condition) }
     var name by remember(ruleId) { mutableStateOf(initial.name) }
-    var keyword by remember(ruleId) {
-        mutableStateOf((initial.condition as? Condition.Keyword)?.value ?: "")
-    }
-    var fieldIndex by remember(ruleId) {
-        mutableIntStateOf(FIELDS.indexOf((initial.condition as? Condition.Keyword)?.field ?: MatchField.ALL).coerceAtLeast(0))
-    }
+    var keyword by remember(ruleId) { mutableStateOf(initialCondition.keyword) }
+    var fieldIndex by remember(ruleId) { mutableIntStateOf(initialCondition.fieldIndex) }
+    var caseSensitive by remember(ruleId) { mutableStateOf(initialCondition.caseSensitive) }
+    var categories by remember(ruleId) { mutableStateOf(initialCondition.categories) }
+    var logicIndex by remember(ruleId) { mutableIntStateOf(initialCondition.logicIndex) }
     var sources by remember(ruleId) { mutableStateOf(initial.sourcePackages) }
     var titleTemplate by remember(ruleId) {
         mutableStateOf(initial.actions.filterIsInstance<RuleAction.Rewrite>().firstOrNull()?.title ?: "")
@@ -103,14 +141,23 @@ fun RuleEditorScreen(
             if (forward) add(RuleAction.Forward)
         }.ifEmpty { listOf(RuleAction.Silence) }
 
-        val base: Condition = if (keyword.isBlank()) {
-            Condition.Always
-        } else {
-            Condition.Keyword(keyword, FIELDS[fieldIndex])
+        val parts = buildList<Condition> {
+            if (keyword.isNotBlank()) {
+                add(Condition.Keyword(keyword.trim(), FIELDS[fieldIndex], caseSensitive))
+            }
+            val parsedCategories = categories
+                .split(',', '，')
+                .map { it.trim() }
+                .filter { it.isNotEmpty() }
+                .toSet()
+            if (parsedCategories.isNotEmpty()) add(Condition.Category(parsedCategories))
         }
-        // "更多条件" currently only exposes priority; keep the condition simple
-        // and serializable until context conditions get their own form controls.
-        val condition = base
+        val condition = when {
+            parts.isEmpty() -> Condition.Always
+            parts.size == 1 -> parts.first()
+            logicIndex == 1 -> Condition.AnyOf(parts)
+            else -> Condition.AllOf(parts)
+        }
 
         return initial.copy(
             name = name.ifBlank { "未命名规则" },
@@ -170,6 +217,34 @@ fun RuleEditorScreen(
                 TextButton(text = if (showMore) "收起更多条件" else "更多条件", onClick = { showMore = !showMore })
                 if (showMore) {
                     Spacer(Modifier.height(8.dp))
+                    TextField(
+                        value = categories,
+                        onValueChange = { categories = it },
+                        label = "通知分类（多个用逗号分隔，如 msg,alert）",
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    Text(text = "组合逻辑", style = MiuixTheme.textStyles.body2)
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        LOGIC_LABELS.forEachIndexed { index, label ->
+                            Button(
+                                onClick = { logicIndex = index },
+                                modifier = Modifier.weight(1f),
+                                insideMargin = PaddingValues(horizontal = 4.dp, vertical = 8.dp),
+                                colors = ButtonDefaults.buttonColors(
+                                    color = if (logicIndex == index) MiuixTheme.colorScheme.primary else MiuixTheme.colorScheme.secondaryVariant,
+                                    contentColor = if (logicIndex == index) MiuixTheme.colorScheme.onPrimary else MiuixTheme.colorScheme.onSecondaryVariant,
+                                ),
+                            ) { Text(text = label, style = MiuixTheme.textStyles.body2, maxLines = 1) }
+                        }
+                    }
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+                    ) {
+                        Text(text = "关键词区分大小写", style = MiuixTheme.textStyles.body2, modifier = Modifier.weight(1f))
+                        Switch(checked = caseSensitive, onCheckedChange = { caseSensitive = it })
+                    }
                     TextField(
                         value = priority,
                         onValueChange = { priority = it },

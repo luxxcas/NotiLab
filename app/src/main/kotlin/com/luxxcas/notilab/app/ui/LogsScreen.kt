@@ -11,6 +11,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -35,6 +36,8 @@ fun LogsScreen(state: AppState, contentPadding: PaddingValues) {
     val rules by state.rules.collectAsState()
     val lastTest by state.lastTest.collectAsState()
     val formatter = remember { SimpleDateFormat("MM-dd HH:mm:ss", Locale.getDefault()) }
+
+    LaunchedEffect(Unit) { state.refreshLogs() }
 
     var packageName by remember { mutableStateOf("com.example.app") }
     var title by remember { mutableStateOf("示例标题") }
