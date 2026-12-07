@@ -52,7 +52,7 @@ fun SettingsScreen(state: AppState, contentPadding: PaddingValues) {
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { lifecycleTick++ }
 
     val listenerEnabled = remember(lifecycleTick) {
-        NotificationManagerCompat.from(context).enabledListenerPackages.contains(context.packageName)
+        NotificationManagerCompat.getEnabledListenerPackages(context).contains(context.packageName)
     }
     val postPermission = remember(lifecycleTick) {
         Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
