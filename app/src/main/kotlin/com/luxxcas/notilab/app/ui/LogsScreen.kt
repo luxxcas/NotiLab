@@ -119,9 +119,10 @@ fun LogsScreen(state: AppState, contentPadding: PaddingValues) {
                 )
                 Spacer(Modifier.height(6.dp))
                 Text(text = entry.title.orEmpty(), style = MiuixTheme.textStyles.headline1)
-                if (!entry.text.isNullOrBlank()) {
+                val body = entry.text
+                if (!body.isNullOrBlank()) {
                     Spacer(Modifier.height(4.dp))
-                    Text(text = entry.text, style = MiuixTheme.textStyles.body2)
+                    Text(text = body, style = MiuixTheme.textStyles.body2)
                 }
             }
         }
