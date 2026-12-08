@@ -35,6 +35,10 @@ class NotificationProcessor(
     fun onNotificationPosted(sbn: StatusBarNotification, listener: NotificationListenerService) {
         val config = configRepository.snapshot()
         val event = NotificationEventMapper.map(sbn)
+        val enabledRules = config.rules.filter { it.enabled }
+        val monitored = enabledRules.any { it.sourcePackages.isEmpty() } ||
+            enabledRules.any { event.packageName in it.sourcePackages }
+        if (monitored) recordNotification(event)
         val evaluation = engine.evaluate(event, config, selfPackage)
         if (!evaluation.matched) return
 
@@ -103,6 +107,20 @@ class NotificationProcessor(
                 result.detail,
             )
         }
+    }
+
+    private fun recordNotification(event: NotificationEvent) {
+        logRepository.append(
+            LogEntry(
+                id = UUID.randomUUID().toString(),
+                at = System.currentTimeMillis(),
+                packageName = event.packageName,
+                stage = "通知",
+                detail = "",
+                title = event.title,
+                text = event.text,
+            ),
+        )
     }
 
     private fun record(evaluation: Evaluation, packageName: String, stage: String, detail: String) {

@@ -126,7 +126,7 @@ fun RuleEditorScreen(
         val pm = context.packageManager
         val intent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
         pm.queryIntentActivities(intent, 0)
-            .map { it.activityInfo.packageName to it.loadLabel(pm).toString() }
+            .map { Triple(it.activityInfo.packageName, it.loadLabel(pm).toString(), it.loadIcon(pm)) }
             .distinctBy { it.first }
             .sortedBy { it.second }
     }
@@ -172,7 +172,7 @@ fun RuleEditorScreen(
         modifier = Modifier.fillMaxWidth(),
         contentPadding = PaddingValues(
             top = contentPadding.calculateTopPadding() + 8.dp,
-            bottom = contentPadding.calculateBottomPadding() + 24.dp,
+            bottom = contentPadding.calculateBottomPadding() + 64.dp,
             start = 16.dp,
             end = 16.dp,
         ),
@@ -397,15 +397,21 @@ fun RuleEditorScreen(
         Column(modifier = Modifier.padding(horizontal = 16.dp)) {
             TextField(value = appSearch, onValueChange = { appSearch = it }, label = "搜索应用", modifier = Modifier.fillMaxWidth())
             Spacer(Modifier.height(8.dp))
-            LazyColumn(modifier = Modifier.heightIn(max = 420.dp)) {
+            LazyColumn(
+                modifier = Modifier.heightIn(max = 420.dp),
+                contentPadding = PaddingValues(bottom = 32.dp),
+            ) {
                 items(
-                    items = apps.filter { (pkg, label) ->
+                    items = apps.filter { (pkg, label, _) ->
                         appSearch.isBlank() || label.contains(appSearch, true) || pkg.contains(appSearch, true)
                     },
                     key = { it.first },
-                ) { (pkg, label) ->
+                ) { (pkg, label, icon) ->
                     Row(
-                        modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 8.dp),
+                        horizontalArrangement = Arrangement.spacedBy(16.dp),
                         verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
                     ) {
                         Checkbox(
@@ -414,7 +420,8 @@ fun RuleEditorScreen(
                                 sources = if (pkg in sources) sources - pkg else sources + pkg
                             },
                         )
-                        Text(text = "$label  ·  $pkg", style = MiuixTheme.textStyles.body2, maxLines = 1)
+                        AppIcon(icon)
+                        Text(text = label, style = MiuixTheme.textStyles.body2, maxLines = 1)
                     }
                 }
             }

@@ -37,7 +37,7 @@ data class ForwardingConfig(
 data class AppSettings(
     /** Shadow mode logs decisions without touching real notifications. */
     val shadowMode: Boolean = false,
-    val logLimit: Int = 200,
-    val themeMode: String = "monet-system",
+    val logLimit: Int = 500,
+    val themeMode: String = "system",
     val privacyAccepted: Boolean = false,
 )

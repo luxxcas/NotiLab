@@ -7,22 +7,26 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.Modifier
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import com.luxxcas.notilab.R
 import com.luxxcas.notilab.app.AppState
 import com.luxxcas.notilab.app.ui.theme.NotiLabTheme
 import top.yukonga.miuix.kmp.basic.IconButton
+import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.basic.NavigationBar
 import top.yukonga.miuix.kmp.basic.NavigationBarDefaults
 import top.yukonga.miuix.kmp.basic.NavigationBarItem
 import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.basic.SmallTopAppBar
 import top.yukonga.miuix.kmp.basic.TextButton
+import top.yukonga.miuix.kmp.basic.TopAppBar
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.window.WindowDialog
 
@@ -32,24 +36,32 @@ fun AppRoot(state: AppState) {
     var tab by rememberSaveable { mutableIntStateOf(0) }
     // null = rule list; "new" or a rule id = editor.
     var editing by rememberSaveable { mutableStateOf<String?>(null) }
+    val scrollBehavior = MiuixScrollBehavior()
 
     NotiLabTheme(themeMode = settings.themeMode) {
         Scaffold(
             containerColor = MiuixTheme.colorScheme.background,
             topBar = {
-                SmallTopAppBar(
-                    title = when {
-                        editing != null -> "规则编辑"
-                        tab == 0 -> "NotiLab · 规则"
-                        tab == 1 -> "NotiLab · 记录"
-                        else -> "NotiLab · 设置"
-                    },
-                    navigationIcon = {
-                        if (editing != null) {
-                            IconButton(onClick = { editing = null }) { BackIcon() }
-                        }
-                    },
-                )
+                if (editing != null) {
+                    SmallTopAppBar(
+                        title = "规则编辑",
+                        navigationIcon = { IconButton(onClick = { editing = null }) { BackIcon() } },
+                    )
+                } else {
+                    TopAppBar(
+                        title = when (tab) {
+                            0 -> "NotiLab · 规则"
+                            1 -> "NotiLab · 记录"
+                            else -> "NotiLab · 设置"
+                        },
+                        largeTitle = when (tab) {
+                            0 -> "规则"
+                            1 -> "记录"
+                            else -> "设置"
+                        },
+                        scrollBehavior = scrollBehavior,
+                    )
+                }
             },
             bottomBar = {
                 if (editing == null) {
@@ -82,24 +94,30 @@ fun AppRoot(state: AppState) {
                 }
             },
         ) { padding ->
-            val currentEditor = editing
-            if (currentEditor != null) {
-                RuleEditorScreen(
-                    state = state,
-                    ruleId = currentEditor,
-                    contentPadding = padding,
-                    onDone = { editing = null },
-                )
-            } else {
-                when (tab) {
-                    0 -> RulesScreen(
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .nestedScroll(scrollBehavior.nestedScrollConnection),
+            ) {
+                val currentEditor = editing
+                if (currentEditor != null) {
+                    RuleEditorScreen(
                         state = state,
+                        ruleId = currentEditor,
                         contentPadding = padding,
-                        onCreate = { editing = "new" },
-                        onEdit = { editing = it },
+                        onDone = { editing = null },
                     )
-                    1 -> LogsScreen(state = state, contentPadding = padding)
-                    else -> SettingsScreen(state = state, contentPadding = padding)
+                } else {
+                    when (tab) {
+                        0 -> RulesScreen(
+                            state = state,
+                            contentPadding = padding,
+                            onCreate = { editing = "new" },
+                            onEdit = { editing = it },
+                        )
+                        1 -> LogsScreen(state = state, contentPadding = padding)
+                        else -> SettingsScreen(state = state, contentPadding = padding)
+                    }
                 }
             }
         }

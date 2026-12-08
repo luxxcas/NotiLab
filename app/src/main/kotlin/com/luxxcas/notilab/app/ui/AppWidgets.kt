@@ -1,13 +1,21 @@
 package com.luxxcas.notilab.app.ui
 
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.drawable.Drawable
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Card
@@ -64,4 +72,26 @@ fun MiuixGroup(
 @Composable
 fun MiuixGroupDivider() {
     HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
+}
+
+/** Rasterize a launcher icon once so the app picker shows a real high-res icon. */
+@Composable
+fun rememberAppIcon(drawable: Drawable): ImageBitmap = remember(drawable) {
+    val width = drawable.intrinsicWidth.coerceIn(1, 192)
+    val height = drawable.intrinsicHeight.coerceIn(1, 192)
+    Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888).apply {
+        val canvas = Canvas(this)
+        drawable.setBounds(0, 0, width, height)
+        drawable.draw(canvas)
+    }.asImageBitmap()
+}
+
+@Composable
+fun AppIcon(drawable: Drawable, size: androidx.compose.ui.unit.Dp = 40.dp) {
+    Image(
+        bitmap = rememberAppIcon(drawable),
+        contentDescription = null,
+        modifier = Modifier.size(size),
+        contentScale = ContentScale.Fit,
+    )
 }

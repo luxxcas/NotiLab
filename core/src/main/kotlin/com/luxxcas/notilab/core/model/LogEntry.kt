@@ -11,4 +11,6 @@ data class LogEntry(
     val ruleName: String? = null,
     val stage: String,
     val detail: String,
+    val title: String? = null,
+    val text: String? = null,
 )

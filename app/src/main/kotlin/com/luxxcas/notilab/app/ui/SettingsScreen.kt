@@ -46,8 +46,8 @@ import top.yukonga.miuix.kmp.theme.LocalDismissState
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.window.WindowDialog
 
-private val THEME_MODES = listOf("monet-system", "system-static", "light", "dark")
-private val THEME_LABELS = listOf("动态色 · 跟随系统", "静态色 · 跟随系统", "浅色", "深色")
+private val THEME_MODES = listOf("system", "light", "dark")
+private val THEME_LABELS = listOf("跟随系统", "浅色", "深色")
 
 @Composable
 fun SettingsScreen(state: AppState, contentPadding: PaddingValues) {
@@ -107,7 +107,7 @@ fun SettingsScreen(state: AppState, contentPadding: PaddingValues) {
         modifier = Modifier.fillMaxWidth(),
         contentPadding = PaddingValues(
             top = contentPadding.calculateTopPadding() + 12.dp,
-            bottom = contentPadding.calculateBottomPadding() + 24.dp,
+            bottom = contentPadding.calculateBottomPadding() + 64.dp,
             start = 16.dp,
             end = 16.dp,
         ),

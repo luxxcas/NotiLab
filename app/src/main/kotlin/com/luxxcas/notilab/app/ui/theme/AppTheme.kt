@@ -1,20 +1,43 @@
 package com.luxxcas.notilab.app.ui.theme
 
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
-import top.yukonga.miuix.kmp.theme.ColorSchemeMode
+import androidx.compose.ui.graphics.Color
 import top.yukonga.miuix.kmp.theme.MiuixTheme
-import top.yukonga.miuix.kmp.theme.ThemeController
+import top.yukonga.miuix.kmp.theme.darkColorScheme
+import top.yukonga.miuix.kmp.theme.lightColorScheme
 
-/** MonetSystem keeps the HyperOS look and follows the system dark mode. */
+/**
+ * HyperOS-style surfaces on top of Miuix's official color scheme API:
+ * light gray canvas, white content cards, black section labels.
+ */
+private val HyperLight = lightColorScheme(
+    background = Color(0xFFF5F5F7),
+    surface = Color(0xFFFFFFFF),
+    surfaceVariant = Color(0xFFFFFFFF),
+    surfaceContainer = Color(0xFFFFFFFF),
+    surfaceContainerHigh = Color(0xFFEFEFF1),
+    surfaceContainerHighest = Color(0xFFE6E6E9),
+    primary = Color(0xFF3482FF),
+)
+
+private val HyperDark = darkColorScheme(
+    background = Color(0xFF121214),
+    surface = Color(0xFF1C1C1F),
+    surfaceVariant = Color(0xFF1C1C1F),
+    surfaceContainer = Color(0xFF1C1C1F),
+    surfaceContainerHigh = Color(0xFF26262A),
+    surfaceContainerHighest = Color(0xFF2E2E33),
+    primary = Color(0xFF6CA0FF),
+)
+
 @Composable
 fun NotiLabTheme(themeMode: String, content: @Composable () -> Unit) {
-    val mode = when (themeMode) {
-        "light" -> ColorSchemeMode.MonetLight
-        "dark" -> ColorSchemeMode.MonetDark
-        "system-static" -> ColorSchemeMode.System
-        else -> ColorSchemeMode.MonetSystem
+    val dark = when (themeMode) {
+        "light" -> false
+        "dark" -> true
+        else -> isSystemInDarkTheme()
     }
-    val controller = remember(mode) { ThemeController(mode) }
-    MiuixTheme(controller = controller, content = content)
+    val colors = if (dark) HyperDark else HyperLight
+    MiuixTheme(colors = colors, content = content)
 }
