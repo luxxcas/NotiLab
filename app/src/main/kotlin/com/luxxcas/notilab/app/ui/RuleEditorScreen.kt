@@ -34,11 +34,9 @@ import com.luxxcas.notilab.notification.NotificationChannelManager
 import top.yukonga.miuix.kmp.basic.Button
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Card
-import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.Checkbox
 import top.yukonga.miuix.kmp.basic.HorizontalDivider
 import top.yukonga.miuix.kmp.basic.Switch
-import top.yukonga.miuix.kmp.basic.TextFieldDefaults
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.basic.TextField
@@ -85,11 +83,6 @@ private fun decomposeComposite(items: List<Condition>, any: Boolean): EditorCond
     }
     return state
 }
-
-@Composable
-private fun formFieldColors() = TextFieldDefaults.textFieldColors(
-    backgroundColor = MiuixTheme.colorScheme.surface,
-)
 
 @Composable
 fun RuleEditorScreen(
@@ -186,11 +179,10 @@ fun RuleEditorScreen(
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         item {
-            MiuixGroup("① 监听谁", insideMargin = PaddingValues(16.dp), cardColor = MiuixTheme.colorScheme.surfaceContainer) {
+            MiuixGroup("① 监听谁", insideMargin = PaddingValues(16.dp)) {
                 TextField(
                     value = name,
                     onValueChange = { name = it },
-                    colors = formFieldColors(),
                     label = "规则名称",
                     modifier = Modifier.fillMaxWidth(),
                 )
@@ -202,16 +194,15 @@ fun RuleEditorScreen(
                     color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                 )
                 Spacer(Modifier.height(8.dp))
-                TextButton(colors = ButtonDefaults.textButtonColors(color = MiuixTheme.colorScheme.surface, textColor = MiuixTheme.colorScheme.onSurface), text = "选择来源应用", onClick = { showAppPicker = true }, modifier = Modifier.fillMaxWidth())
+                TextButton(text = "选择来源应用", onClick = { showAppPicker = true }, modifier = Modifier.fillMaxWidth())
             }
         }
 
         item {
-            MiuixGroup("② 命中什么", insideMargin = PaddingValues(16.dp), cardColor = MiuixTheme.colorScheme.surfaceContainer) {
+            MiuixGroup("② 命中什么", insideMargin = PaddingValues(16.dp)) {
                 TextField(
                     value = keyword,
                     onValueChange = { keyword = it },
-                    colors = formFieldColors(),
                     label = "关键词",
                     modifier = Modifier.fillMaxWidth(),
                 )
@@ -230,14 +221,13 @@ fun RuleEditorScreen(
                             colors = if (fieldIndex == index) {
                                 ButtonDefaults.buttonColorsPrimary()
                             } else {
-                                ButtonDefaults.buttonColors(color = MiuixTheme.colorScheme.surface, contentColor = MiuixTheme.colorScheme.onSurface)
+                                ButtonDefaults.buttonColors()
                             },
                         ) { Text(text = label, style = MiuixTheme.textStyles.body2, maxLines = 1) }
                     }
                 }
                 Spacer(Modifier.height(8.dp))
                 TextButton(
-                    colors = ButtonDefaults.textButtonColors(color = MiuixTheme.colorScheme.surface, textColor = MiuixTheme.colorScheme.onSurface),
                     text = if (showMore) "收起更多条件" else "更多条件",
                     onClick = { showMore = !showMore },
                     modifier = Modifier.fillMaxWidth(),
@@ -249,8 +239,7 @@ fun RuleEditorScreen(
                     TextField(
                         value = categories,
                         onValueChange = { categories = it },
-                        colors = formFieldColors(),
-                        label = "通知分类（多个用逗号分隔）",
+                            label = "通知分类（多个用逗号分隔）",
                         modifier = Modifier.fillMaxWidth(),
                     )
                     Spacer(Modifier.height(12.dp))
@@ -268,7 +257,7 @@ fun RuleEditorScreen(
                                 colors = if (logicIndex == index) {
                                     ButtonDefaults.buttonColorsPrimary()
                                 } else {
-                                    ButtonDefaults.buttonColors(color = MiuixTheme.colorScheme.surface, contentColor = MiuixTheme.colorScheme.onSurface)
+                                    ButtonDefaults.buttonColors()
                                 },
                             ) { Text(text = label, style = MiuixTheme.textStyles.body2, maxLines = 1) }
                         }
@@ -285,8 +274,7 @@ fun RuleEditorScreen(
                     TextField(
                         value = priority,
                         onValueChange = { priority = it },
-                        colors = formFieldColors(),
-                        label = "优先级（大者优先）",
+                            label = "优先级（大者优先）",
                         modifier = Modifier.fillMaxWidth(),
                         keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = KeyboardType.Number),
                     )
@@ -295,11 +283,10 @@ fun RuleEditorScreen(
         }
 
         item {
-            MiuixGroup("③ 做什么", insideMargin = PaddingValues(16.dp), cardColor = MiuixTheme.colorScheme.surfaceContainer) {
+            MiuixGroup("③ 做什么", insideMargin = PaddingValues(16.dp)) {
                 TextField(
                     value = titleTemplate,
                     onValueChange = { titleTemplate = it },
-                    colors = formFieldColors(),
                     label = "新标题模板（\$title 可引用原值）",
                     modifier = Modifier.fillMaxWidth(),
                 )
@@ -307,7 +294,6 @@ fun RuleEditorScreen(
                 TextField(
                     value = bodyTemplate,
                     onValueChange = { bodyTemplate = it },
-                    colors = formFieldColors(),
                     label = "新正文模板（\$text 可引用原值）",
                     modifier = Modifier.fillMaxWidth(),
                 )
@@ -322,7 +308,6 @@ fun RuleEditorScreen(
                     Switch(checked = silence, onCheckedChange = { silence = it })
                 }
                 TextButton(
-                    colors = ButtonDefaults.textButtonColors(color = MiuixTheme.colorScheme.surface, textColor = MiuixTheme.colorScheme.onSurface),
                     text = "设置本规则提示音",
                     onClick = {
                         val rule = draft()
@@ -356,7 +341,6 @@ fun RuleEditorScreen(
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 insideMargin = PaddingValues(16.dp),
-                colors = CardDefaults.defaultColors(color = MiuixTheme.colorScheme.surfaceContainerHigh),
             ) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Button(
@@ -364,7 +348,7 @@ fun RuleEditorScreen(
                         modifier = Modifier.weight(1f),
                         colors = ButtonDefaults.buttonColorsPrimary(),
                     ) { Text(text = "保存") }
-                    TextButton(colors = ButtonDefaults.textButtonColors(color = MiuixTheme.colorScheme.surface, textColor = MiuixTheme.colorScheme.onSurface), text = "测试", onClick = {
+                    TextButton(text = "测试", onClick = {
                         val rule = draft()
                         val sample = NotificationEvent(
                             key = "test|${rule.sourcePackages.firstOrNull().orEmpty()}|0",
@@ -383,7 +367,7 @@ fun RuleEditorScreen(
                         state.testRule(rule, sample)
                     }, modifier = Modifier.weight(1f))
                     if (ruleId != "new") {
-                        TextButton(colors = ButtonDefaults.textButtonColors(color = MiuixTheme.colorScheme.surface, textColor = MiuixTheme.colorScheme.onSurface), text = "删除", onClick = { state.deleteRule(ruleId); onDone() }, modifier = Modifier.weight(1f))
+                        TextButton(text = "删除", onClick = { state.deleteRule(ruleId); onDone() }, modifier = Modifier.weight(1f))
                     }
                 }
             }
@@ -391,7 +375,7 @@ fun RuleEditorScreen(
 
         lastTest?.let { result ->
             item {
-                MiuixGroup("测试结果", insideMargin = PaddingValues(16.dp), cardColor = MiuixTheme.colorScheme.surfaceContainer) {
+                MiuixGroup("测试结果", insideMargin = PaddingValues(16.dp)) {
                     Text(
                         text = if (result.matched) {
                             "命中 ${result.rule?.name ?: ""}\n${result.reasons.joinToString(" · ")}\n新标题：${result.title.orEmpty()}\n新正文：${result.text.orEmpty()}"
@@ -435,7 +419,7 @@ fun RuleEditorScreen(
                 }
             }
             Spacer(Modifier.height(12.dp))
-            TextButton(colors = ButtonDefaults.textButtonColors(color = MiuixTheme.colorScheme.surface, textColor = MiuixTheme.colorScheme.onSurface), text = "清空选择（监听全部）", onClick = { sources = emptySet() }, modifier = Modifier.fillMaxWidth())
+            TextButton(text = "清空选择（监听全部）", onClick = { sources = emptySet() }, modifier = Modifier.fillMaxWidth())
         }
     }
 }

@@ -1,6 +1,5 @@
 package com.luxxcas.notilab.app.ui
 
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -10,7 +9,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -25,13 +23,10 @@ import androidx.compose.ui.unit.dp
 import com.luxxcas.notilab.app.AppState
 import com.luxxcas.notilab.core.model.NotificationEvent
 import top.yukonga.miuix.kmp.basic.Card
-import top.yukonga.miuix.kmp.basic.ButtonDefaults
-import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.HorizontalDivider
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.basic.TextField
-import top.yukonga.miuix.kmp.basic.TextFieldDefaults
 import top.yukonga.miuix.kmp.preference.OverlayDropdownPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import java.text.SimpleDateFormat
@@ -44,11 +39,6 @@ private fun friendlyDetail(detail: String): String = when {
     detail.startsWith("shadow:") -> "仅记录，未改动通知"
     else -> detail
 }
-
-@Composable
-private fun formFieldColors() = TextFieldDefaults.textFieldColors(
-    backgroundColor = MiuixTheme.colorScheme.surface,
-)
 
 @Composable
 fun LogsScreen(state: AppState, contentPadding: PaddingValues) {
@@ -88,7 +78,7 @@ fun LogsScreen(state: AppState, contentPadding: PaddingValues) {
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         item {
-            MiuixGroup("命中日志", cardColor = MiuixTheme.colorScheme.surfaceContainer) {
+            MiuixGroup("命中日志") {
                 Text(
                     text = "命中 → 瞬时抑制 → 替换成功；异常时保留原通知并记录失败降级。",
                     style = MiuixTheme.textStyles.footnote1,
@@ -107,14 +97,14 @@ fun LogsScreen(state: AppState, contentPadding: PaddingValues) {
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    TextButton(colors = ButtonDefaults.textButtonColors(color = MiuixTheme.colorScheme.surface, textColor = MiuixTheme.colorScheme.onSurface), text = "刷新", onClick = { state.refreshLogs() }, modifier = Modifier.weight(1f))
-                    TextButton(colors = ButtonDefaults.textButtonColors(color = MiuixTheme.colorScheme.surface, textColor = MiuixTheme.colorScheme.onSurface), text = "清空", onClick = { state.clearLogs() }, modifier = Modifier.weight(1f))
+                    TextButton(text = "刷新", onClick = { state.refreshLogs() }, modifier = Modifier.weight(1f))
+                    TextButton(text = "清空", onClick = { state.clearLogs() }, modifier = Modifier.weight(1f))
                 }
             }
         }
 
         item {
-            MiuixGroup("规则测试器", cardColor = MiuixTheme.colorScheme.surfaceContainer) {
+            MiuixGroup("规则测试器") {
                 if (rules.isEmpty()) {
                     Text(
                         text = "还没有可测试的规则，请先到规则页新建。",
@@ -139,7 +129,6 @@ fun LogsScreen(state: AppState, contentPadding: PaddingValues) {
                     Spacer(Modifier.height(8.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         TextButton(
-                            colors = ButtonDefaults.textButtonColors(color = MiuixTheme.colorScheme.surface, textColor = MiuixTheme.colorScheme.onSurface),
                             text = "标题",
                             onClick = {
                                 packageName = "com.luxxcas.notilabdemo"
@@ -150,7 +139,6 @@ fun LogsScreen(state: AppState, contentPadding: PaddingValues) {
                             modifier = Modifier.weight(1f),
                         )
                         TextButton(
-                            colors = ButtonDefaults.textButtonColors(color = MiuixTheme.colorScheme.surface, textColor = MiuixTheme.colorScheme.onSurface),
                             text = "正文",
                             onClick = {
                                 packageName = "com.luxxcas.notilabdemo"
@@ -161,7 +149,6 @@ fun LogsScreen(state: AppState, contentPadding: PaddingValues) {
                             modifier = Modifier.weight(1f),
                         )
                         TextButton(
-                            colors = ButtonDefaults.textButtonColors(color = MiuixTheme.colorScheme.surface, textColor = MiuixTheme.colorScheme.onSurface),
                             text = "分类",
                             onClick = {
                                 packageName = "com.luxxcas.notilabdemo"
@@ -181,7 +168,7 @@ fun LogsScreen(state: AppState, contentPadding: PaddingValues) {
                     Spacer(Modifier.height(8.dp))
                     TextField(value = category, onValueChange = { category = it }, label = "通知分类（逗号分隔）", modifier = Modifier.fillMaxWidth())
                     Spacer(Modifier.height(12.dp))
-                    TextButton(colors = ButtonDefaults.textButtonColors(color = MiuixTheme.colorScheme.surface, textColor = MiuixTheme.colorScheme.onSurface), text = "运行测试", onClick = {
+                    TextButton(text = "运行测试", onClick = {
                         val rule = rules.getOrNull(selectedRule.coerceAtMost(rules.lastIndex)) ?: return@TextButton
                         val sample = NotificationEvent(
                             key = "test|$packageName|0",
@@ -216,7 +203,7 @@ fun LogsScreen(state: AppState, contentPadding: PaddingValues) {
 
         if (visibleLogs.isEmpty()) {
             item {
-                MiuixGroup("暂无记录", cardColor = MiuixTheme.colorScheme.surfaceContainer) {
+                MiuixGroup("暂无记录") {
                     Text(
                         text = "开启规则后，命中与替换过程会显示在这里。",
                         style = MiuixTheme.textStyles.body2,
@@ -229,11 +216,8 @@ fun LogsScreen(state: AppState, contentPadding: PaddingValues) {
 
         items(items = visibleLogs, key = { it.id }) { entry ->
             Card(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .border(1.dp, MiuixTheme.colorScheme.dividerLine, RoundedCornerShape(16.dp)),
+                modifier = Modifier.fillMaxWidth(),
                 insideMargin = PaddingValues(16.dp),
-                colors = CardDefaults.defaultColors(color = MiuixTheme.colorScheme.surface),
             ) {
                 val stageColor = when {
                     entry.stage.contains("失败") -> MiuixTheme.colorScheme.error

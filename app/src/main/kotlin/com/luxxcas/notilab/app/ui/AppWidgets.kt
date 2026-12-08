@@ -11,11 +11,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Card
-import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.HorizontalDivider
 import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.basic.TextButton
-import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.Back
 import top.yukonga.miuix.kmp.icon.symbol.Delete
@@ -47,31 +45,23 @@ fun PrimaryTextButton(text: String, onClick: () -> Unit, modifier: Modifier = Mo
     )
 }
 
-/** Consistent Miuix section: small title outside, visible rounded card inside. */
+/** Miuix group: SmallTitle outside, standard Card inside. */
 @Composable
 fun MiuixGroup(
     title: String,
     insideMargin: PaddingValues = PaddingValues(0.dp),
-    cardColor: androidx.compose.ui.graphics.Color = MiuixTheme.colorScheme.surfaceContainerHigh,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    SmallTitle(
-        text = title,
-        insideMargin = PaddingValues(start = 4.dp, end = 4.dp, top = 4.dp, bottom = 8.dp),
-    )
+    SmallTitle(text = title)
     Card(
         modifier = Modifier.fillMaxWidth(),
         insideMargin = insideMargin,
-        colors = CardDefaults.defaultColors(color = cardColor),
         content = content,
     )
 }
 
-/** Divider that respects the card edge padding. */
+/** Standard Miuix divider between content inside a card. */
 @Composable
 fun MiuixGroupDivider() {
-    HorizontalDivider(
-        modifier = Modifier.padding(horizontal = 16.dp),
-        color = MiuixTheme.colorScheme.dividerLine,
-    )
+    HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
 }

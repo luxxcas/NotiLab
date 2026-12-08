@@ -133,7 +133,6 @@ fun SettingsScreen(state: AppState, contentPadding: PaddingValues) {
                         }
                     },
                 )
-                MiuixGroupDivider()
                 ArrowPreference(
                     title = "通知发送权限",
                     summary = if (postPermission) "已开启" else "未开启 · 点击授权",
@@ -143,7 +142,6 @@ fun SettingsScreen(state: AppState, contentPadding: PaddingValues) {
                         }
                     },
                 )
-                MiuixGroupDivider()
                 ArrowPreference(
                     title = "后台运行",
                     summary = "接收不稳定时，请允许自启动与后台运行",
@@ -165,7 +163,6 @@ fun SettingsScreen(state: AppState, contentPadding: PaddingValues) {
                     title = "影子模式",
                     summary = "只记录命中结果，不改动真实通知",
                 )
-                MiuixGroupDivider()
                 OverlayDropdownPreference(
                     items = THEME_LABELS,
                     selectedIndex = THEME_MODES.indexOf(settings.themeMode).coerceAtLeast(0),
@@ -201,7 +198,6 @@ fun SettingsScreen(state: AppState, contentPadding: PaddingValues) {
                     title = "启用转发",
                     summary = "命中规则勾选转发后发送",
                 )
-                MiuixGroupDivider()
                 OverlayDropdownPreference(
                     items = forwardModes.map { it.second },
                     selectedIndex = forwardModes.indexOfFirst { it.first == currentMode }.coerceAtLeast(0),
@@ -213,7 +209,6 @@ fun SettingsScreen(state: AppState, contentPadding: PaddingValues) {
                         }
                     },
                 )
-                MiuixGroupDivider()
                 OverlayDropdownPreference(
                     items = forwardFormats.map { it.second },
                     selectedIndex = forwardFormats.indexOfFirst { it.first == currentFormat }.coerceAtLeast(0),
@@ -223,7 +218,6 @@ fun SettingsScreen(state: AppState, contentPadding: PaddingValues) {
                         state.updateForwarding { it.copy(target = it.target.copy(contentType = format)) }
                     },
                 )
-                MiuixGroupDivider()
                 ArrowPreference(
                     title = "WxPusher 设置",
                     summary = "${WxPusherGateway.addressLabel(currentMode)}: ${forwarding.target.address.ifBlank { "未设置" }}",
@@ -234,7 +228,6 @@ fun SettingsScreen(state: AppState, contentPadding: PaddingValues) {
                         showForwardDialog = true
                     },
                 )
-                MiuixGroupDivider()
                 Text(
                     text = forwardResult?.let {
                         if (it.success) "上次转发：${it.detail}" else "上次转发失败：${it.detail}"
@@ -251,11 +244,9 @@ fun SettingsScreen(state: AppState, contentPadding: PaddingValues) {
                 ArrowPreference(title = "导入配置", summary = "从 JSON 文件恢复规则", onClick = {
                     importLauncher.launch(arrayOf("application/json", "text/plain"))
                 })
-                MiuixGroupDivider()
                 ArrowPreference(title = "导出配置", summary = "把规则保存到 JSON 文件", onClick = {
                     exportLauncher.launch("notilab-config.json")
                 })
-                MiuixGroupDivider()
                 ArrowPreference(title = "隐私说明", summary = "通知内容仅在本机处理", onClick = {
                     dialog = "隐私说明" to (
                         "NotiLab 需要处理通知内容才能按规则替换文案。\n\n" +
@@ -263,7 +254,6 @@ fun SettingsScreen(state: AppState, contentPadding: PaddingValues) {
                             "通知使用权可随时在系统设置中关闭。"
                         )
                 })
-                MiuixGroupDivider()
                 ArrowPreference(title = "关于", summary = "版本与开源信息", onClick = {
                     dialog = "关于 NotiLab" to "NotiLab · 按规则改写通知\n开源地址：github.com/luxxcas/NotiLab\n许可证：Apache 2.0"
                 })
