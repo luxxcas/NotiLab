@@ -89,6 +89,12 @@ fun SettingsScreen(state: AppState, contentPadding: PaddingValues) {
             dialog = "配置导出" to "已导出到所选位置。"
         }
     }
+    val tokenFileLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
+        uri?.let {
+            val raw = context.contentResolver.openInputStream(it)?.bufferedReader()?.use { reader -> reader.readText() }
+            if (!raw.isNullOrBlank()) tokenInput = raw.trim()
+        }
+    }
 
     LazyColumn(
         modifier = Modifier.fillMaxWidth(),
@@ -254,6 +260,11 @@ fun SettingsScreen(state: AppState, contentPadding: PaddingValues) {
         ) {
             Column {
                 TextField(value = tokenInput, onValueChange = { tokenInput = it }, label = "APP_TOKEN", modifier = Modifier.fillMaxWidth())
+                TextButton(
+                    text = "从文件读取凭证",
+                    onClick = { tokenFileLauncher.launch(arrayOf("text/plain", "application/json")) },
+                    modifier = Modifier.fillMaxWidth(),
+                )
                 Spacer(Modifier.height(8.dp))
                 TextField(value = topicInput, onValueChange = { topicInput = it }, label = "TopicId（群发模式）", modifier = Modifier.fillMaxWidth())
                 Spacer(Modifier.height(8.dp))
