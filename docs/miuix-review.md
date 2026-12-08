@@ -22,7 +22,7 @@ Android 工程使用 `-android` 后缀构件；`miuix-blur` 要求 minSdk 33，�
 | 三 tab | `NavigationBar` + `NavigationBarItem(icon, label, selected, onClick)` | `basic` |
 | 卡片 / 输入 | `Card`、`TextField(value, onValueChange, label)`、`Switch`、`Checkbox` | `basic` |
 | 按钮 | `Button`、`TextButton`、`FloatingActionButton`、`IconButton` | `basic` |
-| 分组标题 / 分隔 | `SmallTitle(text)`、`HorizontalDivider()` | `basic` |
+| 分组标题 / 分隔 | `SmallTitle(text, insideMargin)`、`HorizontalDivider()`；App 层用 `MiuixGroup` / `MiuixGroupDivider` 统一为可见卡片分组 | `basic` + `app/ui` |
 | 应用选择 | `OverlayBottomSheet(show, title, onDismissRequest)` | `overlay` |
 | 弹窗 | `WindowDialog(show, title, summary, onDismissRequest)` + `LocalDismissState` | `window` |
 | 设置页 | `SwitchPreference`、`ArrowPreference`、`OverlayDropdownPreference` | `preference` |
