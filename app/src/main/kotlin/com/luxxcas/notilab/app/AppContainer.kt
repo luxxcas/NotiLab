@@ -2,6 +2,7 @@ package com.luxxcas.notilab.app
 
 import android.content.Context
 import com.luxxcas.notilab.core.engine.RuleEngine
+import com.luxxcas.notilab.core.port.ListenerHealthMonitor
 import com.luxxcas.notilab.forwarding.WxPusherGateway
 import com.luxxcas.notilab.notification.NotificationProcessor
 import com.luxxcas.notilab.notification.NotificationProcessorProvider
@@ -22,6 +23,7 @@ class AppContainer(context: Context) : NotificationProcessorProvider {
     private val logRepository = DataStoreLogRepository(appContext, scope)
 
     val engine = RuleEngine()
+    override val listenerHealth = ListenerHealthMonitor()
     private val tokenStore = SecureTokenStore(appContext)
     val forwardingGateway = WxPusherGateway { tokenStore.wxPusherToken() }
     val state = AppState(
@@ -31,6 +33,7 @@ class AppContainer(context: Context) : NotificationProcessorProvider {
         selfPackage = appContext.packageName,
         tokenStore = tokenStore,
         forwardingGateway = forwardingGateway,
+        listenerHealth = listenerHealth,
     )
 
     override val notificationProcessor = NotificationProcessor(

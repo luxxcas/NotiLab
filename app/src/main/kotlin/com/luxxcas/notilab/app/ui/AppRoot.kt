@@ -22,7 +22,9 @@ import top.yukonga.miuix.kmp.basic.NavigationBarDefaults
 import top.yukonga.miuix.kmp.basic.NavigationBarItem
 import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.basic.SmallTopAppBar
+import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.theme.MiuixTheme
+import top.yukonga.miuix.kmp.window.WindowDialog
 
 @Composable
 fun AppRoot(state: AppState) {
@@ -99,6 +101,21 @@ fun AppRoot(state: AppState) {
                     1 -> LogsScreen(state = state, contentPadding = padding)
                     else -> SettingsScreen(state = state, contentPadding = padding)
                 }
+            }
+        }
+
+        if (!settings.privacyAccepted) {
+            WindowDialog(
+                show = true,
+                title = "隐私说明",
+                summary = "NotiLab 需要读取通知内容才能按规则改写。规则、日志与凭证仅保存在本机；转发内容只发往你在设置中配置的平台。请确认你已知晓。",
+                onDismissRequest = {},
+            ) {
+                TextButton(
+                    text = "我已知晓并继续",
+                    onClick = { state.updateSettings { it.copy(privacyAccepted = true) } },
+                    modifier = Modifier.fillMaxWidth(),
+                )
             }
         }
     }

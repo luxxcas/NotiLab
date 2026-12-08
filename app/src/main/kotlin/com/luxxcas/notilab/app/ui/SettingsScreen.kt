@@ -1,11 +1,13 @@
 package com.luxxcas.notilab.app.ui
 
 import android.Manifest
+import android.content.ComponentName
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.provider.Settings
+import android.service.notification.NotificationListenerService
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.PaddingValues
@@ -31,6 +33,7 @@ import androidx.lifecycle.Lifecycle
 import com.luxxcas.notilab.app.AppState
 import com.luxxcas.notilab.core.model.ForwardTarget
 import com.luxxcas.notilab.forwarding.WxPusherGateway
+import com.luxxcas.notilab.notification.NotiLabNotificationListenerService
 import com.luxxcas.notilab.notification.NotificationChannelManager
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.SmallTitle
@@ -52,6 +55,7 @@ fun SettingsScreen(state: AppState, contentPadding: PaddingValues) {
     val context = LocalContext.current
     val settings by state.settings.collectAsState()
     val rules by state.rules.collectAsState()
+    val listenerConnected by state.listenerConnected.collectAsState()
     val forwarding by state.forwarding.collectAsState()
     val forwardResult by state.forwardResult.collectAsState()
 
@@ -113,8 +117,22 @@ fun SettingsScreen(state: AppState, contentPadding: PaddingValues) {
         item {
             ArrowPreference(
                 title = "通知使用权",
-                summary = if (listenerEnabled) "已开启" else "未开启 · 点击前往授权（必需）",
-                onClick = { context.startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) },
+                summary = when {
+                    !listenerEnabled -> "未开启 · 点击前往授权（必需）"
+                    listenerConnected -> "已开启 · 服务运行中"
+                    else -> "已授权但服务未连接 · 点击重新绑定"
+                },
+                onClick = {
+                    if (listenerEnabled && !listenerConnected) {
+                        NotificationListenerService.requestRebind(
+                            ComponentName(context, NotiLabNotificationListenerService::class.java),
+                        )
+                    } else {
+                        context.startActivity(
+                            Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                        )
+                    }
+                },
             )
         }
         item {

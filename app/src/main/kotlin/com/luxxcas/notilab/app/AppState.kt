@@ -12,6 +12,7 @@ import com.luxxcas.notilab.core.model.RuleAction
 import com.luxxcas.notilab.core.port.ConfigRepository
 import com.luxxcas.notilab.core.port.ForwardResult
 import com.luxxcas.notilab.core.port.ForwardingGateway
+import com.luxxcas.notilab.core.port.ListenerHealthMonitor
 import com.luxxcas.notilab.core.port.LogRepository
 import com.luxxcas.notilab.storage.SecureTokenStore
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -26,7 +27,10 @@ class AppState(
     private val selfPackage: String,
     private val tokenStore: SecureTokenStore,
     private val forwardingGateway: ForwardingGateway,
+    listenerHealth: ListenerHealthMonitor,
 ) {
+    val listenerConnected: StateFlow<Boolean> = listenerHealth.connected
+
     private val _rules = MutableStateFlow<List<Rule>>(emptyList())
     val rules: StateFlow<List<Rule>> = _rules
 

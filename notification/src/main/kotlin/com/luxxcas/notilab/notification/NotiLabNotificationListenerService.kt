@@ -4,6 +4,16 @@ import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
 
 class NotiLabNotificationListenerService : NotificationListenerService() {
+    override fun onListenerConnected() {
+        super.onListenerConnected()
+        (application as? NotificationProcessorProvider)?.listenerHealth?.setConnected(true)
+    }
+
+    override fun onListenerDisconnected() {
+        (application as? NotificationProcessorProvider)?.listenerHealth?.setConnected(false)
+        super.onListenerDisconnected()
+    }
+
     override fun onNotificationPosted(sbn: StatusBarNotification?) {
         val posted = sbn ?: return
         if (posted.packageName == packageName) return
