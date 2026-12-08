@@ -22,7 +22,18 @@ Android 工程使用 `-android` 后缀构件；`miuix-blur` 要求 minSdk 33，�
 | 三 tab | `NavigationBar` + `NavigationBarItem(icon, label, selected, onClick)` | `basic` |
 | 卡片 / 输入 | `Card`、`TextField(value, onValueChange, label)`、`Switch`、`Checkbox` | `basic` |
 | 按钮 | `Button`、`TextButton`、`FloatingActionButton`、`IconButton` | `basic` |
-| 分组标题 / 分隔 | `SmallTitle(text, insideMargin)`、`HorizontalDivider()`；App 层用 `MiuixGroup` / `MiuixGroupDivider` 统一为可见卡片分组 | `basic` + `app/ui` |
+| 分组标题 / 分隔 | `SmallTitle(text)`、`HorizontalDivider()`；App 层 `MiuixGroup` / `MiuixGroupDivider` 只做组合，不改配色 | `basic` + `app/ui` |
+
+## 官方示例对齐（2026-12-08）
+
+后续 UI 改动以仓库 `docs/demo/src/commonMain/kotlin` 的官方示例为准，不再自造配色或描边：
+- `CardDemo.kt`：`Card(insideMargin = PaddingValues(16.dp))` 放表单内容，颜色用默认。
+- `TextFieldDemo.kt`：`TextField` 不覆盖 colors。
+- `ButtonDemo.kt`：`ButtonDefaults.buttonColors()` / `buttonColorsPrimary()`、`TextButton` 默认或 `textButtonColorsPrimary()`，不自定义颜色。
+- `BasicComponentDemo.kt` / `SwitchPreferenceDemo.kt`：设置行用 `ArrowPreference` / `SwitchPreference`，放在默认 `Card` 里。
+- `DividerDemo.kt`：分隔线用 `HorizontalDivider()` 默认样式，只调整垂直间距。
+
+曾尝试的 `surfaceContainerHigh` 卡片、`surface` 输入框、手动画 1dp 描边均属自造样式，已在 beta9 全部回退。
 | 应用选择 | `OverlayBottomSheet(show, title, onDismissRequest)` | `overlay` |
 | 弹窗 | `WindowDialog(show, title, summary, onDismissRequest)` + `LocalDismissState` | `window` |
 | 设置页 | `SwitchPreference`、`ArrowPreference`、`OverlayDropdownPreference` | `preference` |
