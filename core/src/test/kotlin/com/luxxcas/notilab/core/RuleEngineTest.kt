@@ -3,8 +3,8 @@ package com.luxxcas.notilab.core
 import com.luxxcas.notilab.core.engine.RuleEngine
 import com.luxxcas.notilab.core.model.AppConfig
 import com.luxxcas.notilab.core.model.Condition
+import com.luxxcas.notilab.core.model.ForwardTarget
 import com.luxxcas.notilab.core.model.ForwardingConfig
-import com.luxxcas.notilab.core.model.ForwardMode
 import com.luxxcas.notilab.core.model.MatchField
 import com.luxxcas.notilab.core.model.NotificationEvent
 import com.luxxcas.notilab.core.model.Rule
@@ -110,7 +110,10 @@ class RuleEngineTest {
     @Test
     fun configRoundTripPreservesForwardingSettingsWithoutToken() {
         val config = AppConfig(
-            forwarding = ForwardingConfig(enabled = true, mode = ForwardMode.TOPIC, topicId = "49120"),
+            forwarding = ForwardingConfig(
+                enabled = true,
+                target = ForwardTarget(platform = "wxpusher", mode = "topic", address = "49120"),
+            ),
         )
         val encoded = ConfigCodec.encode(config)
         assertFalse(encoded.contains("AT_"))

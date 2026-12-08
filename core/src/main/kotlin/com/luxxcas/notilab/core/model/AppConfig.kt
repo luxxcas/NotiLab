@@ -11,15 +11,22 @@ data class AppConfig(
     val forwarding: ForwardingConfig = ForwardingConfig(),
 )
 
+/**
+ * Platform and mode are stable string ids owned by the adapter, not an enum in
+ * core. A future platform can add UID / topic / webhook / chat-id modes without
+ * changing the serialized schema or the rule engine.
+ */
 @Serializable
-enum class ForwardMode { TOPIC, UID }
+data class ForwardTarget(
+    val platform: String = "wxpusher",
+    val mode: String = "topic",
+    val address: String = "",
+)
 
 @Serializable
 data class ForwardingConfig(
     val enabled: Boolean = false,
-    val mode: ForwardMode = ForwardMode.TOPIC,
-    val topicId: String = "",
-    val uid: String = "",
+    val target: ForwardTarget = ForwardTarget(),
     val template: String = "[\$rule] \$title\n\$text",
 )
 

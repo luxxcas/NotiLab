@@ -2,7 +2,6 @@ package com.luxxcas.notilab.forwarding
 
 import com.luxxcas.notilab.core.engine.TemplateRenderer
 import com.luxxcas.notilab.core.model.ForwardingConfig
-import com.luxxcas.notilab.core.model.ForwardMode
 import com.luxxcas.notilab.core.model.NotificationEvent
 import com.luxxcas.notilab.core.model.Rule
 import com.luxxcas.notilab.core.port.ForwardResult
@@ -36,6 +35,7 @@ class WxPusherGateway(private val tokenProvider: () -> String) : ForwardingGatew
 
     private fun send(event: NotificationEvent, rule: Rule, config: ForwardingConfig): ForwardResult {
         if (!config.enabled) return ForwardResult(false, "转发未启用")
+        if (config.target.platform != PLATFORM) return ForwardResult(false, "转发平台不支持")
         val token = tokenProvider()
         if (token.isBlank()) return ForwardResult(false, "未配置 APP_TOKEN")
 
@@ -51,17 +51,18 @@ class WxPusherGateway(private val tokenProvider: () -> String) : ForwardingGatew
             put("content", content)
             put("summary", summary)
             put("contentType", 1)
-            when (config.mode) {
-                ForwardMode.TOPIC -> {
-                    val topicId = config.topicId.trim().toIntOrNull()
+            when (config.target.mode) {
+                MODE_TOPIC -> {
+                    val topicId = config.target.address.trim().toIntOrNull()
                         ?: return ForwardResult(false, "TopicId 无效")
                     put("topicIds", JSONArray().put(topicId))
                 }
-                ForwardMode.UID -> {
-                    val uid = config.uid.trim()
+                MODE_UID -> {
+                    val uid = config.target.address.trim()
                     if (uid.isEmpty()) return ForwardResult(false, "UID 未配置")
                     put("uids", JSONArray().put(uid))
                 }
+                else -> return ForwardResult(false, "不支持的发送模式: ${config.target.mode}")
             }
         }
 
@@ -93,7 +94,28 @@ class WxPusherGateway(private val tokenProvider: () -> String) : ForwardingGatew
         }
     }
 
-    companion object {
+    companion object : ForwardingCapabilities {
+        const val PLATFORM = "wxpusher"
+        const val MODE_TOPIC = "topic"
+        const val MODE_UID = "uid"
+
+        override val platform = PLATFORM
+        override val modes = listOf(MODE_TOPIC to "TopicId（群发）", MODE_UID to "UID（单发）")
+        override fun addressLabel(mode: String) = if (mode == MODE_UID) "UID" else "TopicId"
+        override fun validateAddress(mode: String, address: String): String? = when (mode) {
+            MODE_TOPIC -> if (address.trim().toIntOrNull() == null) "TopicId 必须是数字" else null
+            MODE_UID -> if (address.isBlank()) "UID 不能为空" else null
+            else -> "不支持的发送模式"
+        }
+
         private const val ENDPOINT = "https://wxpusher.zjiecode.com/api/send/message"
     }
+}
+
+/** UI renders modes/validation from this, so new platforms only add an adapter. */
+interface ForwardingCapabilities {
+    val platform: String
+    val modes: List<Pair<String, String>>
+    fun addressLabel(mode: String): String
+    fun validateAddress(mode: String, address: String): String?
 }

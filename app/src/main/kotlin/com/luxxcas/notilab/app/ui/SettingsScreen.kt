@@ -29,7 +29,8 @@ import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import com.luxxcas.notilab.app.AppState
-import com.luxxcas.notilab.core.model.ForwardMode
+import com.luxxcas.notilab.core.model.ForwardTarget
+import com.luxxcas.notilab.forwarding.WxPusherGateway
 import com.luxxcas.notilab.notification.NotificationChannelManager
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.SmallTitle
@@ -56,9 +57,10 @@ fun SettingsScreen(state: AppState, contentPadding: PaddingValues) {
 
     var showForwardDialog by remember { mutableStateOf(false) }
     var tokenInput by remember { mutableStateOf("") }
-    var topicInput by remember { mutableStateOf(forwarding.topicId) }
-    var uidInput by remember { mutableStateOf(forwarding.uid) }
+    var addressInput by remember { mutableStateOf(forwarding.target.address) }
     var templateInput by remember { mutableStateOf(forwarding.template) }
+    val forwardModes = WxPusherGateway.modes
+    val currentMode = forwarding.target.mode.ifBlank { WxPusherGateway.MODE_TOPIC }
 
     var lifecycleTick by remember { mutableIntStateOf(0) }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { lifecycleTick++ }
@@ -181,12 +183,13 @@ fun SettingsScreen(state: AppState, contentPadding: PaddingValues) {
         }
         item {
             OverlayDropdownPreference(
-                items = listOf("TopicId（群发）", "UID（单发）"),
-                selectedIndex = if (forwarding.mode == ForwardMode.TOPIC) 0 else 1,
+                items = forwardModes.map { it.second },
+                selectedIndex = forwardModes.indexOfFirst { it.first == currentMode }.coerceAtLeast(0),
                 title = "发送模式",
                 onSelectedIndexChange = { index ->
+                    val mode = forwardModes[index].first
                     state.updateForwarding {
-                        it.copy(mode = if (index == 0) ForwardMode.TOPIC else ForwardMode.UID)
+                        it.copy(target = it.target.copy(platform = WxPusherGateway.PLATFORM, mode = mode))
                     }
                 },
             )
@@ -194,15 +197,10 @@ fun SettingsScreen(state: AppState, contentPadding: PaddingValues) {
         item {
             ArrowPreference(
                 title = "WxPusher 设置",
-                summary = if (forwarding.mode == ForwardMode.TOPIC) {
-                    "TopicId: ${forwarding.topicId.ifBlank { "未设置" }}"
-                } else {
-                    "UID: ${forwarding.uid.ifBlank { "未设置" }}"
-                },
+                summary = "${WxPusherGateway.addressLabel(currentMode)}: ${forwarding.target.address.ifBlank { "未设置" }}",
                 onClick = {
                     tokenInput = state.wxPusherToken()
-                    topicInput = forwarding.topicId
-                    uidInput = forwarding.uid
+                    addressInput = forwarding.target.address
                     templateInput = forwarding.template
                     showForwardDialog = true
                 },
@@ -266,9 +264,12 @@ fun SettingsScreen(state: AppState, contentPadding: PaddingValues) {
                     modifier = Modifier.fillMaxWidth(),
                 )
                 Spacer(Modifier.height(8.dp))
-                TextField(value = topicInput, onValueChange = { topicInput = it }, label = "TopicId（群发模式）", modifier = Modifier.fillMaxWidth())
-                Spacer(Modifier.height(8.dp))
-                TextField(value = uidInput, onValueChange = { uidInput = it }, label = "UID（单发模式）", modifier = Modifier.fillMaxWidth())
+                TextField(
+                    value = addressInput,
+                    onValueChange = { addressInput = it },
+                    label = WxPusherGateway.addressLabel(currentMode),
+                    modifier = Modifier.fillMaxWidth(),
+                )
                 Spacer(Modifier.height(8.dp))
                 TextField(
                     value = templateInput,
@@ -282,7 +283,14 @@ fun SettingsScreen(state: AppState, contentPadding: PaddingValues) {
                     onClick = {
                         state.setWxPusherToken(tokenInput)
                         state.updateForwarding {
-                            it.copy(topicId = topicInput.trim(), uid = uidInput.trim(), template = templateInput)
+                            it.copy(
+                                target = ForwardTarget(
+                                    platform = WxPusherGateway.PLATFORM,
+                                    mode = currentMode,
+                                    address = addressInput.trim(),
+                                ),
+                                template = templateInput,
+                            )
                         }
                         showForwardDialog = false
                     },
@@ -293,7 +301,14 @@ fun SettingsScreen(state: AppState, contentPadding: PaddingValues) {
                     onClick = {
                         state.setWxPusherToken(tokenInput)
                         state.updateForwarding {
-                            it.copy(topicId = topicInput.trim(), uid = uidInput.trim(), template = templateInput)
+                            it.copy(
+                                target = ForwardTarget(
+                                    platform = WxPusherGateway.PLATFORM,
+                                    mode = currentMode,
+                                    address = addressInput.trim(),
+                                ),
+                                template = templateInput,
+                            )
                         }
                         showForwardDialog = false
                         state.testForwarding { result -> dialog = "转发测试" to result.detail }

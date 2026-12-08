@@ -3,6 +3,7 @@ package com.luxxcas.notilab.app
 import com.luxxcas.notilab.core.engine.Evaluation
 import com.luxxcas.notilab.core.engine.RuleEngine
 import com.luxxcas.notilab.core.model.AppSettings
+import com.luxxcas.notilab.core.model.ForwardTarget
 import com.luxxcas.notilab.core.model.ForwardingConfig
 import com.luxxcas.notilab.core.model.LogEntry
 import com.luxxcas.notilab.core.model.NotificationEvent
