@@ -3,11 +3,16 @@ package com.luxxcas.notilab.app
 import com.luxxcas.notilab.core.engine.Evaluation
 import com.luxxcas.notilab.core.engine.RuleEngine
 import com.luxxcas.notilab.core.model.AppSettings
+import com.luxxcas.notilab.core.model.ForwardingConfig
 import com.luxxcas.notilab.core.model.LogEntry
 import com.luxxcas.notilab.core.model.NotificationEvent
 import com.luxxcas.notilab.core.model.Rule
+import com.luxxcas.notilab.core.model.RuleAction
 import com.luxxcas.notilab.core.port.ConfigRepository
+import com.luxxcas.notilab.core.port.ForwardResult
+import com.luxxcas.notilab.core.port.ForwardingGateway
 import com.luxxcas.notilab.core.port.LogRepository
+import com.luxxcas.notilab.storage.SecureTokenStore
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import java.util.UUID
@@ -18,6 +23,8 @@ class AppState(
     private val logRepository: LogRepository,
     private val engine: RuleEngine,
     private val selfPackage: String,
+    private val tokenStore: SecureTokenStore,
+    private val forwardingGateway: ForwardingGateway,
 ) {
     private val _rules = MutableStateFlow<List<Rule>>(emptyList())
     val rules: StateFlow<List<Rule>> = _rules
@@ -31,10 +38,17 @@ class AppState(
     private val _lastTest = MutableStateFlow<Evaluation?>(null)
     val lastTest: StateFlow<Evaluation?> = _lastTest
 
+    private val _forwarding = MutableStateFlow(ForwardingConfig())
+    val forwarding: StateFlow<ForwardingConfig> = _forwarding
+
+    private val _forwardResult = MutableStateFlow<ForwardResult?>(null)
+    val forwardResult: StateFlow<ForwardResult?> = _forwardResult
+
     fun refresh() {
         val config = configRepository.snapshot()
         _rules.value = config.rules
         _settings.value = config.settings
+        _forwarding.value = config.forwarding
         refreshLogs()
     }
 
@@ -74,6 +88,48 @@ class AppState(
         val current = configRepository.snapshot()
         configRepository.update(current.copy(settings = transform(current.settings)))
         refresh()
+    }
+
+    fun updateForwarding(transform: (ForwardingConfig) -> ForwardingConfig) {
+        val current = configRepository.snapshot()
+        configRepository.update(current.copy(forwarding = transform(current.forwarding)))
+        refresh()
+    }
+
+    fun wxPusherToken(): String = tokenStore.wxPusherToken()
+
+    fun setWxPusherToken(token: String) = tokenStore.setWxPusherToken(token)
+
+    fun testForwarding(onResult: (ForwardResult) -> Unit) {
+        val config = configRepository.snapshot().forwarding.copy(enabled = true)
+        val sample = NotificationEvent(
+            key = "forward-test|0",
+            packageName = "com.luxxcas.notilabdemo",
+            id = 0,
+            tag = null,
+            title = "微信消息 · NotiLabTest",
+            text = "转发链路测试",
+            subText = null,
+            bigText = null,
+            category = "msg",
+            isOngoing = false,
+            isGroupSummary = false,
+            postedAt = System.currentTimeMillis(),
+        )
+        val rule = Rule(id = "forward-test", name = "转发测试", actions = listOf(RuleAction.Forward))
+        forwardingGateway.enqueue(sample, rule, config) { result ->
+            _forwardResult.value = result
+            logRepository.append(
+                LogEntry(
+                    id = UUID.randomUUID().toString(),
+                    at = System.currentTimeMillis(),
+                    packageName = "",
+                    stage = "转发测试",
+                    detail = result.detail,
+                ),
+            )
+            onResult(result)
+        }
     }
 
     fun clearLogs() {

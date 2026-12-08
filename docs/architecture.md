@@ -23,7 +23,7 @@
 - `:core`：纯 Kotlin JVM。规则模型、条件/动作 sealed 类型、规则引擎、模板渲染、安全白名单、端口接口。没有 Android 类型，单元测试可直接跑。
 - `:storage`：DataStore 实现配置与日志仓库。配置在内存里保存快照，磁盘写入异步进行。
 - `:notification`：NLS 服务、通知事件映射、规则级渠道、取消 + 重发快速通道。
-- `:forwarding`：转发占位；不改变通知行为。
+- `:forwarding`：`WxPusherGateway`，标准推送 API `POST https://wxpusher.zjiecode.com/api/send/message`，支持 TopicId 群发与 UID 单发；APP_TOKEN 存在 `SecureTokenStore`（EncryptedSharedPreferences），不进 AppConfig、导出文件或日志。
 - `:app`：手工组装 `AppContainer`、Compose/Miuix 界面、权限与导入导出。
 
 下层不得 import 上层。新依赖必须先在对应模块的 `build.gradle.kts` 显式声明。
@@ -35,6 +35,7 @@
 3. 命中后 `cancelNotification(key)` 做瞬时抑制，再以 `notilab_rule_<id>` 渠道重发；`contentIntent`/`deleteIntent` 复用原通知。
 4. 任一步失败则尝试重发原通知，并记录“失败降级”——宁可放过，不吞消息。
 5. 渠道只创建一次，且初始无声；之后用户修改的声音由系统保存，App 不重置。
+6. 规则动作含 `Forward` 且转发已启用时，命中链路在重发后异步调用 WxPusher；结果只记成功/失败与业务码，不记凭证。接口返回 `code=1000` 仅代表任务受理，不代表送达。
 
 ## 设计取舍
 

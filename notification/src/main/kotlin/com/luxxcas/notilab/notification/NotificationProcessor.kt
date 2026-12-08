@@ -8,8 +8,11 @@ import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
 import com.luxxcas.notilab.core.engine.Evaluation
 import com.luxxcas.notilab.core.engine.RuleEngine
+import com.luxxcas.notilab.core.model.AppConfig
 import com.luxxcas.notilab.core.model.LogEntry
+import com.luxxcas.notilab.core.model.NotificationEvent
 import com.luxxcas.notilab.core.port.ConfigRepository
+import com.luxxcas.notilab.core.port.ForwardingGateway
 import com.luxxcas.notilab.core.port.LogRepository
 import java.util.UUID
 
@@ -23,6 +26,7 @@ class NotificationProcessor(
     private val logRepository: LogRepository,
     private val engine: RuleEngine,
     private val selfPackage: String,
+    private val forwardingGateway: ForwardingGateway? = null,
 ) {
     private val notificationManager: NotificationManager =
         context.getSystemService(NotificationManager::class.java)
@@ -49,6 +53,7 @@ class NotificationProcessor(
 
             if (evaluation.suppress) {
                 record(evaluation, event.packageName, "仅抑制", "不重发")
+                dispatchForward(event, evaluation, config)
                 return
             }
 
@@ -72,11 +77,26 @@ class NotificationProcessor(
 
             notificationManager.notify(sbn.tag, sbn.id, replacement)
             record(evaluation, event.packageName, "替换成功", "channel=$channelId")
+            dispatchForward(event, evaluation, config)
         } catch (t: Throwable) {
             // Fail open: never swallow someone else's notification because
             // our rewrite failed. Restore the exact original if possible.
             runCatching { notificationManager.notify(sbn.tag, sbn.id, sbn.notification) }
             record(evaluation, event.packageName, "失败降级", "${t.javaClass.simpleName}: ${t.message.orEmpty()}")
+        }
+    }
+
+    private fun dispatchForward(event: NotificationEvent, evaluation: Evaluation, config: AppConfig) {
+        val gateway = forwardingGateway ?: return
+        if (!evaluation.forwardPlaceholder || !config.forwarding.enabled) return
+        val rule = evaluation.rule ?: return
+        gateway.enqueue(event, rule, config.forwarding) { result ->
+            record(
+                evaluation,
+                event.packageName,
+                if (result.success) "转发成功" else "转发失败",
+                result.detail,
+            )
         }
     }
 

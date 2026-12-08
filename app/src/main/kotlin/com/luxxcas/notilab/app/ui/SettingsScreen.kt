@@ -9,6 +9,7 @@ import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -28,10 +29,13 @@ import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import com.luxxcas.notilab.app.AppState
+import com.luxxcas.notilab.core.model.ForwardMode
 import com.luxxcas.notilab.notification.NotificationChannelManager
+import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
+import top.yukonga.miuix.kmp.basic.TextField
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.preference.OverlayDropdownPreference
 import top.yukonga.miuix.kmp.preference.SwitchPreference
@@ -47,6 +51,14 @@ fun SettingsScreen(state: AppState, contentPadding: PaddingValues) {
     val context = LocalContext.current
     val settings by state.settings.collectAsState()
     val rules by state.rules.collectAsState()
+    val forwarding by state.forwarding.collectAsState()
+    val forwardResult by state.forwardResult.collectAsState()
+
+    var showForwardDialog by remember { mutableStateOf(false) }
+    var tokenInput by remember { mutableStateOf("") }
+    var topicInput by remember { mutableStateOf(forwarding.topicId) }
+    var uidInput by remember { mutableStateOf(forwarding.uid) }
+    var templateInput by remember { mutableStateOf(forwarding.template) }
 
     var lifecycleTick by remember { mutableIntStateOf(0) }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { lifecycleTick++ }
@@ -152,6 +164,53 @@ fun SettingsScreen(state: AppState, contentPadding: PaddingValues) {
             }
         }
 
+        item { Spacer(Modifier.height(8.dp)); SmallTitle(text = "转发（WxPusher）") }
+        item {
+            SwitchPreference(
+                checked = forwarding.enabled,
+                onCheckedChange = { checked -> state.updateForwarding { it.copy(enabled = checked) } },
+                title = "启用转发",
+                summary = "命中规则中勾选转发时，通过 WxPusher 发送",
+            )
+        }
+        item {
+            OverlayDropdownPreference(
+                items = listOf("TopicId（群发）", "UID（单发）"),
+                selectedIndex = if (forwarding.mode == ForwardMode.TOPIC) 0 else 1,
+                title = "发送模式",
+                onSelectedIndexChange = { index ->
+                    state.updateForwarding {
+                        it.copy(mode = if (index == 0) ForwardMode.TOPIC else ForwardMode.UID)
+                    }
+                },
+            )
+        }
+        item {
+            ArrowPreference(
+                title = "WxPusher 设置",
+                summary = if (forwarding.mode == ForwardMode.TOPIC) {
+                    "TopicId: ${forwarding.topicId.ifBlank { "未设置" }}"
+                } else {
+                    "UID: ${forwarding.uid.ifBlank { "未设置" }}"
+                },
+                onClick = {
+                    tokenInput = state.wxPusherToken()
+                    topicInput = forwarding.topicId
+                    uidInput = forwarding.uid
+                    templateInput = forwarding.template
+                    showForwardDialog = true
+                },
+            )
+        }
+        item {
+            Text(
+                text = forwardResult?.let { if (it.success) "上次转发：${it.detail}" else "上次转发失败：${it.detail}" }
+                    ?: "APP_TOKEN 仅保存在本机加密存储，不随配置导出。",
+                style = MiuixTheme.textStyles.footnote1,
+                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+            )
+        }
+
         item { Spacer(Modifier.height(8.dp)); SmallTitle(text = "配置与说明") }
         item {
             ArrowPreference(title = "导入配置", summary = "从 JSON 文件恢复规则", onClick = {
@@ -183,6 +242,54 @@ fun SettingsScreen(state: AppState, contentPadding: PaddingValues) {
                 style = MiuixTheme.textStyles.footnote1,
                 color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
             )
+        }
+    }
+
+    if (showForwardDialog) {
+        WindowDialog(
+            show = true,
+            title = "WxPusher 设置",
+            summary = "APP_TOKEN 仅保存在本机加密存储，不随配置导出。",
+            onDismissRequest = { showForwardDialog = false },
+        ) {
+            Column {
+                TextField(value = tokenInput, onValueChange = { tokenInput = it }, label = "APP_TOKEN", modifier = Modifier.fillMaxWidth())
+                Spacer(Modifier.height(8.dp))
+                TextField(value = topicInput, onValueChange = { topicInput = it }, label = "TopicId（群发模式）", modifier = Modifier.fillMaxWidth())
+                Spacer(Modifier.height(8.dp))
+                TextField(value = uidInput, onValueChange = { uidInput = it }, label = "UID（单发模式）", modifier = Modifier.fillMaxWidth())
+                Spacer(Modifier.height(8.dp))
+                TextField(
+                    value = templateInput,
+                    onValueChange = { templateInput = it },
+                    label = "消息模板（\$rule / \$title / \$text）",
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                Spacer(Modifier.height(8.dp))
+                TextButton(
+                    text = "保存",
+                    onClick = {
+                        state.setWxPusherToken(tokenInput)
+                        state.updateForwarding {
+                            it.copy(topicId = topicInput.trim(), uid = uidInput.trim(), template = templateInput)
+                        }
+                        showForwardDialog = false
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                TextButton(
+                    text = "保存并测试发送",
+                    onClick = {
+                        state.setWxPusherToken(tokenInput)
+                        state.updateForwarding {
+                            it.copy(topicId = topicInput.trim(), uid = uidInput.trim(), template = templateInput)
+                        }
+                        showForwardDialog = false
+                        state.testForwarding { result -> dialog = "转发测试" to result.detail }
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
         }
     }
 

@@ -1,7 +1,10 @@
 package com.luxxcas.notilab.core.port
 
 import com.luxxcas.notilab.core.model.AppConfig
+import com.luxxcas.notilab.core.model.ForwardingConfig
 import com.luxxcas.notilab.core.model.LogEntry
+import com.luxxcas.notilab.core.model.NotificationEvent
+import com.luxxcas.notilab.core.model.Rule
 
 /** Config snapshots are read on the NLS callback; persistence is asynchronous. */
 interface ConfigRepository {
@@ -15,6 +18,18 @@ interface LogRepository {
     fun append(entry: LogEntry)
     fun recent(limit: Int): List<LogEntry>
     fun clear()
+}
+
+data class ForwardResult(val success: Boolean, val detail: String)
+
+/** Implemented by :forwarding; credentials are owned by the adapter, not the config. */
+interface ForwardingGateway {
+    fun enqueue(
+        event: NotificationEvent,
+        rule: Rule,
+        config: ForwardingConfig,
+        onResult: (ForwardResult) -> Unit,
+    )
 }
 
 interface Clock {

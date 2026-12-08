@@ -2,11 +2,12 @@ package com.luxxcas.notilab.app
 
 import android.content.Context
 import com.luxxcas.notilab.core.engine.RuleEngine
-import com.luxxcas.notilab.forwarding.ForwardingStub
+import com.luxxcas.notilab.forwarding.WxPusherGateway
 import com.luxxcas.notilab.notification.NotificationProcessor
 import com.luxxcas.notilab.notification.NotificationProcessorProvider
 import com.luxxcas.notilab.storage.DataStoreConfigRepository
 import com.luxxcas.notilab.storage.DataStoreLogRepository
+import com.luxxcas.notilab.storage.SecureTokenStore
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -21,8 +22,16 @@ class AppContainer(context: Context) : NotificationProcessorProvider {
     private val logRepository = DataStoreLogRepository(appContext, scope)
 
     val engine = RuleEngine()
-    val forwarding = ForwardingStub(logRepository)
-    val state = AppState(configRepository, logRepository, engine, appContext.packageName)
+    private val tokenStore = SecureTokenStore(appContext)
+    val forwardingGateway = WxPusherGateway { tokenStore.wxPusherToken() }
+    val state = AppState(
+        configRepository = configRepository,
+        logRepository = logRepository,
+        engine = engine,
+        selfPackage = appContext.packageName,
+        tokenStore = tokenStore,
+        forwardingGateway = forwardingGateway,
+    )
 
     override val notificationProcessor = NotificationProcessor(
         context = appContext,
@@ -30,6 +39,7 @@ class AppContainer(context: Context) : NotificationProcessorProvider {
         logRepository = logRepository,
         engine = engine,
         selfPackage = appContext.packageName,
+        forwardingGateway = forwardingGateway,
     )
 
     fun init(onReady: () -> Unit) {

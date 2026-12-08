@@ -7,6 +7,20 @@ data class AppConfig(
     val schemaVersion: Int = 1,
     val rules: List<Rule> = emptyList(),
     val settings: AppSettings = AppSettings(),
+    /** No credentials here: APP_TOKEN lives in encrypted device storage. */
+    val forwarding: ForwardingConfig = ForwardingConfig(),
+)
+
+@Serializable
+enum class ForwardMode { TOPIC, UID }
+
+@Serializable
+data class ForwardingConfig(
+    val enabled: Boolean = false,
+    val mode: ForwardMode = ForwardMode.TOPIC,
+    val topicId: String = "",
+    val uid: String = "",
+    val template: String = "[\$rule] \$title\n\$text",
 )
 
 @Serializable
