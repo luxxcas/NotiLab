@@ -74,7 +74,7 @@ class NotificationProcessor(
                 .setGroup(sbn.notification.group)
                 .setGroupSummary(sbn.notification.flags and Notification.FLAG_GROUP_SUMMARY != 0)
                 .setSortKey(sbn.notification.sortKey)
-                .setOngoing(sbn.notification.isOngoing)
+                .setOngoing(sbn.notification.flags and Notification.FLAG_ONGOING_EVENT != 0)
                 .setOnlyAlertOnce(sbn.notification.flags and Notification.FLAG_ONLY_ALERT_ONCE != 0)
                 .setAutoCancel(sbn.notification.flags and Notification.FLAG_AUTO_CANCEL != 0)
                 .addExtras(extras)
