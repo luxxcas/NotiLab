@@ -37,7 +37,8 @@
 3. 命中后 `cancelNotification(key)` 做瞬时抑制，再以 `notilab_rule_<id>` 渠道重发；`contentIntent`/`deleteIntent` 复用原通知。
 4. 任一步失败则尝试重发原通知，并记录“失败降级”——宁可放过，不吞消息。
 5. 渠道只创建一次，且初始无声；之后用户修改的声音由系统保存，App 不重置。
-6. 规则动作含 `Forward` 且转发已启用时，命中链路在重发后异步调用 WxPusher；结果只记成功/失败与业务码，不记凭证。接口返回 `code=1000` 仅代表任务受理，不代表送达。
+6. 规则动作含 `Forward` 且转发已启用时，命中链路在重发后异步调用 WxPusher；结果只记成功/失败与业务码，不记凭证。
+7. 重发时保留原通知的 contentIntent / deleteIntent、category、group、groupSummary、sortKey、ongoing、onlyAlertOnce 与 extras，避免点击跳转和分组丢失。接口返回 `code=1000` 仅代表任务受理，不代表送达。
 
 ## 设计取舍
 

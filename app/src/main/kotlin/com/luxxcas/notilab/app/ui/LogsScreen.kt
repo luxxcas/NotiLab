@@ -39,9 +39,22 @@ fun LogsScreen(state: AppState, contentPadding: PaddingValues) {
 
     LaunchedEffect(Unit) { state.refreshLogs() }
 
+    val stageFilters = listOf("全部", "命中", "抑制", "替换", "转发")
+    var stageFilter by remember { mutableIntStateOf(0) }
+    val visibleLogs = logs.filter { entry ->
+        when (stageFilters[stageFilter]) {
+            "命中" -> entry.stage == "命中"
+            "抑制" -> entry.stage.contains("抑制")
+            "替换" -> entry.stage.contains("替换")
+            "转发" -> entry.stage.contains("转发")
+            else -> true
+        }
+    }
+
     var packageName by remember { mutableStateOf("com.example.app") }
     var title by remember { mutableStateOf("示例标题") }
     var text by remember { mutableStateOf("hello world") }
+    var category by remember { mutableStateOf("msg") }
     var selectedRule by remember { mutableIntStateOf(0) }
 
     LazyColumn(
@@ -60,6 +73,12 @@ fun LogsScreen(state: AppState, contentPadding: PaddingValues) {
                 text = "命中 → 瞬时抑制 → 替换成功。异常时保留原通知并记录失败降级。",
                 style = MiuixTheme.textStyles.body2,
                 color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+            )
+            OverlayDropdownPreference(
+                items = stageFilters,
+                selectedIndex = stageFilter,
+                title = "阶段筛选",
+                onSelectedIndexChange = { stageFilter = it },
             )
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 TextButton(text = "刷新", onClick = { state.refreshLogs() }, modifier = Modifier.weight(1f))
@@ -80,11 +99,46 @@ fun LogsScreen(state: AppState, contentPadding: PaddingValues) {
                         onSelectedIndexChange = { selectedRule = it },
                     )
                 }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    TextButton(
+                        text = "标题示例",
+                        onClick = {
+                            packageName = "com.luxxcas.notilabdemo"
+                            title = "微信消息 · NotiLabTest"
+                            text = "你有一条新消息"
+                            category = "msg"
+                        },
+                        modifier = Modifier.weight(1f),
+                    )
+                    TextButton(
+                        text = "正文示例",
+                        onClick = {
+                            packageName = "com.luxxcas.notilabdemo"
+                            title = "微信消息"
+                            text = "张三：NotiLabTest，晚上一起吃饭？"
+                            category = "msg"
+                        },
+                        modifier = Modifier.weight(1f),
+                    )
+                    TextButton(
+                        text = "分类示例",
+                        onClick = {
+                            packageName = "com.luxxcas.notilabdemo"
+                            title = "系统提醒"
+                            text = "NotiLabTest"
+                            category = "msg,alert"
+                        },
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+                Spacer(Modifier.height(8.dp))
                 TextField(value = packageName, onValueChange = { packageName = it }, label = "来源包名", modifier = Modifier.fillMaxWidth())
                 Spacer(Modifier.height(8.dp))
                 TextField(value = title, onValueChange = { title = it }, label = "通知标题", modifier = Modifier.fillMaxWidth())
                 Spacer(Modifier.height(8.dp))
                 TextField(value = text, onValueChange = { text = it }, label = "通知正文", modifier = Modifier.fillMaxWidth())
+                Spacer(Modifier.height(8.dp))
+                TextField(value = category, onValueChange = { category = it }, label = "通知分类（逗号分隔）", modifier = Modifier.fillMaxWidth())
                 Spacer(Modifier.height(8.dp))
                 TextButton(text = "运行测试", onClick = {
                     val rule = rules.getOrNull(selectedRule.coerceAtMost(rules.lastIndex)) ?: return@TextButton
@@ -97,7 +151,7 @@ fun LogsScreen(state: AppState, contentPadding: PaddingValues) {
                         text = text,
                         subText = null,
                         bigText = null,
-                        category = null,
+                        category = category.trim().takeIf { it.isNotBlank() },
                         isOngoing = false,
                         isGroupSummary = false,
                         postedAt = System.currentTimeMillis(),
@@ -118,7 +172,7 @@ fun LogsScreen(state: AppState, contentPadding: PaddingValues) {
             }
         }
 
-        if (logs.isEmpty()) {
+        if (visibleLogs.isEmpty()) {
             item {
                 Card(modifier = Modifier.fillMaxWidth()) {
                     Text(text = "暂无记录", style = MiuixTheme.textStyles.headline1)
@@ -132,7 +186,7 @@ fun LogsScreen(state: AppState, contentPadding: PaddingValues) {
             }
         }
 
-        items(items = logs, key = { it.id }) { entry ->
+        items(items = visibleLogs, key = { it.id }) { entry ->
             Card(modifier = Modifier.fillMaxWidth()) {
                 Text(text = "${formatter.format(entry.at)}  ·  ${entry.stage}", style = MiuixTheme.textStyles.headline1)
                 Spacer(Modifier.height(4.dp))
