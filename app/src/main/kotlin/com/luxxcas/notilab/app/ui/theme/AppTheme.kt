@@ -1,9 +1,11 @@
 package com.luxxcas.notilab.app.ui.theme
 
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
+import top.yukonga.miuix.kmp.theme.ColorSchemeMode
 import top.yukonga.miuix.kmp.theme.MiuixTheme
+import top.yukonga.miuix.kmp.theme.ThemeController
 import top.yukonga.miuix.kmp.theme.darkColorScheme
 import top.yukonga.miuix.kmp.theme.lightColorScheme
 
@@ -33,11 +35,17 @@ private val HyperDark = darkColorScheme(
 
 @Composable
 fun NotiLabTheme(themeMode: String, content: @Composable () -> Unit) {
-    val dark = when (themeMode) {
-        "light" -> false
-        "dark" -> true
-        else -> isSystemInDarkTheme()
+    val mode = when (themeMode) {
+        "light" -> ColorSchemeMode.Light
+        "dark" -> ColorSchemeMode.Dark
+        else -> ColorSchemeMode.System
     }
-    val colors = if (dark) HyperDark else HyperLight
-    MiuixTheme(colors = colors, content = content)
+    val controller = remember(mode) {
+        ThemeController(
+            colorSchemeMode = mode,
+            lightColors = HyperLight,
+            darkColors = HyperDark,
+        )
+    }
+    MiuixTheme(controller = controller, content = content)
 }
