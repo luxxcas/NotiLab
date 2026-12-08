@@ -24,7 +24,8 @@
 - `:storage`：DataStore 实现配置与日志仓库。配置在内存里保存快照，磁盘写入异步进行。
 - `:notification`：NLS 服务、通知事件映射、规则级渠道、取消 + 重发快速通道。
 - `:forwarding`：`WxPusherGateway`，标准推送 API `POST https://wxpusher.zjiecode.com/api/send/message`，支持 TopicId 群发与 UID 单发；APP_TOKEN 存在 `SecureTokenStore`（EncryptedSharedPreferences），不进 AppConfig、导出文件或日志。
-- **多平台扩展**：`ForwardingConfig` 只保存 `ForwardTarget(platform, mode, address)`，platform/mode 是 adapter 拥有的稳定字符串 id，不是 core 的 enum。每个 adapter 实现 `ForwardingCapabilities` 声明支持的模式、地址标签与校验规则；新平台（钉钉/企微/Webhook 等）只加 adapter + UI 渲染数据，不改规则模型或序列化 schema。
+- **多平台扩展**：`ForwardingConfig` 只保存 `ForwardTarget(platform, mode, address, contentType)`，platform/mode/contentType 都是 adapter 拥有的稳定字符串 id，不是 core 的 enum。每个 adapter 实现 `ForwardingCapabilities` 声明支持的模式、地址标签、内容格式与校验规则；新平台（钉钉/企微/Webhook 等）只加 adapter + UI 渲染数据，不改规则模型或序列化 schema。
+- **内容格式**：默认 Markdown（WxPusher `contentType=3`），另支持纯文本（1）与 HTML（2）。Markdown 兼顾标题/正文/规则/来源的结构化与跨客户端可读性；HTML 仅在需要富卡片时使用，adapter 负责转义。
 - `:app`：手工组装 `AppContainer`、Compose/Miuix 界面、权限与导入导出。
 
 下层不得 import 上层。新依赖必须先在对应模块的 `build.gradle.kts` 显式声明。

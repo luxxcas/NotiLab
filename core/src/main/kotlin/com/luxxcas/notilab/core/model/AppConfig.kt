@@ -21,13 +21,16 @@ data class ForwardTarget(
     val platform: String = "wxpusher",
     val mode: String = "topic",
     val address: String = "",
+    /** Adapter-defined content format id, e.g. markdown / text / html. */
+    val contentType: String = "markdown",
 )
 
 @Serializable
 data class ForwardingConfig(
     val enabled: Boolean = false,
     val target: ForwardTarget = ForwardTarget(),
-    val template: String = "[\$rule] \$title\n\$text",
+    /** Body template; title/rule/package are added by the adapter's renderer. */
+    val template: String = "\$text",
 )
 
 @Serializable

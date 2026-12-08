@@ -39,18 +39,25 @@ class WxPusherGateway(private val tokenProvider: () -> String) : ForwardingGatew
         val token = tokenProvider()
         if (token.isBlank()) return ForwardResult(false, "未配置 APP_TOKEN")
 
-        val content = TemplateRenderer.render(config.template, event)
+        val format = config.target.contentType.ifBlank { CONTENT_MARKDOWN }
+        val body = TemplateRenderer.render(config.template, event)
             ?.replace("\$rule", rule.name)
-            ?.take(40_000)
-            ?.ifBlank { "NotiLab 通知" }
-            ?: "NotiLab 通知"
-        val summary = content.lineSequence().firstOrNull().orEmpty().take(100)
+            ?.ifBlank { event.text.orEmpty() }
+            ?: event.text.orEmpty()
+        val content = renderContent(format, event, rule, body).take(40_000)
+        val summary = event.title.orEmpty().ifBlank { body }.take(100)
+
+        val contentType = when (format) {
+            CONTENT_MARKDOWN -> 3
+            CONTENT_HTML -> 2
+            else -> 1
+        }
 
         val payload = JSONObject().apply {
             put("appToken", token)
             put("content", content)
             put("summary", summary)
-            put("contentType", 1)
+            put("contentType", contentType)
             when (config.target.mode) {
                 MODE_TOPIC -> {
                     val topicId = config.target.address.trim().toIntOrNull()
@@ -94,13 +101,37 @@ class WxPusherGateway(private val tokenProvider: () -> String) : ForwardingGatew
         }
     }
 
+    private fun renderContent(format: String, event: NotificationEvent, rule: Rule, body: String): String {
+        val title = event.title.orEmpty().ifBlank { "通知" }
+        val meta = "规则：${rule.name} · 来源：${event.packageName}"
+        return when (format) {
+            CONTENT_HTML -> "<h3>${escapeHtml(title)}</h3><p>${escapeHtml(body)}</p><blockquote>${escapeHtml(meta)}</blockquote>"
+            CONTENT_TEXT -> "$title\n$body\n$meta"
+            else -> "**$title**\n\n$body\n\n> $meta"
+        }
+    }
+
+    private fun escapeHtml(value: String): String = value
+        .replace("&", "&amp;")
+        .replace("<", "&lt;")
+        .replace(">", "&gt;")
+        .replace("\"", "&quot;")
+
     companion object : ForwardingCapabilities {
         const val PLATFORM = "wxpusher"
         const val MODE_TOPIC = "topic"
         const val MODE_UID = "uid"
+        const val CONTENT_MARKDOWN = "markdown"
+        const val CONTENT_TEXT = "text"
+        const val CONTENT_HTML = "html"
 
         override val platform = PLATFORM
         override val modes = listOf(MODE_TOPIC to "TopicId（群发）", MODE_UID to "UID（单发）")
+        override val contentTypes = listOf(
+            CONTENT_MARKDOWN to "Markdown（推荐）",
+            CONTENT_TEXT to "纯文本",
+            CONTENT_HTML to "HTML",
+        )
         override fun addressLabel(mode: String) = if (mode == MODE_UID) "UID" else "TopicId"
         override fun validateAddress(mode: String, address: String): String? = when (mode) {
             MODE_TOPIC -> if (address.trim().toIntOrNull() == null) "TopicId 必须是数字" else null
@@ -116,6 +147,7 @@ class WxPusherGateway(private val tokenProvider: () -> String) : ForwardingGatew
 interface ForwardingCapabilities {
     val platform: String
     val modes: List<Pair<String, String>>
+    val contentTypes: List<Pair<String, String>>
     fun addressLabel(mode: String): String
     fun validateAddress(mode: String, address: String): String?
 }

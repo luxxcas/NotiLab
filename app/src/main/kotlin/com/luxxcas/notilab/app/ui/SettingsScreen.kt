@@ -60,7 +60,9 @@ fun SettingsScreen(state: AppState, contentPadding: PaddingValues) {
     var addressInput by remember { mutableStateOf(forwarding.target.address) }
     var templateInput by remember { mutableStateOf(forwarding.template) }
     val forwardModes = WxPusherGateway.modes
+    val forwardFormats = WxPusherGateway.contentTypes
     val currentMode = forwarding.target.mode.ifBlank { WxPusherGateway.MODE_TOPIC }
+    val currentFormat = forwarding.target.contentType.ifBlank { WxPusherGateway.CONTENT_MARKDOWN }
 
     var lifecycleTick by remember { mutableIntStateOf(0) }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { lifecycleTick++ }
@@ -195,6 +197,19 @@ fun SettingsScreen(state: AppState, contentPadding: PaddingValues) {
             )
         }
         item {
+            OverlayDropdownPreference(
+                items = forwardFormats.map { it.second },
+                selectedIndex = forwardFormats.indexOfFirst { it.first == currentFormat }.coerceAtLeast(0),
+                title = "内容格式",
+                onSelectedIndexChange = { index ->
+                    val format = forwardFormats[index].first
+                    state.updateForwarding {
+                        it.copy(target = it.target.copy(contentType = format))
+                    }
+                },
+            )
+        }
+        item {
             ArrowPreference(
                 title = "WxPusher 设置",
                 summary = "${WxPusherGateway.addressLabel(currentMode)}: ${forwarding.target.address.ifBlank { "未设置" }}",
@@ -288,6 +303,7 @@ fun SettingsScreen(state: AppState, contentPadding: PaddingValues) {
                                     platform = WxPusherGateway.PLATFORM,
                                     mode = currentMode,
                                     address = addressInput.trim(),
+                                    contentType = currentFormat,
                                 ),
                                 template = templateInput,
                             )
@@ -306,6 +322,7 @@ fun SettingsScreen(state: AppState, contentPadding: PaddingValues) {
                                     platform = WxPusherGateway.PLATFORM,
                                     mode = currentMode,
                                     address = addressInput.trim(),
+                                    contentType = currentFormat,
                                 ),
                                 template = templateInput,
                             )
