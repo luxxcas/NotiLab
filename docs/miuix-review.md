@@ -49,3 +49,12 @@ Android 工程使用 `-android` 后缀构件；`miuix-blur` 要求 minSdk 33，�
 - 旧版 `miuix-icons` / `MiuixIcons.Light|Normal|Regular|Medium|Demibold` 命名空间——0.9.5 已移除，仅保留 Symbol。
 - 手写 settings Row + Text；一律使用 `miuix-preference`。
 - `OverlayDialog` 在设置页弹窗场景改为 `WindowDialog`，与工作区现有 Miuix 应用保持一致的窗口级弹窗行为。
+
+## HyperOS 风格对齐（beta10）
+
+用户给出的原版 HyperOS 界面确认了 Miuix 的官方设计模型：
+- 画布是浅灰，内容卡片是白色；通过 Miuix 官方 `ThemeController(lightColors = lightColorScheme(...))` 设置 `background` / `surfaceContainer`，不在组件上手动画色。
+- 分组标题是灰色小字，位于卡片外；卡片内条目用 `ArrowPreference`（右侧 `>`）、`SwitchPreference`（开关）、`NumberPicker`（拨轮）表达可选项。
+- 顶栏用官方 `TopAppBar` + `MiuixScrollBehavior`：展开时大标题在左上，滚动后收拢为中间小标题；内容 LazyColumn 通过 `Modifier.nestedScroll` 连接。
+- 设置页「时间范围」用 `OverlayBottomSheet` + `NumberPicker`，并提供 1/3/7/30 天快捷项。
+- 滚动页底部统一增加安全留白，避免按钮/文字被导航栏遮挡。
