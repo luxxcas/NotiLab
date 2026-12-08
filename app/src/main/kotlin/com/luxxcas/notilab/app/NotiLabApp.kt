@@ -1,6 +1,7 @@
 package com.luxxcas.notilab.app
 
 import android.app.Application
+import com.luxxcas.notilab.core.port.ListenerHealthMonitor
 import com.luxxcas.notilab.notification.NotificationProcessor
 import com.luxxcas.notilab.notification.NotificationProcessorProvider
 
@@ -10,6 +11,9 @@ class NotiLabApp : Application(), NotificationProcessorProvider {
 
     override val notificationProcessor: NotificationProcessor
         get() = container.notificationProcessor
+
+    override val listenerHealth: ListenerHealthMonitor
+        get() = container.listenerHealth
 
     override fun onCreate() {
         super.onCreate()
