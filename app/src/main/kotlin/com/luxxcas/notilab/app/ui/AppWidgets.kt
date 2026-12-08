@@ -49,15 +49,20 @@ fun PrimaryTextButton(text: String, onClick: () -> Unit, modifier: Modifier = Mo
 
 /** Consistent Miuix section: small title outside, visible rounded card inside. */
 @Composable
-fun MiuixGroup(title: String, content: @Composable ColumnScope.() -> Unit) {
+fun MiuixGroup(
+    title: String,
+    insideMargin: PaddingValues = PaddingValues(0.dp),
+    cardColor: androidx.compose.ui.graphics.Color = MiuixTheme.colorScheme.surfaceContainerHigh,
+    content: @Composable ColumnScope.() -> Unit,
+) {
     SmallTitle(
         text = title,
         insideMargin = PaddingValues(start = 4.dp, end = 4.dp, top = 4.dp, bottom = 8.dp),
     )
     Card(
         modifier = Modifier.fillMaxWidth(),
-        insideMargin = PaddingValues(0.dp),
-        colors = CardDefaults.defaultColors(color = MiuixTheme.colorScheme.surfaceContainerHigh),
+        insideMargin = insideMargin,
+        colors = CardDefaults.defaultColors(color = cardColor),
         content = content,
     )
 }
