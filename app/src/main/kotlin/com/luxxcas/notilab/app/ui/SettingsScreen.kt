@@ -35,8 +35,6 @@ import com.luxxcas.notilab.core.model.ForwardTarget
 import com.luxxcas.notilab.forwarding.WxPusherGateway
 import com.luxxcas.notilab.notification.NotiLabNotificationListenerService
 import com.luxxcas.notilab.notification.NotificationChannelManager
-import top.yukonga.miuix.kmp.basic.Card
-import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.basic.TextField
@@ -113,172 +111,162 @@ fun SettingsScreen(state: AppState, contentPadding: PaddingValues) {
             end = 16.dp,
         ),
     ) {
-        item { SmallTitle(text = "权限中心") }
         item {
-            ArrowPreference(
-                title = "通知使用权",
-                summary = when {
-                    !listenerEnabled -> "未开启 · 点击前往授权（必需）"
-                    listenerConnected -> "已开启 · 服务运行中"
-                    else -> "已授权但服务未连接 · 点击重新绑定"
-                },
-                onClick = {
-                    if (listenerEnabled && !listenerConnected) {
-                        NotificationListenerService.requestRebind(
-                            ComponentName(context, NotiLabNotificationListenerService::class.java),
-                        )
-                    } else {
-                        context.startActivity(
-                            Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
-                        )
-                    }
-                },
-            )
-        }
-        item {
-            ArrowPreference(
-                title = "通知发送权限",
-                summary = if (postPermission) "已开启" else "未开启 · 点击授权",
-                onClick = {
-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                        permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
-                    }
-                },
-            )
-        }
-        item {
-            ArrowPreference(
-                title = "后台运行",
-                summary = "如接收不稳定，请在系统设置中允许自启动与后台运行",
-                onClick = {
-                    val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS)
-                        .setData(Uri.fromParts("package", context.packageName, null))
-                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                    context.startActivity(intent)
-                },
-            )
-        }
-
-        item { Spacer(Modifier.height(8.dp)); SmallTitle(text = "运行") }
-        item {
-            SwitchPreference(
-                checked = settings.shadowMode,
-                onCheckedChange = { checked -> state.updateSettings { current -> current.copy(shadowMode = checked) } },
-                title = "影子模式",
-                summary = "只记录命中结果，不改动真实通知",
-            )
-        }
-        item {
-            OverlayDropdownPreference(
-                items = THEME_LABELS,
-                selectedIndex = THEME_MODES.indexOf(settings.themeMode).coerceAtLeast(0),
-                title = "主题",
-                onSelectedIndexChange = { index -> state.updateSettings { it.copy(themeMode = THEME_MODES[index]) } },
-            )
-        }
-
-        if (rules.isNotEmpty()) {
-            item { Spacer(Modifier.height(8.dp)); SmallTitle(text = "规则提示音") }
-            items(rules.size) { index ->
-                val rule = rules[index]
+            MiuixGroup("权限中心") {
                 ArrowPreference(
-                    title = "提示音 · ${rule.name}",
-                    summary = "未设置声音时静默 · 点击前往系统设置",
+                    title = "通知使用权",
+                    summary = when {
+                        !listenerEnabled -> "未开启 · 点击前往授权（必需）"
+                        listenerConnected -> "已开启 · 服务运行中"
+                        else -> "已授权但服务未连接 · 点击重新绑定"
+                    },
                     onClick = {
-                        NotificationChannelManager.ensureChannel(context, rule.id, rule.name)
-                        NotificationChannelManager.openChannelSettings(context, rule.id)
+                        if (listenerEnabled && !listenerConnected) {
+                            NotificationListenerService.requestRebind(
+                                ComponentName(context, NotiLabNotificationListenerService::class.java),
+                            )
+                        } else {
+                            context.startActivity(
+                                Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                            )
+                        }
+                    },
+                )
+                MiuixGroupDivider()
+                ArrowPreference(
+                    title = "通知发送权限",
+                    summary = if (postPermission) "已开启" else "未开启 · 点击授权",
+                    onClick = {
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                            permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                        }
+                    },
+                )
+                MiuixGroupDivider()
+                ArrowPreference(
+                    title = "后台运行",
+                    summary = "接收不稳定时，请允许自启动与后台运行",
+                    onClick = {
+                        val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS)
+                            .setData(Uri.fromParts("package", context.packageName, null))
+                            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                        context.startActivity(intent)
                     },
                 )
             }
         }
 
-        item { Spacer(Modifier.height(8.dp)); SmallTitle(text = "转发（WxPusher）") }
         item {
-            SwitchPreference(
-                checked = forwarding.enabled,
-                onCheckedChange = { checked -> state.updateForwarding { it.copy(enabled = checked) } },
-                title = "启用转发",
-                summary = "命中规则中勾选转发时，通过 WxPusher 发送",
-            )
-        }
-        item {
-            OverlayDropdownPreference(
-                items = forwardModes.map { it.second },
-                selectedIndex = forwardModes.indexOfFirst { it.first == currentMode }.coerceAtLeast(0),
-                title = "发送模式",
-                onSelectedIndexChange = { index ->
-                    val mode = forwardModes[index].first
-                    state.updateForwarding {
-                        it.copy(target = it.target.copy(platform = WxPusherGateway.PLATFORM, mode = mode))
-                    }
-                },
-            )
-        }
-        item {
-            OverlayDropdownPreference(
-                items = forwardFormats.map { it.second },
-                selectedIndex = forwardFormats.indexOfFirst { it.first == currentFormat }.coerceAtLeast(0),
-                title = "内容格式",
-                onSelectedIndexChange = { index ->
-                    val format = forwardFormats[index].first
-                    state.updateForwarding {
-                        it.copy(target = it.target.copy(contentType = format))
-                    }
-                },
-            )
-        }
-        item {
-            ArrowPreference(
-                title = "WxPusher 设置",
-                summary = "${WxPusherGateway.addressLabel(currentMode)}: ${forwarding.target.address.ifBlank { "未设置" }}",
-                onClick = {
-                    tokenInput = state.wxPusherToken()
-                    addressInput = forwarding.target.address
-                    templateInput = forwarding.template
-                    showForwardDialog = true
-                },
-            )
-        }
-        item {
-            Text(
-                text = forwardResult?.let { if (it.success) "上次转发：${it.detail}" else "上次转发失败：${it.detail}" }
-                    ?: "APP_TOKEN 仅保存在本机加密存储，不随配置导出。",
-                style = MiuixTheme.textStyles.footnote1,
-                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-            )
+            MiuixGroup("运行") {
+                SwitchPreference(
+                    checked = settings.shadowMode,
+                    onCheckedChange = { checked -> state.updateSettings { it.copy(shadowMode = checked) } },
+                    title = "影子模式",
+                    summary = "只记录命中结果，不改动真实通知",
+                )
+                MiuixGroupDivider()
+                OverlayDropdownPreference(
+                    items = THEME_LABELS,
+                    selectedIndex = THEME_MODES.indexOf(settings.themeMode).coerceAtLeast(0),
+                    title = "主题",
+                    onSelectedIndexChange = { index -> state.updateSettings { it.copy(themeMode = THEME_MODES[index]) } },
+                )
+            }
         }
 
-        item { Spacer(Modifier.height(8.dp)); SmallTitle(text = "配置与说明") }
-        item {
-            ArrowPreference(title = "导入配置", summary = "从 JSON 文件恢复规则", onClick = {
-                importLauncher.launch(arrayOf("application/json", "text/plain"))
-            })
+        if (rules.isNotEmpty()) {
+            item {
+                MiuixGroup("规则提示音") {
+                    rules.forEachIndexed { index, rule ->
+                        if (index > 0) MiuixGroupDivider()
+                        ArrowPreference(
+                            title = rule.name,
+                            summary = "点击设置本规则的通知声音",
+                            onClick = {
+                                NotificationChannelManager.ensureChannel(context, rule.id, rule.name)
+                                NotificationChannelManager.openChannelSettings(context, rule.id)
+                            },
+                        )
+                    }
+                }
+            }
         }
+
         item {
-            ArrowPreference(title = "导出配置", summary = "把规则保存到 JSON 文件", onClick = {
-                exportLauncher.launch("notilab-config.json")
-            })
+            MiuixGroup("转发（WxPusher）") {
+                SwitchPreference(
+                    checked = forwarding.enabled,
+                    onCheckedChange = { checked -> state.updateForwarding { it.copy(enabled = checked) } },
+                    title = "启用转发",
+                    summary = "命中规则勾选转发后发送",
+                )
+                MiuixGroupDivider()
+                OverlayDropdownPreference(
+                    items = forwardModes.map { it.second },
+                    selectedIndex = forwardModes.indexOfFirst { it.first == currentMode }.coerceAtLeast(0),
+                    title = "发送模式",
+                    onSelectedIndexChange = { index ->
+                        val mode = forwardModes[index].first
+                        state.updateForwarding {
+                            it.copy(target = it.target.copy(platform = WxPusherGateway.PLATFORM, mode = mode))
+                        }
+                    },
+                )
+                MiuixGroupDivider()
+                OverlayDropdownPreference(
+                    items = forwardFormats.map { it.second },
+                    selectedIndex = forwardFormats.indexOfFirst { it.first == currentFormat }.coerceAtLeast(0),
+                    title = "内容格式",
+                    onSelectedIndexChange = { index ->
+                        val format = forwardFormats[index].first
+                        state.updateForwarding { it.copy(target = it.target.copy(contentType = format)) }
+                    },
+                )
+                MiuixGroupDivider()
+                ArrowPreference(
+                    title = "WxPusher 设置",
+                    summary = "${WxPusherGateway.addressLabel(currentMode)}: ${forwarding.target.address.ifBlank { "未设置" }}",
+                    onClick = {
+                        tokenInput = state.wxPusherToken()
+                        addressInput = forwarding.target.address
+                        templateInput = forwarding.template
+                        showForwardDialog = true
+                    },
+                )
+                MiuixGroupDivider()
+                Text(
+                    text = forwardResult?.let {
+                        if (it.success) "上次转发：${it.detail}" else "上次转发失败：${it.detail}"
+                    } ?: "APP_TOKEN 仅保存在本机加密存储，不随配置导出。",
+                    style = MiuixTheme.textStyles.footnote1,
+                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+                )
+            }
         }
+
         item {
-            ArrowPreference(title = "隐私说明", summary = "通知内容仅在本机处理", onClick = {
-                dialog = "隐私说明" to (
-                    "NotiLab 需要处理通知内容才能按规则替换文案。\n\n" +
-                        "所有规则、日志均保存在本机；转发功能尚未启用，不会上传通知内容。\n\n" +
-                        "通知使用权可随时在系统设置中关闭。"
-                    )
-            })
-        }
-        item {
-            ArrowPreference(title = "关于", summary = "版本与开源信息", onClick = {
-                dialog = "关于 NotiLab" to "NotiLab · 按规则改写通知\n开源地址：github.com/luxxcas/NotiLab\n许可证：Apache 2.0"
-            })
-        }
-        item {
-            Text(
-                text = "界面与动效遵循 Miuix 组件库，无自绘动画。",
-                style = MiuixTheme.textStyles.footnote1,
-                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-            )
+            MiuixGroup("配置与说明") {
+                ArrowPreference(title = "导入配置", summary = "从 JSON 文件恢复规则", onClick = {
+                    importLauncher.launch(arrayOf("application/json", "text/plain"))
+                })
+                MiuixGroupDivider()
+                ArrowPreference(title = "导出配置", summary = "把规则保存到 JSON 文件", onClick = {
+                    exportLauncher.launch("notilab-config.json")
+                })
+                MiuixGroupDivider()
+                ArrowPreference(title = "隐私说明", summary = "通知内容仅在本机处理", onClick = {
+                    dialog = "隐私说明" to (
+                        "NotiLab 需要处理通知内容才能按规则替换文案。\n\n" +
+                            "规则、日志与凭证均保存在本机；转发内容只发往你配置的平台。\n\n" +
+                            "通知使用权可随时在系统设置中关闭。"
+                        )
+                })
+                MiuixGroupDivider()
+                ArrowPreference(title = "关于", summary = "版本与开源信息", onClick = {
+                    dialog = "关于 NotiLab" to "NotiLab · 按规则改写通知\n开源地址：github.com/luxxcas/NotiLab\n许可证：Apache 2.0"
+                })
+            }
         }
     }
 

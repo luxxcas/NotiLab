@@ -24,7 +24,9 @@ import com.luxxcas.notilab.app.AppState
 import com.luxxcas.notilab.core.model.Condition
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Card
+import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.FloatingActionButton
+import top.yukonga.miuix.kmp.basic.HorizontalDivider
 import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.basic.Switch
 import top.yukonga.miuix.kmp.basic.Text
@@ -55,17 +57,25 @@ fun RulesScreen(
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             item {
-                SmallTitle(text = "规则", modifier = Modifier.padding(start = 0.dp))
+                SmallTitle(
+                    text = "规则",
+                    insideMargin = PaddingValues(start = 4.dp, end = 4.dp, top = 4.dp, bottom = 8.dp),
+                )
                 Text(
-                    text = "每条规则自己决定监听谁、命中什么、做什么。未选择来源应用即监听全部。",
-                    style = MiuixTheme.textStyles.body2,
+                    text = "每条规则决定监听谁、命中什么、做什么；未选来源应用即监听全部。",
+                    style = MiuixTheme.textStyles.footnote1,
                     color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                    modifier = Modifier.padding(horizontal = 4.dp),
                 )
             }
 
             if (rules.isEmpty()) {
                 item {
-                    Card(modifier = Modifier.fillMaxWidth()) {
+                    Card(
+                        modifier = Modifier.fillMaxWidth(),
+                        insideMargin = PaddingValues(16.dp),
+                        colors = CardDefaults.defaultColors(color = MiuixTheme.colorScheme.surfaceContainerHigh),
+                    ) {
                         Text(text = "还没有规则", style = MiuixTheme.textStyles.headline1)
                         Spacer(Modifier.height(8.dp))
                         Text(
@@ -78,7 +88,11 @@ fun RulesScreen(
             }
 
             items(items = rules, key = { it.id }) { rule ->
-                Card(modifier = Modifier.fillMaxWidth()) {
+                Card(
+                        modifier = Modifier.fillMaxWidth(),
+                        insideMargin = PaddingValues(16.dp),
+                        colors = CardDefaults.defaultColors(color = MiuixTheme.colorScheme.surfaceContainerHigh),
+                    ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
@@ -112,17 +126,19 @@ fun RulesScreen(
                             onCheckedChange = { state.toggleRule(rule.id, it) },
                         )
                     }
-                    Spacer(Modifier.height(8.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Spacer(Modifier.height(12.dp))
+                    HorizontalDivider(color = MiuixTheme.colorScheme.dividerLine)
+                    Spacer(Modifier.height(12.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         TextButton(text = "编辑", onClick = { onEdit(rule.id) }, modifier = Modifier.weight(1f))
                         TextButton(text = "复制", onClick = { state.duplicateRule(rule.id) }, modifier = Modifier.weight(1f))
                         TextButton(
                             text = "删除",
                             onClick = { state.deleteRule(rule.id) },
                             modifier = Modifier.weight(1f),
-                            colors = ButtonDefaults.textButtonColorsPrimary(
-                                color = MiuixTheme.colorScheme.error,
-                                textColor = MiuixTheme.colorScheme.onError,
+                            colors = ButtonDefaults.textButtonColors(
+                                color = MiuixTheme.colorScheme.errorContainer,
+                                textColor = MiuixTheme.colorScheme.error,
                             ),
                         )
                     }

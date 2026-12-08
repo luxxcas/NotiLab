@@ -34,8 +34,9 @@ import com.luxxcas.notilab.notification.NotificationChannelManager
 import top.yukonga.miuix.kmp.basic.Button
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Card
+import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.Checkbox
-import top.yukonga.miuix.kmp.basic.SmallTitle
+import top.yukonga.miuix.kmp.basic.HorizontalDivider
 import top.yukonga.miuix.kmp.basic.Switch
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
@@ -178,15 +179,19 @@ fun RuleEditorScreen(
         ),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        item { SmallTitle(text = "① 监听谁") }
         item {
-            Card(modifier = Modifier.fillMaxWidth()) {
-                TextField(value = name, onValueChange = { name = it }, label = "规则名称", modifier = Modifier.fillMaxWidth())
+            MiuixGroup("① 监听谁") {
+                TextField(
+                    value = name,
+                    onValueChange = { name = it },
+                    label = "规则名称",
+                    modifier = Modifier.fillMaxWidth(),
+                )
                 Spacer(Modifier.height(12.dp))
                 Text(text = "来源应用", style = MiuixTheme.textStyles.headline1)
                 Text(
-                    text = if (sources.isEmpty()) "未选择 = 监听全部应用" else "已选择 ${sources.size} 个应用",
-                    style = MiuixTheme.textStyles.body2,
+                    text = if (sources.isEmpty()) "未选择来源应用时监听全部应用" else "已选择 ${sources.size} 个应用",
+                    style = MiuixTheme.textStyles.footnote1,
                     color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                 )
                 Spacer(Modifier.height(8.dp))
@@ -194,50 +199,71 @@ fun RuleEditorScreen(
             }
         }
 
-        item { SmallTitle(text = "② 命中什么") }
         item {
-            Card(modifier = Modifier.fillMaxWidth()) {
-                TextField(value = keyword, onValueChange = { keyword = it }, label = "关键词（必填）", modifier = Modifier.fillMaxWidth())
+            MiuixGroup("② 命中什么") {
+                TextField(
+                    value = keyword,
+                    onValueChange = { keyword = it },
+                    label = "关键词",
+                    modifier = Modifier.fillMaxWidth(),
+                )
                 Spacer(Modifier.height(12.dp))
-                Text(text = "匹配字段", style = MiuixTheme.textStyles.body2)
+                Text(
+                    text = "匹配字段",
+                    style = MiuixTheme.textStyles.footnote1,
+                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                )
+                Spacer(Modifier.height(8.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     FIELD_LABELS.forEachIndexed { index, label ->
                         Button(
                             onClick = { fieldIndex = index },
                             modifier = Modifier.weight(1f),
-                            insideMargin = PaddingValues(horizontal = 4.dp, vertical = 8.dp),
-                            colors = ButtonDefaults.buttonColors(
-                                color = if (fieldIndex == index) MiuixTheme.colorScheme.primary else MiuixTheme.colorScheme.secondaryVariant,
-                                contentColor = if (fieldIndex == index) MiuixTheme.colorScheme.onPrimary else MiuixTheme.colorScheme.onSecondaryVariant,
-                            ),
+                            colors = if (fieldIndex == index) {
+                                ButtonDefaults.buttonColorsPrimary()
+                            } else {
+                                ButtonDefaults.buttonColors()
+                            },
                         ) { Text(text = label, style = MiuixTheme.textStyles.body2, maxLines = 1) }
                     }
                 }
                 Spacer(Modifier.height(8.dp))
-                TextButton(text = if (showMore) "收起更多条件" else "更多条件", onClick = { showMore = !showMore })
+                TextButton(
+                    text = if (showMore) "收起更多条件" else "更多条件",
+                    onClick = { showMore = !showMore },
+                    modifier = Modifier.fillMaxWidth(),
+                )
                 if (showMore) {
-                    Spacer(Modifier.height(8.dp))
+                    Spacer(Modifier.height(12.dp))
+                    HorizontalDivider(color = MiuixTheme.colorScheme.dividerLine)
+                    Spacer(Modifier.height(12.dp))
                     TextField(
                         value = categories,
                         onValueChange = { categories = it },
-                        label = "通知分类（多个用逗号分隔，如 msg,alert）",
+                        label = "通知分类（多个用逗号分隔）",
                         modifier = Modifier.fillMaxWidth(),
                     )
+                    Spacer(Modifier.height(12.dp))
+                    Text(
+                        text = "组合逻辑",
+                        style = MiuixTheme.textStyles.footnote1,
+                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                    )
                     Spacer(Modifier.height(8.dp))
-                    Text(text = "组合逻辑", style = MiuixTheme.textStyles.body2)
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         LOGIC_LABELS.forEachIndexed { index, label ->
                             Button(
                                 onClick = { logicIndex = index },
                                 modifier = Modifier.weight(1f),
-                                insideMargin = PaddingValues(horizontal = 4.dp, vertical = 8.dp),
-                                colors = ButtonDefaults.buttonColors(
-                                    color = if (logicIndex == index) MiuixTheme.colorScheme.primary else MiuixTheme.colorScheme.secondaryVariant,
-                                    contentColor = if (logicIndex == index) MiuixTheme.colorScheme.onPrimary else MiuixTheme.colorScheme.onSecondaryVariant,
-                                ),
+                                colors = if (logicIndex == index) {
+                                    ButtonDefaults.buttonColorsPrimary()
+                                } else {
+                                    ButtonDefaults.buttonColors()
+                                },
                             ) { Text(text = label, style = MiuixTheme.textStyles.body2, maxLines = 1) }
                         }
                     }
+                    Spacer(Modifier.height(8.dp))
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
@@ -245,6 +271,7 @@ fun RuleEditorScreen(
                         Text(text = "关键词区分大小写", style = MiuixTheme.textStyles.body2, modifier = Modifier.weight(1f))
                         Switch(checked = caseSensitive, onCheckedChange = { caseSensitive = it })
                     }
+                    Spacer(Modifier.height(8.dp))
                     TextField(
                         value = priority,
                         onValueChange = { priority = it },
@@ -256,15 +283,29 @@ fun RuleEditorScreen(
             }
         }
 
-        item { SmallTitle(text = "③ 做什么") }
         item {
-            Card(modifier = Modifier.fillMaxWidth()) {
-                TextField(value = titleTemplate, onValueChange = { titleTemplate = it }, label = "新标题模板（\$title 可引用原值）", modifier = Modifier.fillMaxWidth())
-                Spacer(Modifier.height(12.dp))
-                TextField(value = bodyTemplate, onValueChange = { bodyTemplate = it }, label = "新正文模板（\$text 可引用原值）", modifier = Modifier.fillMaxWidth())
+            MiuixGroup("③ 做什么") {
+                TextField(
+                    value = titleTemplate,
+                    onValueChange = { titleTemplate = it },
+                    label = "新标题模板（\$title 可引用原值）",
+                    modifier = Modifier.fillMaxWidth(),
+                )
                 Spacer(Modifier.height(8.dp))
-                Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                    Text(text = "换声音（本规则独立渠道）", style = MiuixTheme.textStyles.body2, modifier = Modifier.weight(1f))
+                TextField(
+                    value = bodyTemplate,
+                    onValueChange = { bodyTemplate = it },
+                    label = "新正文模板（\$text 可引用原值）",
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                Spacer(Modifier.height(12.dp))
+                HorizontalDivider(color = MiuixTheme.colorScheme.dividerLine)
+                Spacer(Modifier.height(12.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+                ) {
+                    Text(text = "规则提示音", style = MiuixTheme.textStyles.body2, modifier = Modifier.weight(1f))
                     Switch(checked = silence, onCheckedChange = { silence = it })
                 }
                 TextButton(
@@ -276,53 +317,67 @@ fun RuleEditorScreen(
                     },
                     modifier = Modifier.fillMaxWidth(),
                 )
-                Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                Spacer(Modifier.height(12.dp))
+                HorizontalDivider(color = MiuixTheme.colorScheme.dividerLine)
+                Spacer(Modifier.height(12.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+                ) {
                     Text(text = "仅抑制（不重发）", style = MiuixTheme.textStyles.body2, modifier = Modifier.weight(1f))
                     Switch(checked = suppress, onCheckedChange = { suppress = it })
                 }
-                Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                    Text(text = "转发（即将支持）", style = MiuixTheme.textStyles.body2, modifier = Modifier.weight(1f))
-                    Checkbox(
-                        state = if (forward) ToggleableState.On else ToggleableState.Off,
-                        onClick = { forward = !forward },
-                        enabled = false,
-                    )
+                Spacer(Modifier.height(8.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+                ) {
+                    Text(text = "转发到 WxPusher", style = MiuixTheme.textStyles.body2, modifier = Modifier.weight(1f))
+                    Switch(checked = forward, onCheckedChange = { forward = it })
                 }
             }
         }
 
         item {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                PrimaryTextButton(text = "保存", onClick = { state.saveRule(draft()); onDone() }, modifier = Modifier.weight(1f))
-                TextButton(text = "测试", onClick = {
-                    val rule = draft()
-                    val sample = NotificationEvent(
-                        key = "test|${rule.sourcePackages.firstOrNull().orEmpty()}|0",
-                        packageName = rule.sourcePackages.firstOrNull() ?: "com.example.app",
-                        id = 0,
-                        tag = null,
-                        title = "示例标题",
-                        text = keyword.ifBlank { "示例正文" },
-                        subText = null,
-                        bigText = null,
-                        category = null,
-                        isOngoing = false,
-                        isGroupSummary = false,
-                        postedAt = System.currentTimeMillis(),
-                    )
-                    state.testRule(rule, sample)
-                }, modifier = Modifier.weight(1f))
-                if (ruleId != "new") {
-                    TextButton(text = "删除", onClick = { state.deleteRule(ruleId); onDone() }, modifier = Modifier.weight(1f))
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                insideMargin = PaddingValues(16.dp),
+                colors = CardDefaults.defaultColors(color = MiuixTheme.colorScheme.surfaceContainerHigh),
+            ) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Button(
+                        onClick = { state.saveRule(draft()); onDone() },
+                        modifier = Modifier.weight(1f),
+                        colors = ButtonDefaults.buttonColorsPrimary(),
+                    ) { Text(text = "保存") }
+                    TextButton(text = "测试", onClick = {
+                        val rule = draft()
+                        val sample = NotificationEvent(
+                            key = "test|${rule.sourcePackages.firstOrNull().orEmpty()}|0",
+                            packageName = rule.sourcePackages.firstOrNull() ?: "com.example.app",
+                            id = 0,
+                            tag = null,
+                            title = "示例标题",
+                            text = keyword.ifBlank { "示例正文" },
+                            subText = null,
+                            bigText = null,
+                            category = null,
+                            isOngoing = false,
+                            isGroupSummary = false,
+                            postedAt = System.currentTimeMillis(),
+                        )
+                        state.testRule(rule, sample)
+                    }, modifier = Modifier.weight(1f))
+                    if (ruleId != "new") {
+                        TextButton(text = "删除", onClick = { state.deleteRule(ruleId); onDone() }, modifier = Modifier.weight(1f))
+                    }
                 }
             }
         }
 
         lastTest?.let { result ->
             item {
-                Card(modifier = Modifier.fillMaxWidth()) {
-                    Text(text = "测试结果", style = MiuixTheme.textStyles.headline1)
-                    Spacer(Modifier.height(6.dp))
+                MiuixGroup("测试结果") {
                     Text(
                         text = if (result.matched) {
                             "命中 ${result.rule?.name ?: ""}\n${result.reasons.joinToString(" · ")}\n新标题：${result.title.orEmpty()}\n新正文：${result.text.orEmpty()}"
