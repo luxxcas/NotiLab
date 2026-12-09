@@ -21,7 +21,7 @@ private val Context.logStore: androidx.datastore.core.DataStore<androidx.datasto
 class DataStoreLogRepository(
     private val context: Context,
     private val scope: CoroutineScope,
-    private val limit: Int = 200,
+    private val limit: Int = 500,
 ) : LogRepository {
     private val logKey = stringPreferencesKey("entries_json")
     private val json = Json { ignoreUnknownKeys = true }
@@ -48,6 +48,23 @@ class DataStoreLogRepository(
     }
 
     override fun recent(limit: Int): List<LogEntry> = entries.get().take(limit)
+
+    override fun delete(ids: Set<String>) {
+        val next = entries.get().filterNot { it.id in ids }
+        persist(next)
+    }
+
+    override fun pruneBefore(cutoffMillis: Long) {
+        val next = entries.get().filter { it.at >= cutoffMillis }
+        if (next.size != entries.get().size) persist(next)
+    }
+
+    private fun persist(next: List<LogEntry>) {
+        entries.set(next)
+        scope.launch(Dispatchers.IO) {
+            context.logStore.edit { it[logKey] = json.encodeToString(ListSerializer(LogEntry.serializer()), next) }
+        }
+    }
 
     override fun clear() {
         entries.set(emptyList())

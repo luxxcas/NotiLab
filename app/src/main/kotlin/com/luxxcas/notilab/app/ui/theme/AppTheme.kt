@@ -14,7 +14,7 @@ import top.yukonga.miuix.kmp.theme.lightColorScheme
  * light gray canvas, white content cards, black section labels.
  */
 private val HyperLight = lightColorScheme(
-    background = Color(0xFFF5F5F7),
+    background = Color(0xFFF7F7F7),
     surface = Color(0xFFFFFFFF),
     surfaceVariant = Color(0xFFFFFFFF),
     surfaceContainer = Color(0xFFFFFFFF),

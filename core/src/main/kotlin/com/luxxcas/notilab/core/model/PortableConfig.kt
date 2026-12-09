@@ -1,0 +1,10 @@
+package com.luxxcas.notilab.core.model
+
+import kotlinx.serialization.Serializable
+
+/** Only rules and non-secret platform settings are shared through import/export. */
+@Serializable
+data class PortableConfig(
+    val rules: List<Rule> = emptyList(),
+    val platforms: Map<String, PlatformForwardConfig> = emptyMap(),
+)

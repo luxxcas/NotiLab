@@ -17,6 +17,8 @@ interface ConfigRepository {
 interface LogRepository {
     fun append(entry: LogEntry)
     fun recent(limit: Int): List<LogEntry>
+    fun delete(ids: Set<String>)
+    fun pruneBefore(cutoffMillis: Long)
     fun clear()
 }
 

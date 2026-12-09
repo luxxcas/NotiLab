@@ -51,10 +51,9 @@ fun AppRoot(state: AppState) {
                     )
                 } else if (settingsSubScreen != null) {
                     SmallTopAppBar(
-                        title = if (settingsSubScreen == "rule-sounds") {
-                            "规则提示音"
-                        } else {
-                            ForwardPlatforms.find(settingsSubScreen.orEmpty())?.name ?: "设置"
+                        title = when (settingsSubScreen) {
+                            "platforms" -> "通知转发平台配置"
+                            else -> ForwardPlatforms.find(settingsSubScreen.orEmpty())?.name ?: "设置"
                         },
                         navigationIcon = { IconButton(onClick = { settingsSubScreen = null }) { BackIcon() } },
                     )

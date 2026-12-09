@@ -36,7 +36,10 @@ class NotificationProcessor(
         val config = configRepository.snapshot()
         val event = NotificationEventMapper.map(sbn)
         val evaluation = engine.evaluate(event, config, selfPackage)
-        recordNotification(event, evaluation.matched)
+        recordNotification(event, evaluation.matched, evaluation.rule?.id, evaluation.rule?.name)
+        logRepository.pruneBefore(
+            System.currentTimeMillis() - config.settings.logRetentionDays * 24L * 60 * 60 * 1000,
+        )
         if (!evaluation.matched) return
 
         record(evaluation, event.packageName, "命中", evaluation.reasons.joinToString(" · "))
@@ -108,12 +111,14 @@ class NotificationProcessor(
         }
     }
 
-    private fun recordNotification(event: NotificationEvent, matched: Boolean) {
+    private fun recordNotification(event: NotificationEvent, matched: Boolean, ruleId: String?, ruleName: String?) {
         logRepository.append(
             LogEntry(
                 id = UUID.randomUUID().toString(),
                 at = System.currentTimeMillis(),
                 packageName = event.packageName,
+                ruleId = ruleId,
+                ruleName = ruleName,
                 stage = "通知",
                 detail = "",
                 title = event.title,

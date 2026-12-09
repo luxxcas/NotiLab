@@ -1,5 +1,6 @@
 package com.luxxcas.notilab.app
 
+import com.luxxcas.notilab.core.ConfigCodec
 import com.luxxcas.notilab.core.engine.Evaluation
 import com.luxxcas.notilab.core.engine.RuleEngine
 import com.luxxcas.notilab.core.model.AppSettings
@@ -159,14 +160,34 @@ class AppState(
         }
     }
 
+    fun deleteLogs(ids: Set<String>) {
+        logRepository.delete(ids)
+        refreshLogs()
+    }
+
+    fun pruneLogs(retentionDays: Int) {
+        logRepository.pruneBefore(System.currentTimeMillis() - retentionDays * 24L * 60 * 60 * 1000)
+        refreshLogs()
+    }
+
     fun clearLogs() {
         logRepository.clear()
         refreshLogs()
     }
 
-    fun importConfig(raw: String): Result<Unit> = configRepository.replaceAll(raw).also { refresh() }
+    fun importConfig(raw: String): Result<Unit> = runCatching {
+        val portable = ConfigCodec.decodePortable(raw)
+        val current = configRepository.snapshot()
+        configRepository.update(
+            current.copy(
+                rules = portable.rules,
+                forwarding = current.forwarding.copy(platforms = portable.platforms),
+            ),
+        )
+        refresh()
+    }
 
-    fun exportConfig(): String = configRepository.exportJson()
+    fun exportConfig(): String = ConfigCodec.encodePortable(configRepository.snapshot())
 
     fun testRule(rule: Rule, sample: NotificationEvent): Evaluation {
         val config = configRepository.snapshot().copy(rules = listOf(rule))

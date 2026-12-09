@@ -49,6 +49,7 @@ data class AppSettings(
     /** Shadow mode logs decisions without touching real notifications. */
     val shadowMode: Boolean = false,
     val logLimit: Int = 500,
+    val logRetentionDays: Int = 7,
     val themeMode: String = "system",
     val privacyAccepted: Boolean = false,
 )
