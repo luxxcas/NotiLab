@@ -23,9 +23,9 @@
 - `:core`：纯 Kotlin JVM。规则模型、条件/动作 sealed 类型、规则引擎、模板渲染、安全白名单、端口接口。没有 Android 类型，单元测试可直接跑。
 - `:storage`：DataStore 实现配置与日志仓库。配置在内存里保存快照，磁盘写入异步进行。
 - `:notification`：NLS 服务、通知事件映射、规则级渠道、取消 + 重发快速通道。
-- `:forwarding`：`WxPusherGateway`，标准推送 API `POST https://wxpusher.zjiecode.com/api/send/message`，支持 TopicId 群发与 UID 单发；APP_TOKEN 存在 `SecureTokenStore`（EncryptedSharedPreferences），不进 AppConfig、导出文件或日志。
+- `:forwarding`：`MultiPlatformGateway` + 平台 sender，支持 WxPusher、企业微信、飞书、钉钉、Telegram、Bark、Server酱。各平台凭证按 `platform_field` 存在 `SecureTokenStore`（EncryptedSharedPreferences），不进 AppConfig、导出文件或日志。
 - **多平台扩展**：`ForwardingConfig` 只保存 `ForwardTarget(platform, mode, address, contentType)`，platform/mode/contentType 都是 adapter 拥有的稳定字符串 id，不是 core 的 enum。每个 adapter 实现 `ForwardingCapabilities` 声明支持的模式、地址标签、内容格式与校验规则；新平台（钉钉/企微/Webhook 等）只加 adapter + UI 渲染数据，不改规则模型或序列化 schema。
-- **内容格式**：默认 Markdown（WxPusher `contentType=3`），另支持纯文本（1）与 HTML（2）。Markdown 兼顾标题/正文/规则/来源的结构化与跨客户端可读性；HTML 仅在需要富卡片时使用，adapter 负责转义。
+- **内容格式**：每个平台单独选择纯文本或 Markdown；WxPusher 仍映射为 `contentType=3/1`。平台适配器负责把标题、正文、规则名和来源应用渲染成对应格式。
 - `:app`：手工组装 `AppContainer`、Compose/Miuix 界面、权限与导入导出。
 
 下层不得 import 上层。新依赖必须先在对应模块的 `build.gradle.kts` 显式声明。
@@ -37,7 +37,7 @@
 3. 命中后 `cancelNotification(key)` 做瞬时抑制，再以 `notilab_rule_<id>` 渠道重发；`contentIntent`/`deleteIntent` 复用原通知。
 4. 任一步失败则尝试重发原通知，并记录“失败降级”——宁可放过，不吞消息。
 5. 渠道只创建一次，且初始无声；之后用户修改的声音由系统保存，App 不重置。
-6. 规则动作含 `Forward` 且转发已启用时，命中链路在重发后异步调用 WxPusher；结果只记成功/失败与业务码，不记凭证。
+6. 规则动作含 `Forward` 且 `forwardPlatforms` 非空时，命中链路在重发后异步 fan-out 到用户勾选的平台；每个平台单独记录成功/失败与业务码，不记凭证。
 7. 重发时保留原通知的 contentIntent / deleteIntent、category、group、groupSummary、sortKey、ongoing、onlyAlertOnce 与 extras，避免点击跳转和分组丢失。接口返回 `code=1000` 仅代表任务受理，不代表送达。
 
 ## 设计取舍
