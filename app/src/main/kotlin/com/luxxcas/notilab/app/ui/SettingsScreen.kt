@@ -81,6 +81,7 @@ fun SettingsScreen(
     val settings by state.settings.collectAsState()
     val listenerConnected by state.listenerConnected.collectAsState()
     val forwarding by state.forwarding.collectAsState()
+    val haptic = rememberActionHaptics(settings.hapticEnabled)
 
     var lifecycleTick by remember { mutableIntStateOf(0) }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { lifecycleTick++ }
@@ -95,6 +96,7 @@ fun SettingsScreen(
     var dialog by remember { mutableStateOf<Pair<String, String>?>(null) }
     var updateDialog by remember { mutableStateOf<Pair<String, String>?>(null) }
     var showRetentionPicker by remember { mutableStateOf(false) }
+    var pendingExportPlatforms by remember { mutableStateOf(true) }
 
     val versionName = remember {
         runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrDefault("未知").orEmpty()
@@ -132,7 +134,7 @@ fun SettingsScreen(
     }
     val exportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri: Uri? ->
         uri?.let {
-            context.contentResolver.openOutputStream(it)?.bufferedWriter()?.use { writer -> writer.write(state.exportConfig()) }
+            context.contentResolver.openOutputStream(it)?.bufferedWriter()?.use { writer -> writer.write(state.exportConfig(pendingExportPlatforms)) }
             dialog = "导出配置" to "已导出到所选位置。"
         }
     }
@@ -192,10 +194,10 @@ fun SettingsScreen(
         item {
             MiuixGroup("运行") {
                 SwitchPreference(
-                    checked = settings.shadowMode,
-                    onCheckedChange = { checked -> state.updateSettings { it.copy(shadowMode = checked) } },
-                    title = "影子模式",
-                    summary = "只记录命中结果，不改动真实通知",
+                    checked = settings.hapticEnabled,
+                    onCheckedChange = { checked -> haptic(); state.updateSettings { it.copy(hapticEnabled = checked) } },
+                    title = "操作振动反馈",
+                    summary = "点击、切换、保存等操作给出短促振动",
                 )
                 OverlayDropdownPreference(
                     items = THEME_LABELS,
@@ -211,18 +213,23 @@ fun SettingsScreen(
                 ArrowPreference(
                     title = "通知转发平台配置",
                     summary = if (forwarding.enabled) "转发已启用" else "转发未启用",
-                    onClick = { onSubScreenChange(PLATFORM_SUBSCREEN) },
+                    onClick = { haptic(); onSubScreenChange(PLATFORM_SUBSCREEN) },
                 )
             }
         }
 
         item {
             MiuixGroup("规则导入导出") {
-                ArrowPreference(title = "导入规则", summary = "从 JSON 文件恢复规则与平台配置", onClick = {
+                ArrowPreference(title = "导入规则", summary = "从 JSON 文件恢复规则与文件内包含的平台配置", onClick = {
                     importLauncher.launch(arrayOf("application/json", "text/plain"))
                 })
-                ArrowPreference(title = "导出规则", summary = "导出规则与平台配置，不含凭证", onClick = {
+                ArrowPreference(title = "导出规则（含平台配置）", summary = "导出规则与平台配置，不含凭证", onClick = {
+                    pendingExportPlatforms = true
                     exportLauncher.launch("notilab-config.json")
+                })
+                ArrowPreference(title = "仅导出规则", summary = "只导出规则，不包含任何平台配置", onClick = {
+                    pendingExportPlatforms = false
+                    exportLauncher.launch("notilab-rules-only.json")
                 })
             }
         }
@@ -232,7 +239,7 @@ fun SettingsScreen(
                 ArrowPreference(
                     title = "通知记录保存时间",
                     summary = "最近 ${settings.logRetentionDays} 天",
-                    onClick = { showRetentionPicker = true },
+                    onClick = { haptic(); showRetentionPicker = true },
                 )
                 ArrowPreference(title = "隐私说明", summary = "通知内容仅在本机处理", onClick = {
                     dialog = "隐私说明" to (

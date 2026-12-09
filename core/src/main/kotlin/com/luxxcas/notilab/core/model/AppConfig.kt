@@ -51,5 +51,6 @@ data class AppSettings(
     val logLimit: Int = 500,
     val logRetentionDays: Int = 7,
     val themeMode: String = "system",
+    val hapticEnabled: Boolean = true,
     val privacyAccepted: Boolean = false,
 )

@@ -91,6 +91,18 @@ class RuleEngineTest {
     }
 
     @Test
+    fun suppressWithForwardKeepsForwardFlag() {
+        val evaluation = engine.evaluate(
+            event(),
+            AppConfig(rules = listOf(rule(actions = listOf(RuleAction.Suppress, RuleAction.Forward)))),
+            "self",
+        )
+        assertTrue(evaluation.suppress)
+        assertTrue(evaluation.forwardPlaceholder)
+        assertTrue(evaluation.shouldRepost)
+    }
+
+    @Test
     fun compositeConditionsAreExhaustive() {
         val condition = Condition.AllOf(
             listOf(

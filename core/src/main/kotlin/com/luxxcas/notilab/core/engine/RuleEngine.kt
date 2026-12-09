@@ -55,7 +55,7 @@ class RuleEngine {
                 matched = true,
                 rule = rule,
                 suppress = suppress,
-                shouldRepost = !suppress && (silence || rewrite != null || forward),
+                shouldRepost = silence || rewrite != null || forward,
                 title = newTitle ?: event.title,
                 text = newBody ?: event.text,
                 channelId = "notilab_rule_${rule.id}",

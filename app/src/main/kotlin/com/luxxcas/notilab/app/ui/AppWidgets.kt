@@ -5,6 +5,23 @@ import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.drawable.Drawable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.hapticfeedback.LocalHapticFeedback
+import androidx.compose.ui.state.ToggleableState
+import top.yukonga.miuix.kmp.basic.Checkbox
+import top.yukonga.miuix.kmp.basic.Switch
+import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.basic.TextButton
+import top.yukonga.miuix.kmp.basic.TextField
+import top.yukonga.miuix.kmp.overlay.OverlayBottomSheet
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
@@ -99,6 +116,92 @@ fun rememberAppIcon(drawable: Drawable): ImageBitmap = remember(drawable) {
         drawable.setBounds(0, 0, width, height)
         drawable.draw(canvas)
     }.asImageBitmap()
+}
+
+data class AppChoice(
+    val packageName: String,
+    val label: String,
+    val icon: Drawable,
+    val isSystem: Boolean,
+)
+
+fun loadInstalledApps(context: Context): List<AppChoice> {
+    val pm = context.packageManager
+    @Suppress("DEPRECATION")
+    return pm.getInstalledPackages(0)
+        .mapNotNull { info ->
+            val app = info.applicationInfo ?: return@mapNotNull null
+            val system = (app.flags and (android.content.pm.ApplicationInfo.FLAG_SYSTEM or
+                android.content.pm.ApplicationInfo.FLAG_UPDATED_SYSTEM_APP)) != 0
+            AppChoice(info.packageName, appLabel(context, info.packageName), app.loadIcon(pm), system)
+        }
+        .distinctBy { it.packageName }
+        .sortedBy { it.label }
+}
+
+@Composable
+fun rememberActionHaptics(enabled: Boolean): () -> Unit {
+    val feedback = LocalHapticFeedback.current
+    return {
+        if (enabled) feedback.performHapticFeedback(HapticFeedbackType.Confirm)
+    }
+}
+
+@Composable
+fun AppPickerSheet(
+    show: Boolean,
+    title: String,
+    selected: Set<String>,
+    apps: List<AppChoice>,
+    haptic: () -> Unit,
+    onToggle: (String) -> Unit,
+    onSelectAll: (Set<String>, Boolean) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    if (!show) return
+    var search by remember { mutableStateOf("") }
+    var showSystem by remember { mutableStateOf(false) }
+    val filtered = apps.filter { app ->
+        (showSystem || !app.isSystem) &&
+            (search.isBlank() || app.label.contains(search, true) || app.packageName.contains(search, true))
+    }
+    val allSelected = filtered.isNotEmpty() && filtered.all { it.packageName in selected }
+    OverlayBottomSheet(show = true, title = title, onDismissRequest = onDismiss) {
+        Column(modifier = Modifier.padding(horizontal = 16.dp)) {
+            TextField(value = search, onValueChange = { search = it }, label = "搜索应用", modifier = Modifier.fillMaxWidth())
+            Spacer(Modifier.height(16.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(text = "显示系统服务", style = top.yukonga.miuix.kmp.theme.MiuixTheme.textStyles.body2, modifier = Modifier.weight(1f))
+                Switch(checked = showSystem, onCheckedChange = { showSystem = it; haptic() })
+            }
+            LazyColumn(
+                modifier = Modifier.heightIn(max = 420.dp),
+                contentPadding = PaddingValues(bottom = 16.dp),
+            ) {
+                items(items = filtered, key = { it.packageName }) { app ->
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
+                        horizontalArrangement = Arrangement.spacedBy(16.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Checkbox(
+                            state = if (app.packageName in selected) ToggleableState.On else ToggleableState.Off,
+                            onClick = { haptic(); onToggle(app.packageName) },
+                        )
+                        AppIcon(app.icon)
+                        Text(text = app.label, style = top.yukonga.miuix.kmp.theme.MiuixTheme.textStyles.body2, maxLines = 1)
+                    }
+                }
+            }
+            Spacer(Modifier.height(12.dp))
+            TextButton(
+                text = if (allSelected) "取消全选" else "全选",
+                onClick = { haptic(); onSelectAll(filtered.map { it.packageName }.toSet(), !allSelected) },
+                modifier = Modifier.fillMaxWidth(),
+            )
+            Spacer(Modifier.height(64.dp))
+        }
+    }
 }
 
 @Composable

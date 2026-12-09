@@ -1,5 +1,6 @@
 package com.luxxcas.notilab.app.ui
 
+import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -8,8 +9,9 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.selection.SelectionContainer
@@ -25,9 +27,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.luxxcas.notilab.app.AppState
-import top.yukonga.miuix.kmp.basic.ButtonDefaults
+import com.luxxcas.notilab.core.model.Rule
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.Checkbox
 import top.yukonga.miuix.kmp.basic.NumberPicker
@@ -46,8 +51,9 @@ fun LogsScreen(state: AppState, contentPadding: PaddingValues) {
     val rules by state.rules.collectAsState()
     val settings by state.settings.collectAsState()
     val context = LocalContext.current
+    val haptic = rememberActionHaptics(settings.hapticEnabled)
     val formatter = remember { SimpleDateFormat("MM-dd HH:mm", Locale.getDefault()) }
-    val dateFormatter = remember { SimpleDateFormat("yyyy年M月d日", Locale.getDefault()) }
+    val compactDate = remember { SimpleDateFormat("yyyy.MM.dd", Locale.getDefault()) }
 
     LaunchedEffect(Unit) {
         state.refreshLogs()
@@ -63,50 +69,64 @@ fun LogsScreen(state: AppState, contentPadding: PaddingValues) {
     }
     val ruleNames = remember(rules) { rules.associate { it.id to it.name } }
 
+    var allApps by remember { mutableStateOf<List<AppChoice>>(emptyList()) }
+    LaunchedEffect(Unit) {
+        if (allApps.isEmpty()) allApps = withContext(Dispatchers.IO) { loadInstalledApps(context) }
+    }
+
     var query by remember { mutableStateOf("") }
     var showMore by remember { mutableStateOf(false) }
-    var showAppOptions by remember { mutableStateOf(false) }
-    var showRuleOptions by remember { mutableStateOf(false) }
-    var appFilter by remember { mutableStateOf<String?>(null) }
-    var ruleFilter by remember { mutableStateOf<String?>(null) }
-    var days by remember { mutableIntStateOf(0) }
-    var matchedFilter by remember { mutableIntStateOf(0) }
-    var useDateRange by remember { mutableStateOf(false) }
+    var showAppFilter by remember { mutableStateOf(false) }
+    var showRuleFilter by remember { mutableStateOf(false) }
     var showDatePicker by remember { mutableStateOf(false) }
+    var selectedApps by remember { mutableStateOf(setOf<String>()) }
+    var selectedRules by remember { mutableStateOf(setOf<String>()) }
+    var dateTouched by remember { mutableStateOf(false) }
 
+    val oldest = remember(logs) {
+        logs.filter { it.stage == "通知" }.minOfOrNull { it.at } ?: System.currentTimeMillis() - 7L * 24 * 60 * 60 * 1000
+    }
     val today = remember { Calendar.getInstance() }
-    var startYear by remember { mutableIntStateOf(today.get(Calendar.YEAR)) }
-    var startMonth by remember { mutableIntStateOf(today.get(Calendar.MONTH) + 1) }
+    var startMs by remember { mutableLongStateOf(oldest) }
+    var endMs by remember { mutableLongStateOf(System.currentTimeMillis()) }
+    var startYear by remember { mutableIntStateOf(0) }
+    var startMonth by remember { mutableIntStateOf(1) }
     var startDay by remember { mutableIntStateOf(1) }
     var endYear by remember { mutableIntStateOf(today.get(Calendar.YEAR)) }
     var endMonth by remember { mutableIntStateOf(today.get(Calendar.MONTH) + 1) }
     var endDay by remember { mutableIntStateOf(today.get(Calendar.DAY_OF_MONTH)) }
-    var startMs by remember { mutableLongStateOf(dateMillis(startYear, startMonth, startDay, startOfDay = true)) }
-    var endMs by remember { mutableLongStateOf(dateMillis(endYear, endMonth, endDay, startOfDay = false)) }
+
+    LaunchedEffect(oldest) {
+        if (!dateTouched) {
+            startMs = oldest
+            endMs = System.currentTimeMillis()
+            val c1 = Calendar.getInstance().apply { timeInMillis = startMs }
+            startYear = c1.get(Calendar.YEAR); startMonth = c1.get(Calendar.MONTH) + 1; startDay = c1.get(Calendar.DAY_OF_MONTH)
+        }
+    }
 
     var selectionMode by remember { mutableStateOf(false) }
     var selectedIds by remember { mutableStateOf(setOf<String>()) }
+    var expandedIds by remember { mutableStateOf(setOf<String>()) }
 
-    val cutoff = if (useDateRange) startMs else System.currentTimeMillis() - days * 24L * 60 * 60 * 1000
-    val endCutoff = if (useDateRange) endMs else Long.MAX_VALUE
     val visible = logs.filter { entry ->
         val appName = appLabels[entry.packageName].orEmpty()
         val textHit = query.isBlank() || listOf(appName, entry.packageName, entry.title.orEmpty(), entry.text.orEmpty())
             .any { it.contains(query, true) }
-        val appHit = appFilter == null || entry.packageName == appFilter
-        val ruleHit = ruleFilter == null || entry.ruleId == ruleFilter
-        val timeHit = (days == 0 && !useDateRange) || (entry.at >= cutoff && entry.at <= endCutoff)
-        val matchHit = matchedFilter == 0 || (matchedFilter == 1) == entry.matched
-        entry.stage == "通知" && textHit && appHit && ruleHit && timeHit && matchHit
+        val appHit = selectedApps.isEmpty() || entry.packageName in selectedApps
+        val ruleHit = selectedRules.isEmpty() || entry.ruleId in selectedRules
+        val timeHit = entry.at >= startMs && entry.at <= endMs
+        entry.stage == "通知" && textHit && appHit && ruleHit && timeHit
     }
 
     fun resetFilters() {
-        appFilter = null
-        ruleFilter = null
-        days = 0
-        matchedFilter = 0
-        useDateRange = false
         query = ""
+        selectedApps = emptySet()
+        selectedRules = emptySet()
+        startMs = oldest
+        endMs = System.currentTimeMillis()
+        dateTouched = false
+        haptic()
     }
 
     LazyColumn(
@@ -122,10 +142,19 @@ fun LogsScreen(state: AppState, contentPadding: PaddingValues) {
         item {
             if (selectionMode) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    TextButton(text = "全选", onClick = { selectedIds = visible.map { it.id }.toSet() }, modifier = Modifier.weight(1f))
+                    val allSelected = visible.isNotEmpty() && selectedIds == visible.map { it.id }.toSet()
+                    TextButton(
+                        text = if (allSelected) "取消全选" else "全选",
+                        onClick = {
+                            haptic()
+                            selectedIds = if (allSelected) emptySet() else visible.map { it.id }.toSet()
+                        },
+                        modifier = Modifier.weight(1f),
+                    )
                     TextButton(
                         text = "删除",
                         onClick = {
+                            haptic()
                             state.deleteLogs(selectedIds)
                             selectedIds = emptySet()
                             selectionMode = false
@@ -134,7 +163,7 @@ fun LogsScreen(state: AppState, contentPadding: PaddingValues) {
                     )
                     TextButton(
                         text = "取消",
-                        onClick = { selectedIds = emptySet(); selectionMode = false },
+                        onClick = { haptic(); selectedIds = emptySet(); selectionMode = false },
                         modifier = Modifier.weight(1f),
                     )
                 }
@@ -146,72 +175,37 @@ fun LogsScreen(state: AppState, contentPadding: PaddingValues) {
                         label = "搜索应用或通知内容",
                         modifier = Modifier.fillMaxWidth(),
                     )
-                    FilterText(
-                        text = if (showMore) "收起更多筛选" else "更多筛选",
-                        onClick = { showMore = !showMore },
-                    )
-                    if (showMore) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
                         FilterText(
-                            text = "应用：${appFilter?.let { appLabels[it] } ?: "全部"}",
-                            onClick = { showAppOptions = !showAppOptions },
+                            text = if (showMore) "收起更多筛选" else "更多筛选",
+                            onClick = { haptic(); showMore = !showMore },
+                            modifier = Modifier.weight(1f),
                         )
-                        if (showAppOptions) {
-                            TextButton(
-                                text = "全部应用",
-                                onClick = { appFilter = null; showAppOptions = false },
-                                modifier = Modifier.fillMaxWidth(),
-                            )
-                            packages.forEach { pkg ->
-                                TextButton(
-                                    text = appLabels[pkg].orEmpty(),
-                                    onClick = { appFilter = pkg; showAppOptions = false },
-                                    modifier = Modifier.fillMaxWidth(),
-                                )
-                            }
-                        }
                         FilterText(
-                            text = "规则：${ruleFilter?.let { ruleNames[it] } ?: "全部"}",
-                            onClick = { showRuleOptions = !showRuleOptions },
+                            text = "管理记录",
+                            onClick = { haptic(); selectionMode = true },
                         )
-                        if (showRuleOptions) {
-                            TextButton(
-                                text = "全部规则",
-                                onClick = { ruleFilter = null; showRuleOptions = false },
-                                modifier = Modifier.fillMaxWidth(),
-                            )
-                            rules.forEach { rule ->
-                                TextButton(
-                                    text = rule.name,
-                                    onClick = { ruleFilter = rule.id; showRuleOptions = false },
-                                    modifier = Modifier.fillMaxWidth(),
-                                )
-                            }
-                        }
-                        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                            listOf(1, 3, 7, 15).forEach { value ->
-                                TextButton(
-                                    text = "$value 天",
-                                    onClick = { days = if (days == value) 0 else value; useDateRange = false },
-                                    modifier = Modifier.weight(1f),
-                                )
-                            }
-                        }
-                        FilterText(
-                            text = "日期：${dateFormatter.format(startMs)} - ${dateFormatter.format(endMs)}",
-                            onClick = { showDatePicker = true },
-                        )
-                        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                            listOf("全部", "已命中", "未命中").forEachIndexed { index, label ->
-                                TextButton(
-                                    text = label,
-                                    onClick = { matchedFilter = index },
-                                    modifier = Modifier.weight(1f),
-                                )
-                            }
-                        }
-                        TextButton(text = "重置筛选", onClick = { resetFilters() })
                     }
-                    TextButton(text = "管理记录", onClick = { selectionMode = true })
+                    if (showMore) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                            FilterText(
+                                text = if (selectedApps.isEmpty()) "应用" else "应用(${selectedApps.size})",
+                                onClick = { haptic(); showAppFilter = true },
+                                modifier = Modifier.weight(1f),
+                            )
+                            FilterText(
+                                text = if (selectedRules.isEmpty()) "规则" else "规则(${selectedRules.size})",
+                                onClick = { haptic(); showRuleFilter = true },
+                                modifier = Modifier.weight(1f),
+                            )
+                            FilterText(
+                                text = "${compactDate.format(startMs)} - ${compactDate.format(endMs)}",
+                                onClick = { haptic(); showDatePicker = true },
+                                modifier = Modifier.weight(1.4f),
+                            )
+                        }
+                        FilterText(text = "重置筛选", onClick = { resetFilters() })
+                    }
                 }
             }
         }
@@ -236,40 +230,57 @@ fun LogsScreen(state: AppState, contentPadding: PaddingValues) {
             ) {
                 if (selectionMode) {
                     Checkbox(
-                        state = if (entry.id in selectedIds) {
-                            androidx.compose.ui.state.ToggleableState.On
-                        } else {
-                            androidx.compose.ui.state.ToggleableState.Off
-                        },
+                        state = if (entry.id in selectedIds) androidx.compose.ui.state.ToggleableState.On else androidx.compose.ui.state.ToggleableState.Off,
                         onClick = {
+                            haptic()
                             selectedIds = if (entry.id in selectedIds) selectedIds - entry.id else selectedIds + entry.id
                         },
                     )
                 }
-                Card(modifier = Modifier.weight(1f), insideMargin = PaddingValues(16.dp)) {
+                val expanded = entry.id in expandedIds
+                Card(
+                    modifier = Modifier
+                        .weight(1f)
+                        .clickable {
+                            haptic()
+                            expandedIds = if (expanded) expandedIds - entry.id else expandedIds + entry.id
+                        }
+                        .animateContentSize(),
+                    insideMargin = PaddingValues(16.dp),
+                ) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
                         appIcons[entry.packageName]?.let { AppIcon(it, 40.dp) }
-                        Row(modifier = Modifier.weight(1f)) {
-                            SelectionContainer(modifier = Modifier.weight(1f)) {
-                                Column {
-                                    val title = entry.title.orEmpty().ifBlank { appLabels[entry.packageName].orEmpty() }
-                                    Text(text = title, style = MiuixTheme.textStyles.headline1, maxLines = 1)
-                                    val body = entry.text
-                                    if (!body.isNullOrBlank()) {
-                                        Spacer(Modifier.height(4.dp))
-                                        Text(text = body, style = MiuixTheme.textStyles.body2)
-                                    }
+                        Column(modifier = Modifier.weight(1f)) {
+                            Row(verticalAlignment = Alignment.Top) {
+                                Text(
+                                    text = entry.title.orEmpty().ifBlank { appLabels[entry.packageName].orEmpty() },
+                                    style = MiuixTheme.textStyles.headline1,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.weight(1f),
+                                )
+                                Spacer(Modifier.width(8.dp))
+                                Text(
+                                    text = formatter.format(entry.at),
+                                    style = MiuixTheme.textStyles.footnote1,
+                                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                                )
+                            }
+                            val body = entry.text
+                            if (!body.isNullOrBlank()) {
+                                Spacer(Modifier.height(4.dp))
+                                SelectionContainer {
+                                    Text(
+                                        text = body,
+                                        style = MiuixTheme.textStyles.body2,
+                                        maxLines = if (expanded) Int.MAX_VALUE else 2,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
                                 }
                             }
-                            Spacer(Modifier.width(8.dp))
-                            Text(
-                                text = formatter.format(entry.at),
-                                style = MiuixTheme.textStyles.footnote1,
-                                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                            )
                         }
                     }
                 }
@@ -277,58 +288,143 @@ fun LogsScreen(state: AppState, contentPadding: PaddingValues) {
         }
     }
 
-    OverlayBottomSheet(
-        show = showDatePicker,
-        title = "选择日期范围",
-        onDismissRequest = { showDatePicker = false },
-    ) {
+    AppPickerSheet(
+        show = showAppFilter,
+        title = "按应用筛选",
+        selected = selectedApps,
+        apps = allApps,
+        haptic = haptic,
+        onToggle = { pkg -> selectedApps = if (pkg in selectedApps) selectedApps - pkg else selectedApps + pkg },
+        onSelectAll = { apps, select -> selectedApps = if (select) apps else emptySet() },
+        onDismiss = { showAppFilter = false },
+    )
+
+    if (showRuleFilter) {
+        RulePickerSheet(
+            rules = rules,
+            selected = selectedRules,
+            haptic = haptic,
+            onToggle = { id -> selectedRules = if (id in selectedRules) selectedRules - id else selectedRules + id },
+            onSelectAll = { ids, select -> selectedRules = if (select) ids else emptySet() },
+            onDismiss = { showRuleFilter = false },
+        )
+    }
+
+    if (showDatePicker) {
+        DateRangeSheet(
+            startYear = startYear,
+            startMonth = startMonth,
+            startDay = startDay,
+            endYear = endYear,
+            endMonth = endMonth,
+            endDay = endDay,
+            onStartYear = { startYear = it },
+            onStartMonth = { startMonth = it },
+            onStartDay = { startDay = it },
+            onEndYear = { endYear = it },
+            onEndMonth = { endMonth = it },
+            onEndDay = { endDay = it },
+            haptic = haptic,
+            onConfirm = { from, to ->
+                startMs = from; endMs = to; dateTouched = true; showDatePicker = false
+            },
+            onDismiss = { showDatePicker = false },
+        )
+    }
+}
+
+@Composable
+private fun FilterText(text: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    Text(
+        text = text,
+        style = MiuixTheme.textStyles.body2,
+        color = MiuixTheme.colorScheme.primary,
+        modifier = modifier.clickable(onClick = onClick).padding(vertical = 8.dp),
+    )
+}
+
+@Composable
+private fun RulePickerSheet(
+    rules: List<Rule>,
+    selected: Set<String>,
+    haptic: () -> Unit,
+    onToggle: (String) -> Unit,
+    onSelectAll: (Set<String>, Boolean) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val allSelected = rules.isNotEmpty() && selected == rules.map { it.id }.toSet()
+    OverlayBottomSheet(show = true, title = "按规则筛选", onDismissRequest = onDismiss) {
         Column(Modifier.padding(horizontal = 16.dp)) {
-            Text(text = "开始日期", style = MiuixTheme.textStyles.body2)
-            DatePickers(startYear, { startYear = it }, startMonth, { startMonth = it }, startDay, { startDay = it })
-            Text(text = "结束日期", style = MiuixTheme.textStyles.body2)
-            DatePickers(endYear, { endYear = it }, endMonth, { endMonth = it }, endDay, { endDay = it })
-            TextButton(
-                text = "确定",
-                onClick = {
-                    startMs = dateMillis(startYear, startMonth, startDay, true)
-                    endMs = dateMillis(endYear, endMonth, endDay, false)
-                    useDateRange = true
-                    days = 0
-                    showDatePicker = false
-                },
+            LazyColumn(Modifier.heightIn(max = 420.dp)) {
+                items(rules, key = { it.id }) { rule ->
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
+                        horizontalArrangement = Arrangement.spacedBy(16.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Checkbox(
+                            state = if (rule.id in selected) androidx.compose.ui.state.ToggleableState.On else androidx.compose.ui.state.ToggleableState.Off,
+                            onClick = { haptic(); onToggle(rule.id) },
+                        )
+                        Text(text = rule.name, style = MiuixTheme.textStyles.body2)
+                    }
+                }
+            }
+            Spacer(Modifier.height(12.dp))
+            top.yukonga.miuix.kmp.basic.TextButton(
+                text = if (allSelected) "取消全选" else "全选",
+                onClick = { haptic(); onSelectAll(rules.map { it.id }.toSet(), !allSelected) },
                 modifier = Modifier.fillMaxWidth(),
             )
-            Spacer(Modifier.height(32.dp))
+            Spacer(Modifier.height(64.dp))
         }
     }
 }
 
 @Composable
-private fun FilterText(text: String, onClick: () -> Unit) {
-    Text(
-        text = text,
-        style = MiuixTheme.textStyles.body2,
-        color = MiuixTheme.colorScheme.primary,
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick)
-            .padding(vertical = 8.dp),
-    )
+private fun DateRangeSheet(
+    startYear: Int, startMonth: Int, startDay: Int,
+    endYear: Int, endMonth: Int, endDay: Int,
+    onStartYear: (Int) -> Unit, onStartMonth: (Int) -> Unit, onStartDay: (Int) -> Unit,
+    onEndYear: (Int) -> Unit, onEndMonth: (Int) -> Unit, onEndDay: (Int) -> Unit,
+    haptic: () -> Unit,
+    onConfirm: (Long, Long) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    OverlayBottomSheet(show = true, title = "选择日期范围", onDismissRequest = onDismiss) {
+        Column(Modifier.padding(horizontal = 16.dp)) {
+            Text(text = "开始", style = MiuixTheme.textStyles.footnote1, color = MiuixTheme.colorScheme.onSurfaceVariantSummary)
+            DatePickers(startYear, onStartYear, startMonth, onStartMonth, startDay, onStartDay)
+            Spacer(Modifier.height(12.dp))
+            Text(text = "结束", style = MiuixTheme.textStyles.footnote1, color = MiuixTheme.colorScheme.onSurfaceVariantSummary)
+            DatePickers(endYear, onEndYear, endMonth, onEndMonth, endDay, onEndDay)
+            Spacer(Modifier.height(12.dp))
+            top.yukonga.miuix.kmp.basic.TextButton(
+                text = "确定",
+                onClick = {
+                    haptic()
+                    onConfirm(
+                        dateMillis(startYear, startMonth, startDay, true),
+                        dateMillis(endYear, endMonth, endDay, false),
+                    )
+                },
+                modifier = Modifier.fillMaxWidth(),
+            )
+            Spacer(Modifier.height(64.dp))
+        }
+    }
 }
 
 @Composable
 private fun DatePickers(
-    year: Int,
-    onYear: (Int) -> Unit,
-    month: Int,
-    onMonth: (Int) -> Unit,
-    day: Int,
-    onDay: (Int) -> Unit,
+    year: Int, onYear: (Int) -> Unit,
+    month: Int, onMonth: (Int) -> Unit,
+    day: Int, onDay: (Int) -> Unit,
 ) {
     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-        NumberPicker(value = year, onValueChange = onYear, range = 2020..2035, label = { "$it 年" }, modifier = Modifier.weight(1.2f))
-        NumberPicker(value = month, onValueChange = onMonth, range = 1..12, label = { "$it 月" }, modifier = Modifier.weight(0.8f))
-        NumberPicker(value = day, onValueChange = onDay, range = 1..31, label = { "$it 日" }, modifier = Modifier.weight(0.8f))
+        NumberPicker(value = year, onValueChange = onYear, range = 2020..2035, label = { "$it" }, modifier = Modifier.weight(1.2f))
+        NumberPicker(value = month, onValueChange = onMonth, range = 1..12, label = { "$it" }, modifier = Modifier.weight(0.8f))
+        NumberPicker(value = day, onValueChange = onDay, range = 1..31, label = { "$it" }, modifier = Modifier.weight(0.8f))
     }
 }
 

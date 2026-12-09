@@ -187,7 +187,8 @@ class AppState(
         refresh()
     }
 
-    fun exportConfig(): String = ConfigCodec.encodePortable(configRepository.snapshot())
+    fun exportConfig(includePlatforms: Boolean = true): String =
+        ConfigCodec.encodePortable(configRepository.snapshot(), includePlatforms)
 
     fun testRule(rule: Rule, sample: NotificationEvent): Evaluation {
         val config = configRepository.snapshot().copy(rules = listOf(rule))

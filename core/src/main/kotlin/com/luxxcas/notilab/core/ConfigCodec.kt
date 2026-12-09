@@ -18,8 +18,11 @@ object ConfigCodec {
 
     fun encode(config: AppConfig): String = json.encodeToString(config)
 
-    fun encodePortable(config: AppConfig): String = json.encodeToString(
-        PortableConfig(rules = config.rules, platforms = config.forwarding.platforms),
+    fun encodePortable(config: AppConfig, includePlatforms: Boolean = true): String = json.encodeToString(
+        PortableConfig(
+            rules = config.rules,
+            platforms = if (includePlatforms) config.forwarding.platforms else emptyMap(),
+        ),
     )
 
     fun decodePortable(raw: String): PortableConfig = json.decodeFromString(raw)
