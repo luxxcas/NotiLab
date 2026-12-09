@@ -24,6 +24,7 @@ private val HyperLight = lightColorScheme(
     // Miuix maps TextField background to secondaryContainer and unchecked checkbox to
     // secondary. Reuse official palette values with enough contrast on the sheet surface.
     secondary = Color(0xFFD9D9D9),
+    secondaryVariant = Color(0xFFE8E8E8),
     secondaryContainer = Color(0xFFE8E8E8),
     onSecondaryContainer = Color(0x99000000),
 )

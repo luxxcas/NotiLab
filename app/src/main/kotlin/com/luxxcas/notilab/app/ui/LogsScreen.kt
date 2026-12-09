@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -246,23 +247,29 @@ fun LogsScreen(state: AppState, contentPadding: PaddingValues) {
                     )
                 }
                 Card(modifier = Modifier.weight(1f), insideMargin = PaddingValues(16.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        appIcons[entry.packageName]?.let { AppIcon(it, 24.dp) }
-                        Text(
-                            text = "${appLabels[entry.packageName].orEmpty()}  ·  ${formatter.format(entry.at)}",
-                            style = MiuixTheme.textStyles.footnote1,
-                            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                        )
-                    }
-                    Spacer(Modifier.height(6.dp))
-                    SelectionContainer {
-                        Column {
-                            Text(text = entry.title.orEmpty(), style = MiuixTheme.textStyles.headline1)
-                            val body = entry.text
-                            if (!body.isNullOrBlank()) {
-                                Spacer(Modifier.height(4.dp))
-                                Text(text = body, style = MiuixTheme.textStyles.body2)
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        appIcons[entry.packageName]?.let { AppIcon(it, 40.dp) }
+                        Row(modifier = Modifier.weight(1f)) {
+                            SelectionContainer(modifier = Modifier.weight(1f)) {
+                                Column {
+                                    val title = entry.title.orEmpty().ifBlank { appLabels[entry.packageName].orEmpty() }
+                                    Text(text = title, style = MiuixTheme.textStyles.headline1, maxLines = 1)
+                                    val body = entry.text
+                                    if (!body.isNullOrBlank()) {
+                                        Spacer(Modifier.height(4.dp))
+                                        Text(text = body, style = MiuixTheme.textStyles.body2)
+                                    }
+                                }
                             }
+                            Spacer(Modifier.width(8.dp))
+                            Text(
+                                text = formatter.format(entry.at),
+                                style = MiuixTheme.textStyles.footnote1,
+                                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                            )
                         }
                     }
                 }

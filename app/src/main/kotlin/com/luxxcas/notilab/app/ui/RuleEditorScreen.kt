@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -45,6 +46,8 @@ import top.yukonga.miuix.kmp.menu.OverlayDropdownMenu
 import top.yukonga.miuix.kmp.overlay.OverlayBottomSheet
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.preference.SwitchPreference
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 private val FIELD_LABELS = listOf("标题或正文", "只看标题", "只看正文")
@@ -56,7 +59,7 @@ private data class EditorConditionState(
     val fieldIndex: Int = 0,
     val caseSensitive: Boolean = false,
     val categories: String = "",
-    val logicIndex: Int = 0,
+    val logicIndex: Int = 1,
 )
 
 private data class AppChoice(
@@ -167,17 +170,22 @@ fun RuleEditorScreen(
         },
     )
 
-    val apps = remember {
-        val pm = context.packageManager
-        @Suppress("DEPRECATION")
-        pm.getInstalledPackages(0)
-            .mapNotNull { info ->
-                val app = info.applicationInfo ?: return@mapNotNull null
-                val system = (app.flags and (ApplicationInfo.FLAG_SYSTEM or ApplicationInfo.FLAG_UPDATED_SYSTEM_APP)) != 0
-                AppChoice(info.packageName, appLabel(context, info.packageName), app.loadIcon(pm), system)
+    var apps by remember(ruleId) { mutableStateOf<List<AppChoice>>(emptyList()) }
+    LaunchedEffect(showAppPicker) {
+        if (showAppPicker && apps.isEmpty()) {
+            apps = withContext(Dispatchers.IO) {
+                val pm = context.packageManager
+                @Suppress("DEPRECATION")
+                pm.getInstalledPackages(0)
+                    .mapNotNull { info ->
+                        val app = info.applicationInfo ?: return@mapNotNull null
+                        val system = (app.flags and (ApplicationInfo.FLAG_SYSTEM or ApplicationInfo.FLAG_UPDATED_SYSTEM_APP)) != 0
+                        AppChoice(info.packageName, appLabel(context, info.packageName), app.loadIcon(pm), system)
+                    }
+                    .distinctBy { it.packageName }
+                    .sortedBy { it.label }
             }
-            .distinctBy { it.packageName }
-            .sortedBy { it.label }
+        }
     }
 
     fun draft(): Rule {
@@ -224,10 +232,14 @@ fun RuleEditorScreen(
             MiuixGroup("① 选择应用范围", insideMargin = PaddingValues(16.dp)) {
                 TextField(value = name, onValueChange = { name = it }, label = "规则名称", modifier = Modifier.fillMaxWidth())
                 Spacer(Modifier.height(4.dp))
-                TextButton(
+                Text(
                     text = if (sources.isEmpty()) "选择应用（当前：全部应用）" else "选择应用（已选 ${sources.size} 个）",
-                    onClick = { showAppPicker = true },
-                    modifier = Modifier.fillMaxWidth(),
+                    style = MiuixTheme.textStyles.body2,
+                    color = MiuixTheme.colorScheme.primary,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable { showAppPicker = true }
+                        .padding(vertical = 10.dp),
                 )
             }
         }
@@ -255,12 +267,26 @@ fun RuleEditorScreen(
                         .clickable { showMore = !showMore }
                         .padding(vertical = 10.dp),
                 )
-                if (showMore) {
+            }
+        }
+
+        if (showMore) {
+            item {
+                MiuixGroup("更多条件", insideMargin = PaddingValues(16.dp)) {
+                    Text(text = "多个关键词", style = MiuixTheme.textStyles.body2)
+                    Spacer(Modifier.height(4.dp))
                     OverlayDropdownMenu(
-                        title = "多个关键词",
+                        title = "满足方式",
                         summary = LOGIC_LABELS[logicIndex],
                         entry = logicMenu,
                     )
+                    Text(
+                        text = "说明：默认任意一个关键词命中即可；也可改为全部关键词都命中。",
+                        style = MiuixTheme.textStyles.footnote1,
+                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                    )
+                    Spacer(Modifier.height(12.dp))
                     TextField(
                         value = categories,
                         onValueChange = { categories = it },
@@ -268,11 +294,12 @@ fun RuleEditorScreen(
                         modifier = Modifier.fillMaxWidth(),
                     )
                     Text(
-                        text = "通知类别是发送方给通知标的类型，如 msg（聊天）、alert（提醒）。普通人一般不用填。",
+                        text = "说明：发送方给通知标的类型，如 msg（聊天）、alert（提醒）。普通人一般不用填。",
                         style = MiuixTheme.textStyles.footnote1,
                         color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                         modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
                     )
+                    Spacer(Modifier.height(12.dp))
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(
                             text = "区分关键词大小写",
@@ -281,6 +308,7 @@ fun RuleEditorScreen(
                         )
                         Switch(checked = caseSensitive, onCheckedChange = { caseSensitive = it })
                     }
+                    Spacer(Modifier.height(12.dp))
                     TextField(
                         value = priority,
                         onValueChange = { priority = it },
@@ -289,7 +317,7 @@ fun RuleEditorScreen(
                         keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = KeyboardType.Number),
                     )
                     Text(
-                        text = "多条规则同时命中时，只执行优先级最高的那条；0 为默认。",
+                        text = "说明：多条规则同时命中时只执行优先级最高的那条；0 为默认。",
                         style = MiuixTheme.textStyles.footnote1,
                         color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                         modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
@@ -302,7 +330,14 @@ fun RuleEditorScreen(
             MiuixGroup("③ 执行动作", insideMargin = PaddingValues(0.dp)) {
                 SwitchPreference(
                     checked = suppress,
-                    onCheckedChange = { suppress = it },
+                    onCheckedChange = { checked ->
+                        suppress = checked
+                        if (checked) {
+                            rewrite = false
+                            customSound = false
+                            forwardPlatforms = emptySet()
+                        }
+                    },
                     title = "屏蔽原通知",
                     summary = "命中后通知直接消失，不显示也不转发",
                 )
@@ -311,8 +346,9 @@ fun RuleEditorScreen(
                     onCheckedChange = { rewrite = it },
                     title = "替换通知内容",
                     summary = "用你写的内容替换原标题或正文",
+                    enabled = !suppress,
                 )
-                if (rewrite) {
+                if (rewrite && !suppress) {
                     Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
                         TextField(
                             value = titleTemplate,
@@ -327,6 +363,7 @@ fun RuleEditorScreen(
                             label = "新正文（留空则不改）",
                             modifier = Modifier.fillMaxWidth(),
                         )
+                        Spacer(Modifier.height(8.dp))
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             TextButton(text = "插入原标题", onClick = { titleTemplate += "\$title" }, modifier = Modifier.weight(1f))
                             TextButton(text = "插入原正文", onClick = { bodyTemplate += "\$text" }, modifier = Modifier.weight(1f))
@@ -336,6 +373,7 @@ fun RuleEditorScreen(
                 ArrowPreference(
                     title = "更改提示方式",
                     summary = "点击设置声音、弹窗、锁屏显示",
+                    enabled = !suppress,
                     onClick = {
                         customSound = true
                         val rule = draft()
@@ -352,6 +390,7 @@ fun RuleEditorScreen(
                     },
                     entry = platformMenu,
                     collapseOnSelection = false,
+                    enabled = !suppress,
                 )
                 Text(
                     text = "转发平台需要在「设置 → 通知转发平台配置」中先配置。",

@@ -229,6 +229,11 @@ fun SettingsScreen(
 
         item {
             MiuixGroup("隐私与关于") {
+                ArrowPreference(
+                    title = "通知记录保存时间",
+                    summary = "最近 ${settings.logRetentionDays} 天",
+                    onClick = { showRetentionPicker = true },
+                )
                 ArrowPreference(title = "隐私说明", summary = "通知内容仅在本机处理", onClick = {
                     dialog = "隐私说明" to (
                         "NotiLab 需要处理通知内容才能按规则替换文案。\n\n" +
@@ -240,11 +245,6 @@ fun SettingsScreen(
                     dialog = "关于 NotiLab" to "项目地址：github.com/luxxcas/NotiLab"
                 })
                 ArrowPreference(title = "检查更新", summary = "当前版本 $versionName · 点击检查", onClick = { checkUpdate() })
-                ArrowPreference(
-                    title = "通知记录保存时间",
-                    summary = "最近 ${settings.logRetentionDays} 天",
-                    onClick = { showRetentionPicker = true },
-                )
             }
         }
     }
