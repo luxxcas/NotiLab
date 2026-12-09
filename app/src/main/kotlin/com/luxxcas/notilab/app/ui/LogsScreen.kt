@@ -316,7 +316,6 @@ fun LogsScreen(
             onDismiss = { showDatePicker = false },
         )
     }
-}
 
     LaunchedEffect(managing, visible, selectedIds) {
         val allSelected = visible.isNotEmpty() && selectedIds == visible.map { it.id }.toSet()
@@ -341,6 +340,9 @@ fun LogsScreen(
             },
         )
     }
+
+}
+
 
 @Composable
 private fun RulePickerSheet(
