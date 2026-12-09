@@ -193,17 +193,17 @@ fun SettingsScreen(
 
         item {
             MiuixGroup("运行") {
+                OverlayDropdownPreference(
+                    items = THEME_LABELS,
+                    selectedIndex = THEME_MODES.indexOf(settings.themeMode).coerceAtLeast(0),
+                    title = "主题",
+                    onSelectedIndexChange = { index -> haptic(); state.updateSettings { it.copy(themeMode = THEME_MODES[index]) } },
+                )
                 SwitchPreference(
                     checked = settings.hapticEnabled,
                     onCheckedChange = { checked -> haptic(); state.updateSettings { it.copy(hapticEnabled = checked) } },
                     title = "操作振动反馈",
                     summary = "点击、切换、保存等操作给出短促振动",
-                )
-                OverlayDropdownPreference(
-                    items = THEME_LABELS,
-                    selectedIndex = THEME_MODES.indexOf(settings.themeMode).coerceAtLeast(0),
-                    title = "主题",
-                    onSelectedIndexChange = { index -> state.updateSettings { it.copy(themeMode = THEME_MODES[index]) } },
                 )
             }
         }
