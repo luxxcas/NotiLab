@@ -69,6 +69,12 @@ class AppState(
         refresh()
     }
 
+    fun deleteRules(ids: Set<String>) {
+        val current = configRepository.snapshot()
+        configRepository.update(current.copy(rules = current.rules.filterNot { it.id in ids }))
+        refresh()
+    }
+
     fun deleteRule(id: String) {
         val current = configRepository.snapshot()
         configRepository.update(current.copy(rules = current.rules.filterNot { it.id == id }))
