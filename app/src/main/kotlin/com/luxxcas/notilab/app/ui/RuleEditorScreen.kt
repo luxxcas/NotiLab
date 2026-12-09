@@ -209,14 +209,10 @@ fun RuleEditorScreen(
             MiuixGroup("① 选择应用范围", insideMargin = PaddingValues(16.dp)) {
                 TextField(value = name, onValueChange = { name = it }, label = "规则名称", modifier = Modifier.fillMaxWidth())
                 Spacer(Modifier.height(4.dp))
-                Text(
+                PlainTextAction(
                     text = if (sources.isEmpty()) "选择应用（当前：全部应用）" else "选择应用（已选 ${sources.size} 个）",
-                    style = MiuixTheme.textStyles.body2,
-                    color = MiuixTheme.colorScheme.primary,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable { haptic(); showAppPicker = true }
-                        .padding(vertical = 10.dp),
+                    onClick = { haptic(); showAppPicker = true },
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 10.dp),
                 )
             }
         }
@@ -235,14 +231,10 @@ fun RuleEditorScreen(
                     summary = FIELD_LABELS[fieldIndex],
                     entry = fieldMenu,
                 )
-                Text(
+                PlainTextAction(
                     text = if (showMore) "收起更多条件" else "更多条件",
-                    style = MiuixTheme.textStyles.body2,
-                    color = MiuixTheme.colorScheme.primary,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable { haptic(); showMore = !showMore }
-                        .padding(vertical = 10.dp),
+                    onClick = { haptic(); showMore = !showMore },
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 10.dp),
                 )
             }
         }

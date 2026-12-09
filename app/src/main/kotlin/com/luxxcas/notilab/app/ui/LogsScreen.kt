@@ -1,7 +1,6 @@
 package com.luxxcas.notilab.app.ui
 
 import androidx.compose.animation.animateContentSize
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -46,14 +45,20 @@ import java.util.Calendar
 import java.util.Locale
 
 @Composable
-fun LogsScreen(state: AppState, contentPadding: PaddingValues) {
+fun LogsScreen(
+    state: AppState,
+    contentPadding: PaddingValues,
+    managing: Boolean = false,
+    onManagingChange: (Boolean) -> Unit = {},
+    onManageActions: (ManageActions?) -> Unit = {},
+) {
     val logs by state.logs.collectAsState()
     val rules by state.rules.collectAsState()
     val settings by state.settings.collectAsState()
     val context = LocalContext.current
     val haptic = rememberActionHaptics(settings.hapticEnabled)
     val formatter = remember { SimpleDateFormat("MM-dd HH:mm", Locale.getDefault()) }
-    val compactDate = remember { SimpleDateFormat("yyyy.MM.dd", Locale.getDefault()) }
+    val compactDate = remember { SimpleDateFormat("yy.MM.dd", Locale.getDefault()) }
 
     LaunchedEffect(Unit) {
         state.refreshLogs()
@@ -82,6 +87,7 @@ fun LogsScreen(state: AppState, contentPadding: PaddingValues) {
     var selectedApps by remember { mutableStateOf(setOf<String>()) }
     var selectedRules by remember { mutableStateOf(setOf<String>()) }
     var dateTouched by remember { mutableStateOf(false) }
+    var dateSelected by remember { mutableStateOf(false) }
 
     val oldest = remember(logs) {
         logs.filter { it.stage == "通知" }.minOfOrNull { it.at } ?: System.currentTimeMillis() - 7L * 24 * 60 * 60 * 1000
@@ -105,7 +111,6 @@ fun LogsScreen(state: AppState, contentPadding: PaddingValues) {
         }
     }
 
-    var selectionMode by remember { mutableStateOf(false) }
     var selectedIds by remember { mutableStateOf(setOf<String>()) }
     var expandedIds by remember { mutableStateOf(setOf<String>()) }
 
@@ -126,6 +131,7 @@ fun LogsScreen(state: AppState, contentPadding: PaddingValues) {
         startMs = oldest
         endMs = System.currentTimeMillis()
         dateTouched = false
+        dateSelected = false
         haptic()
     }
 
@@ -140,34 +146,6 @@ fun LogsScreen(state: AppState, contentPadding: PaddingValues) {
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         item {
-            if (selectionMode) {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    val allSelected = visible.isNotEmpty() && selectedIds == visible.map { it.id }.toSet()
-                    TextButton(
-                        text = if (allSelected) "取消全选" else "全选",
-                        onClick = {
-                            haptic()
-                            selectedIds = if (allSelected) emptySet() else visible.map { it.id }.toSet()
-                        },
-                        modifier = Modifier.weight(1f),
-                    )
-                    TextButton(
-                        text = "删除",
-                        onClick = {
-                            haptic()
-                            state.deleteLogs(selectedIds)
-                            selectedIds = emptySet()
-                            selectionMode = false
-                        },
-                        modifier = Modifier.weight(1f),
-                    )
-                    TextButton(
-                        text = "取消",
-                        onClick = { haptic(); selectedIds = emptySet(); selectionMode = false },
-                        modifier = Modifier.weight(1f),
-                    )
-                }
-            } else {
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     TextField(
                         value = query,
@@ -176,38 +154,43 @@ fun LogsScreen(state: AppState, contentPadding: PaddingValues) {
                         modifier = Modifier.fillMaxWidth(),
                     )
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        FilterText(
+                        PlainTextAction(
                             text = if (showMore) "收起更多筛选" else "更多筛选",
                             onClick = { haptic(); showMore = !showMore },
                             modifier = Modifier.weight(1f),
                         )
-                        FilterText(
-                            text = "管理记录",
-                            onClick = { haptic(); selectionMode = true },
+                        PlainTextAction(
+                            text = if (managing) "退出管理" else "管理记录",
+                            onClick = { haptic(); onManagingChange(!managing); if (managing) selectedIds = emptySet() },
                         )
                     }
                     if (showMore) {
                         Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                            FilterText(
+                            PlainTextAction(
                                 text = if (selectedApps.isEmpty()) "应用" else "应用(${selectedApps.size})",
                                 onClick = { haptic(); showAppFilter = true },
                                 modifier = Modifier.weight(1f),
                             )
-                            FilterText(
+                            PlainTextAction(
                                 text = if (selectedRules.isEmpty()) "规则" else "规则(${selectedRules.size})",
                                 onClick = { haptic(); showRuleFilter = true },
                                 modifier = Modifier.weight(1f),
                             )
-                            FilterText(
-                                text = "${compactDate.format(startMs)} - ${compactDate.format(endMs)}",
+                        }
+                        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                            PlainTextAction(
+                                text = if (dateSelected) "日期（${compactDate.format(startMs)}-${compactDate.format(endMs)}）" else "日期",
                                 onClick = { haptic(); showDatePicker = true },
-                                modifier = Modifier.weight(1.4f),
+                                modifier = Modifier.weight(1f),
+                            )
+                            PlainTextAction(
+                                text = "重置筛选",
+                                onClick = { resetFilters() },
+                                modifier = Modifier.weight(1f),
                             )
                         }
-                        FilterText(text = "重置筛选", onClick = { resetFilters() })
                     }
                 }
-            }
         }
 
         if (visible.isEmpty()) {
@@ -228,7 +211,7 @@ fun LogsScreen(state: AppState, contentPadding: PaddingValues) {
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                if (selectionMode) {
+                if (managing) {
                     Checkbox(
                         state = if (entry.id in selectedIds) androidx.compose.ui.state.ToggleableState.On else androidx.compose.ui.state.ToggleableState.Off,
                         onClick = {
@@ -241,12 +224,13 @@ fun LogsScreen(state: AppState, contentPadding: PaddingValues) {
                 Card(
                     modifier = Modifier
                         .weight(1f)
-                        .clickable {
-                            haptic()
-                            expandedIds = if (expanded) expandedIds - entry.id else expandedIds + entry.id
-                        }
                         .animateContentSize(),
                     insideMargin = PaddingValues(16.dp),
+                    onClick = {
+                        haptic()
+                        expandedIds = if (expanded) expandedIds - entry.id else expandedIds + entry.id
+                    },
+                    showIndication = false,
                 ) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -326,21 +310,11 @@ fun LogsScreen(state: AppState, contentPadding: PaddingValues) {
             onEndDay = { endDay = it },
             haptic = haptic,
             onConfirm = { from, to ->
-                startMs = from; endMs = to; dateTouched = true; showDatePicker = false
+                startMs = from; endMs = to; dateTouched = true; dateSelected = true; showDatePicker = false
             },
             onDismiss = { showDatePicker = false },
         )
     }
-}
-
-@Composable
-private fun FilterText(text: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    Text(
-        text = text,
-        style = MiuixTheme.textStyles.body2,
-        color = MiuixTheme.colorScheme.primary,
-        modifier = modifier.clickable(onClick = onClick).padding(vertical = 8.dp),
-    )
 }
 
 @Composable
@@ -432,4 +406,28 @@ private fun dateMillis(year: Int, month: Int, day: Int, startOfDay: Boolean): Lo
     val calendar = Calendar.getInstance()
     calendar.set(year, month - 1, day, if (startOfDay) 0 else 23, if (startOfDay) 0 else 59, if (startOfDay) 0 else 59)
     return calendar.timeInMillis
+
+    LaunchedEffect(managing, visible, selectedIds) {
+        val allSelected = visible.isNotEmpty() && selectedIds == visible.map { it.id }.toSet()
+        onManageActions(
+            if (managing) {
+                ManageActions(
+                    onSelectAll = {
+                        selectedIds = if (allSelected) emptySet() else visible.map { it.id }.toSet()
+                    },
+                    onDelete = {
+                        state.deleteLogs(selectedIds)
+                        selectedIds = emptySet()
+                        onManagingChange(false)
+                    },
+                    onCancel = {
+                        selectedIds = emptySet()
+                        onManagingChange(false)
+                    },
+                )
+            } else {
+                null
+            },
+        )
+    }
 }

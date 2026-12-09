@@ -1,7 +1,6 @@
 package com.luxxcas.notilab.app.ui
 
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -16,6 +15,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -46,11 +46,13 @@ fun RulesScreen(
     contentPadding: PaddingValues,
     onCreate: () -> Unit,
     onEdit: (String) -> Unit,
+    managing: Boolean = false,
+    onManagingChange: (Boolean) -> Unit = {},
+    onManageActions: (ManageActions?) -> Unit = {},
 ) {
     val rules by state.rules.collectAsState()
     val settings by state.settings.collectAsState()
     val haptic = rememberActionHaptics(settings.hapticEnabled)
-    var selectionMode by remember { mutableStateOf(false) }
     var selectedIds by remember { mutableStateOf(setOf<String>()) }
 
     Box(modifier = Modifier.fillMaxSize()) {
@@ -69,52 +71,18 @@ fun RulesScreen(
                     text = "规则",
                     insideMargin = PaddingValues(start = 4.dp, end = 4.dp, top = 4.dp, bottom = 8.dp),
                 )
-                if (selectionMode) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        val allSelected = rules.isNotEmpty() && selectedIds == rules.map { it.id }.toSet()
-                        TextButton(
-                            text = if (allSelected) "取消全选" else "全选",
-                            onClick = {
-                                haptic()
-                                selectedIds = if (allSelected) emptySet() else rules.map { it.id }.toSet()
-                            },
-                            modifier = Modifier.weight(1f),
-                        )
-                        TextButton(
-                            text = "删除",
-                            onClick = {
-                                haptic()
-                                state.deleteRules(selectedIds)
-                                selectedIds = emptySet()
-                                selectionMode = false
-                            },
-                            modifier = Modifier.weight(1f),
-                        )
-                        TextButton(
-                            text = "取消",
-                            onClick = { haptic(); selectedIds = emptySet(); selectionMode = false },
-                            modifier = Modifier.weight(1f),
-                        )
-                    }
-                } else {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(
-                            text = "每条规则决定监听谁、命中什么、做什么；未选来源应用即监听全部。",
-                            style = MiuixTheme.textStyles.footnote1,
-                            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                            modifier = Modifier.weight(1f),
-                        )
-                        Spacer(Modifier.width(8.dp))
-                        Text(
-                            text = "管理规则",
-                            style = MiuixTheme.textStyles.body2,
-                            color = MiuixTheme.colorScheme.primary,
-                            modifier = Modifier.clickable {
-                                haptic()
-                                selectionMode = true
-                            },
-                        )
-                    }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        text = "每条规则决定监听谁、命中什么、做什么；未选来源应用即监听全部。",
+                        style = MiuixTheme.textStyles.footnote1,
+                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                        modifier = Modifier.weight(1f),
+                    )
+                    Spacer(Modifier.width(8.dp))
+                    PlainTextAction(
+                        text = if (managing) "退出管理" else "管理规则",
+                        onClick = { haptic(); onManagingChange(!managing); if (managing) selectedIds = emptySet() },
+                    )
                 }
             }
 
@@ -141,7 +109,7 @@ fun RulesScreen(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                if (selectionMode) {
+                if (managing) {
                     Checkbox(
                         state = if (rule.id in selectedIds) androidx.compose.ui.state.ToggleableState.On else androidx.compose.ui.state.ToggleableState.Off,
                         onClick = {
@@ -190,21 +158,17 @@ fun RulesScreen(
                     Spacer(Modifier.height(12.dp))
                     HorizontalDivider(color = MiuixTheme.colorScheme.dividerLine)
                     Spacer(Modifier.height(12.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        TextButton(text = "编辑", onClick = { haptic(); onEdit(rule.id) }, modifier = Modifier.weight(1f))
-                        TextButton(text = "复制", onClick = { haptic(); state.duplicateRule(rule.id) }, modifier = Modifier.weight(1f))
-                        TextButton(
-                            text = "删除",
-                            onClick = { haptic(); state.deleteRule(rule.id) },
-                            modifier = Modifier.weight(1f),
-                        )
+                    Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                        PlainTextAction(text = "编辑", onClick = { haptic(); onEdit(rule.id) }, modifier = Modifier.weight(1f))
+                        PlainTextAction(text = "复制", onClick = { haptic(); state.duplicateRule(rule.id) }, modifier = Modifier.weight(1f))
+                        PlainTextAction(text = "删除", onClick = { haptic(); state.deleteRule(rule.id) }, modifier = Modifier.weight(1f))
                     }
                 }
                 }
             }
         }
 
-        if (!selectionMode) {
+        if (!managing) {
         FloatingActionButton(
             onClick = onCreate,
             modifier = Modifier
@@ -217,5 +181,29 @@ fun RulesScreen(
             )
         }
         }
+    }
+
+    LaunchedEffect(managing, rules, selectedIds) {
+        val allSelected = rules.isNotEmpty() && selectedIds == rules.map { it.id }.toSet()
+        onManageActions(
+            if (managing) {
+                ManageActions(
+                    onSelectAll = {
+                        selectedIds = if (allSelected) emptySet() else rules.map { it.id }.toSet()
+                    },
+                    onDelete = {
+                        state.deleteRules(selectedIds)
+                        selectedIds = emptySet()
+                        onManagingChange(false)
+                    },
+                    onCancel = {
+                        selectedIds = emptySet()
+                        onManagingChange(false)
+                    },
+                )
+            } else {
+                null
+            },
+        )
     }
 }

@@ -181,13 +181,15 @@ class AppState(
         refreshLogs()
     }
 
-    fun importConfig(raw: String): Result<Unit> = runCatching {
+    fun importConfig(raw: String, includePlatforms: Boolean = true): Result<Unit> = runCatching {
         val portable = ConfigCodec.decodePortable(raw)
         val current = configRepository.snapshot()
         configRepository.update(
             current.copy(
                 rules = portable.rules,
-                forwarding = current.forwarding.copy(platforms = portable.platforms),
+                forwarding = current.forwarding.copy(
+                    platforms = if (includePlatforms) portable.platforms else emptyMap(),
+                ),
             ),
         )
         refresh()
@@ -195,6 +197,8 @@ class AppState(
 
     fun exportConfig(includePlatforms: Boolean = true): String =
         ConfigCodec.encodePortable(configRepository.snapshot(), includePlatforms)
+
+    fun exportLogs(): String = ConfigCodec.encodeLogs(logRepository.recent(Int.MAX_VALUE))
 
     fun testRule(rule: Rule, sample: NotificationEvent): Evaluation {
         val config = configRepository.snapshot().copy(rules = listOf(rule))

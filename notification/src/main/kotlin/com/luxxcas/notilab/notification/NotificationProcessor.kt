@@ -99,7 +99,9 @@ class NotificationProcessor(
         val gateway = forwardingGateway ?: return
         if (!evaluation.forwardPlaceholder || !config.forwarding.enabled) return
         val rule = evaluation.rule ?: return
-        gateway.enqueue(event, rule, config.forwarding) { results ->
+        // Forwarding uses the rewritten text even when the original is suppressed locally.
+        val outgoing = event.copy(title = evaluation.title ?: event.title, text = evaluation.text ?: event.text)
+        gateway.enqueue(outgoing, rule, config.forwarding) { results ->
             results.forEach { result ->
                 record(
                     evaluation,

@@ -10,6 +10,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.vectorResource
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.clickable
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.Modifier
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.fillMaxSize
@@ -27,6 +31,10 @@ import top.yukonga.miuix.kmp.basic.NavigationBarItem
 import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.basic.SmallTopAppBar
 import top.yukonga.miuix.kmp.basic.TextButton
+import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.symbol.SelectAll
+import top.yukonga.miuix.kmp.icon.symbol.Close3
+import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 import top.yukonga.miuix.kmp.basic.TopAppBar
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.window.WindowDialog
@@ -38,6 +46,9 @@ fun AppRoot(state: AppState) {
     // null = rule list; "new" or a rule id = editor.
     var editing by rememberSaveable { mutableStateOf<String?>(null) }
     var settingsSubScreen by rememberSaveable { mutableStateOf<String?>(null) }
+    var managing by rememberSaveable { mutableStateOf(false) }
+    var manageActions by remember { mutableStateOf<ManageActions?>(null) }
+    val hapticFeedback = LocalHapticFeedback.current
     val scrollBehavior = MiuixScrollBehavior()
 
     NotiLabTheme(themeMode = settings.themeMode) {
@@ -77,6 +88,27 @@ fun AppRoot(state: AppState) {
                             else -> "设置"
                         },
                         scrollBehavior = scrollBehavior,
+                        actions = {
+                            if (managing && manageActions != null) {
+                                val actions = manageActions
+                                IconButton(onClick = {
+                                    hapticFeedback.performHapticFeedback(HapticFeedbackType.Confirm)
+                                    actions?.onSelectAll?.invoke()
+                                }) {
+                                    Image(painter = rememberSymbolPainter(MiuixIcons.Symbol.SelectAll), contentDescription = "全选")
+                                }
+                                IconButton(onClick = {
+                                    hapticFeedback.performHapticFeedback(HapticFeedbackType.Confirm)
+                                    actions?.onDelete?.invoke()
+                                }) { DeleteIcon() }
+                                IconButton(onClick = {
+                                    hapticFeedback.performHapticFeedback(HapticFeedbackType.Confirm)
+                                    actions?.onCancel?.invoke()
+                                }) {
+                                    Image(painter = rememberSymbolPainter(MiuixIcons.Symbol.Close3), contentDescription = "取消")
+                                }
+                            }
+                        },
                     )
                 }
             },
@@ -100,7 +132,12 @@ fun AppRoot(state: AppState) {
                             labels.forEachIndexed { index, label ->
                                 NavigationBarItem(
                                     selected = tab == index,
-                                    onClick = { tab = index },
+                                    onClick = {
+                                        hapticFeedback.performHapticFeedback(HapticFeedbackType.Confirm)
+                                        tab = index
+                                        managing = false
+                                        manageActions = null
+                                    },
                                     icon = ImageVector.vectorResource(icons[index]),
                                     label = label,
                                     colors = colors,
@@ -131,8 +168,17 @@ fun AppRoot(state: AppState) {
                             contentPadding = padding,
                             onCreate = { editing = "new" },
                             onEdit = { editing = it },
+                            managing = managing && tab == 0,
+                            onManagingChange = { managing = it },
+                            onManageActions = { manageActions = it },
                         )
-                        1 -> LogsScreen(state = state, contentPadding = padding)
+                        1 -> LogsScreen(
+                            state = state,
+                            contentPadding = padding,
+                            managing = managing && tab == 1,
+                            onManagingChange = { managing = it },
+                            onManageActions = { manageActions = it },
+                        )
                         else -> SettingsScreen(
                             state = state,
                             contentPadding = padding,
@@ -148,7 +194,7 @@ fun AppRoot(state: AppState) {
             WindowDialog(
                 show = true,
                 title = "隐私说明",
-                summary = "NotiLab 需要读取通知内容才能按规则改写。规则、日志与凭证仅保存在本机；转发内容只发往你在设置中配置的平台。请确认你已知晓。",
+                summary = "NotiLab 只在本机读取通知并按规则改写。规则、记录和凭证都保存在本机。\n\n如果担心隐私，可以关闭本 App 的联网权限，继续纯本地使用；但关闭联网后，转发功能将无法使用。",
                 onDismissRequest = {},
             ) {
                 TextButton(

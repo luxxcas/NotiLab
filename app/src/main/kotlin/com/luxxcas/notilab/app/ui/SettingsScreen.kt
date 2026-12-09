@@ -97,6 +97,9 @@ fun SettingsScreen(
     var updateDialog by remember { mutableStateOf<Pair<String, String>?>(null) }
     var showRetentionPicker by remember { mutableStateOf(false) }
     var pendingExportPlatforms by remember { mutableStateOf(true) }
+    var pendingImportPlatforms by remember { mutableStateOf(true) }
+    var showImportDialog by remember { mutableStateOf(false) }
+    var showExportDialog by remember { mutableStateOf(false) }
 
     val versionName = remember {
         runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrDefault("未知").orEmpty()
@@ -127,7 +130,7 @@ fun SettingsScreen(
         uri?.let {
             val raw = context.contentResolver.openInputStream(it)?.bufferedReader()?.use { reader -> reader.readText() }
             if (raw != null) {
-                val result = state.importConfig(raw)
+                val result = state.importConfig(raw, pendingImportPlatforms)
                 dialog = "导入配置" to if (result.isSuccess) "导入成功。" else "导入失败：${result.exceptionOrNull()?.message.orEmpty()}"
             }
         }
@@ -135,7 +138,13 @@ fun SettingsScreen(
     val exportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri: Uri? ->
         uri?.let {
             context.contentResolver.openOutputStream(it)?.bufferedWriter()?.use { writer -> writer.write(state.exportConfig(pendingExportPlatforms)) }
-            dialog = "导出配置" to "已导出到所选位置。"
+            dialog = "导出" to "已导出到所选位置。"
+        }
+    }
+    val logExportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri: Uri? ->
+        uri?.let {
+            context.contentResolver.openOutputStream(it)?.bufferedWriter()?.use { writer -> writer.write(state.exportLogs()) }
+            dialog = "导出通知记录" to "已导出到所选位置。"
         }
     }
 
@@ -203,7 +212,7 @@ fun SettingsScreen(
                     checked = settings.hapticEnabled,
                     onCheckedChange = { checked -> haptic(); state.updateSettings { it.copy(hapticEnabled = checked) } },
                     title = "操作振动反馈",
-                    summary = "点击、切换、保存等操作给出短促振动",
+                    summary = "所有点击、切换与确认操作都会短促振动",
                 )
             }
         }
@@ -219,17 +228,15 @@ fun SettingsScreen(
         }
 
         item {
-            MiuixGroup("规则导入导出") {
-                ArrowPreference(title = "导入规则", summary = "从 JSON 文件恢复规则与文件内包含的平台配置", onClick = {
-                    importLauncher.launch(arrayOf("application/json", "text/plain"))
+            MiuixGroup("导入导出") {
+                ArrowPreference(title = "导入", summary = "从 JSON 文件恢复规则或平台配置", onClick = {
+                    haptic(); showImportDialog = true
                 })
-                ArrowPreference(title = "导出规则（含平台配置）", summary = "导出规则与平台配置，不含凭证", onClick = {
-                    pendingExportPlatforms = true
-                    exportLauncher.launch("notilab-config.json")
+                ArrowPreference(title = "导出", summary = "导出规则或通知记录", onClick = {
+                    haptic(); showExportDialog = true
                 })
-                ArrowPreference(title = "仅导出规则", summary = "只导出规则，不包含任何平台配置", onClick = {
-                    pendingExportPlatforms = false
-                    exportLauncher.launch("notilab-rules-only.json")
+                ArrowPreference(title = "通知记录导出", summary = "把历史通知导出为 JSON 文件", onClick = {
+                    haptic(); logExportLauncher.launch("notilab-logs.json")
                 })
             }
         }
@@ -242,16 +249,18 @@ fun SettingsScreen(
                     onClick = { haptic(); showRetentionPicker = true },
                 )
                 ArrowPreference(title = "隐私说明", summary = "通知内容仅在本机处理", onClick = {
+                    haptic()
                     dialog = "隐私说明" to (
-                        "NotiLab 需要处理通知内容才能按规则替换文案。\n\n" +
-                            "规则、日志与凭证均保存在本机；转发内容只发往你配置的平台。\n\n" +
-                            "通知使用权可随时在系统设置中关闭。"
+                        "担心隐私的话，可以关闭本 App 的联网权限，继续纯本地使用：规则改写和通知记录都不需要联网。\n\n" +
+                            "不过关闭联网后，转发功能将无法使用。\n\n" +
+                            "规则、记录和凭证都保存在本机；通知使用权也可以随时在系统设置中关闭。"
                         )
                 })
                 ArrowPreference(title = "关于", summary = "github.com/luxxcas/NotiLab", onClick = {
+                    haptic()
                     dialog = "关于 NotiLab" to "项目地址：github.com/luxxcas/NotiLab"
                 })
-                ArrowPreference(title = "检查更新", summary = "当前版本 $versionName · 点击检查", onClick = { checkUpdate() })
+                ArrowPreference(title = "检查更新", summary = "当前版本 $versionName · 点击检查", onClick = { haptic(); checkUpdate() })
             }
         }
     }
@@ -272,6 +281,63 @@ fun SettingsScreen(
                 )
                 Spacer(Modifier.height(32.dp))
             }
+        }
+    }
+
+    if (showImportDialog) {
+        WindowDialog(
+            show = true,
+            title = "导入",
+            summary = "选择要导入的内容。凭证不会被导入，请在设置中重新填写。",
+            onDismissRequest = { showImportDialog = false },
+        ) {
+            val dismiss = LocalDismissState.current
+            TextButton(
+                text = "导入（仅规则）",
+                onClick = {
+                    haptic(); dismiss?.invoke(); pendingImportPlatforms = false
+                    importLauncher.launch(arrayOf("application/json", "text/plain"))
+                    showImportDialog = false
+                },
+                modifier = Modifier.fillMaxWidth(),
+            )
+            TextButton(
+                text = "导入（含平台配置）",
+                onClick = {
+                    haptic(); dismiss?.invoke(); pendingImportPlatforms = true
+                    importLauncher.launch(arrayOf("application/json", "text/plain"))
+                    showImportDialog = false
+                },
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
+    }
+    if (showExportDialog) {
+        WindowDialog(
+            show = true,
+            title = "导出",
+            summary = "选择要导出的内容。凭证不会被导出。",
+            onDismissRequest = { showExportDialog = false },
+        ) {
+            val dismiss = LocalDismissState.current
+            TextButton(
+                text = "导出（仅规则）",
+                onClick = {
+                    haptic(); dismiss?.invoke(); pendingExportPlatforms = false
+                    exportLauncher.launch("notilab-rules.json")
+                    showExportDialog = false
+                },
+                modifier = Modifier.fillMaxWidth(),
+            )
+            TextButton(
+                text = "导出（含平台配置）",
+                onClick = {
+                    haptic(); dismiss?.invoke(); pendingExportPlatforms = true
+                    exportLauncher.launch("notilab-rules-and-platforms.json")
+                    showExportDialog = false
+                },
+                modifier = Modifier.fillMaxWidth(),
+            )
         }
     }
 

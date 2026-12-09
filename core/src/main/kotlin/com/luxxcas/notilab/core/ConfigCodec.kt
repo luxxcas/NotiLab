@@ -2,7 +2,9 @@ package com.luxxcas.notilab.core
 
 import com.luxxcas.notilab.core.model.AppConfig
 import com.luxxcas.notilab.core.model.ForwardPlatforms
+import com.luxxcas.notilab.core.model.LogEntry
 import com.luxxcas.notilab.core.model.PortableConfig
+import kotlinx.serialization.builtins.ListSerializer
 import com.luxxcas.notilab.core.model.PlatformForwardConfig
 import com.luxxcas.notilab.core.model.RuleAction
 import kotlinx.serialization.encodeToString
@@ -26,6 +28,9 @@ object ConfigCodec {
     )
 
     fun decodePortable(raw: String): PortableConfig = json.decodeFromString(raw)
+
+    fun encodeLogs(logs: List<LogEntry>): String =
+        json.encodeToString(ListSerializer(LogEntry.serializer()), logs)
 
     fun decode(raw: String): AppConfig {
         val decoded = json.decodeFromString<AppConfig>(raw)

@@ -5,6 +5,7 @@ import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.drawable.Drawable
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -35,6 +36,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
@@ -44,11 +46,33 @@ import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.HorizontalDivider
 import top.yukonga.miuix.kmp.basic.SmallTitle
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.Back
 import top.yukonga.miuix.kmp.icon.symbol.Delete
 import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
+
+@Composable
+fun PlainTextAction(
+    text: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    color: androidx.compose.ui.graphics.Color = MiuixTheme.colorScheme.primary,
+    style: androidx.compose.ui.text.TextStyle = MiuixTheme.textStyles.body2,
+) {
+    val interactionSource = remember { MutableInteractionSource() }
+    Text(
+        text = text,
+        style = style,
+        color = color,
+        modifier = modifier.clickable(
+            interactionSource = interactionSource,
+            indication = null,
+            onClick = onClick,
+        ),
+    )
+}
 
 @Composable
 fun BackIcon() {
@@ -83,7 +107,10 @@ fun MiuixGroup(
     insideMargin: PaddingValues = PaddingValues(0.dp),
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    SmallTitle(text = title)
+    SmallTitle(
+        text = title,
+        insideMargin = PaddingValues(start = 16.dp, top = 8.dp, end = 16.dp, bottom = 8.dp),
+    )
     Card(
         modifier = Modifier.fillMaxWidth(),
         insideMargin = insideMargin,
@@ -121,6 +148,12 @@ fun rememberAppIcon(drawable: Drawable): ImageBitmap = remember(drawable) {
         drawable.draw(canvas)
     }.asImageBitmap()
 }
+
+data class ManageActions(
+    val onSelectAll: () -> Unit,
+    val onDelete: () -> Unit,
+    val onCancel: () -> Unit,
+)
 
 data class AppChoice(
     val packageName: String,
@@ -202,6 +235,7 @@ fun AppPickerSheet(
                 text = if (allSelected) "取消全选" else "全选",
                 onClick = { haptic(); onSelectAll(filtered.map { it.packageName }.toSet(), !allSelected) },
                 modifier = Modifier.fillMaxWidth(),
+                indication = null,
             )
             Spacer(Modifier.height(64.dp))
         }
