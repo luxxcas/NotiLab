@@ -1,5 +1,7 @@
 package com.luxxcas.notilab.app.ui
 
+import android.content.Context
+import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.drawable.Drawable
@@ -72,6 +74,19 @@ fun MiuixGroup(
 @Composable
 fun MiuixGroupDivider() {
     HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
+}
+
+/** Resolve a readable app name, with a launcher-label fallback for package-visibility edge cases. */
+fun appLabel(context: Context, packageName: String): String {
+    val pm = context.packageManager
+    val label = runCatching { pm.getApplicationInfo(packageName, 0).loadLabel(pm).toString() }.getOrNull()
+    if (!label.isNullOrBlank() && label != packageName) return label
+    val intent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
+    val launcherLabel = pm.queryIntentActivities(intent, 0)
+        .firstOrNull { it.activityInfo.packageName == packageName }
+        ?.loadLabel(pm)
+        ?.toString()
+    return launcherLabel?.takeIf { it.isNotBlank() && it != packageName } ?: packageName
 }
 
 /** Rasterize a launcher icon once so the app picker shows a real high-res icon. */

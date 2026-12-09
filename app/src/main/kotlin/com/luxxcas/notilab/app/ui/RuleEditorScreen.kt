@@ -143,7 +143,7 @@ fun RuleEditorScreen(
         pm.getInstalledPackages(0)
             .mapNotNull { info ->
                 val app = info.applicationInfo ?: return@mapNotNull null
-                Triple(info.packageName, app.loadLabel(pm).toString(), app.loadIcon(pm))
+                Triple(info.packageName, appLabel(context, info.packageName), app.loadIcon(pm))
             }
             .distinctBy { it.first }
             .sortedBy { it.second }

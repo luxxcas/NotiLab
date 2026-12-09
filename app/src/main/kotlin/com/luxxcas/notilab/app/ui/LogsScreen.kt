@@ -45,12 +45,7 @@ fun LogsScreen(state: AppState, contentPadding: PaddingValues) {
         logs.map { it.packageName }.distinct().sorted()
     }
     val appLabels = remember(packages) {
-        packages.associateWith { pkg ->
-            runCatching {
-                val pm = context.packageManager
-                pm.getApplicationInfo(pkg, 0).loadLabel(pm).toString()
-            }.getOrDefault(pkg)
-        }
+        packages.associateWith { pkg -> appLabel(context, pkg) }
     }
 
     var appIndex by remember { mutableIntStateOf(0) }
