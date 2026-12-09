@@ -316,11 +316,12 @@ private fun PlatformConfigScreen(
                         modifier = Modifier.fillMaxWidth(),
                     )
                 }
-                if (info.targetLabel != null) {
+                val targetLabel = info.targetLabel
+                if (targetLabel != null) {
                     TextField(
                         value = targetInput,
                         onValueChange = { targetInput = it },
-                        label = info.targetLabel,
+                        label = targetLabel,
                         modifier = Modifier.fillMaxWidth(),
                     )
                     Text(
