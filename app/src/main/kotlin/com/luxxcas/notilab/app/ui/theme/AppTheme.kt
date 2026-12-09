@@ -21,6 +21,11 @@ private val HyperLight = lightColorScheme(
     surfaceContainerHigh = Color(0xFFEFEFF1),
     surfaceContainerHighest = Color(0xFFE6E6E9),
     primary = Color(0xFF3482FF),
+    // Miuix maps TextField background to secondaryContainer and unchecked checkbox to
+    // secondary. Reuse official palette values with enough contrast on the sheet surface.
+    secondary = Color(0xFFD9D9D9),
+    secondaryContainer = Color(0xFFE8E8E8),
+    onSecondaryContainer = Color(0x99000000),
 )
 
 private val HyperDark = darkColorScheme(

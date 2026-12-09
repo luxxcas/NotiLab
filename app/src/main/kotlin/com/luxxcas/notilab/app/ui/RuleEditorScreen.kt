@@ -1,6 +1,7 @@
 package com.luxxcas.notilab.app.ui
 
 import android.content.pm.ApplicationInfo
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -245,11 +246,14 @@ fun RuleEditorScreen(
                     summary = FIELD_LABELS[fieldIndex],
                     entry = fieldMenu,
                 )
-                TextButton(
+                Text(
                     text = if (showMore) "收起更多条件" else "更多条件",
-                    onClick = { showMore = !showMore },
-                    colors = ButtonDefaults.textButtonColorsPrimary(),
-                    modifier = Modifier.fillMaxWidth(),
+                    style = MiuixTheme.textStyles.body2,
+                    color = MiuixTheme.colorScheme.primary,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable { showMore = !showMore }
+                        .padding(vertical = 10.dp),
                 )
                 if (showMore) {
                     OverlayDropdownMenu(
@@ -331,7 +335,7 @@ fun RuleEditorScreen(
                 }
                 ArrowPreference(
                     title = "更改提示方式",
-                    summary = if (customSound) "已开启独立通知设置" else "点击打开系统声音 / 弹窗 / 锁屏设置",
+                    summary = "点击设置声音、弹窗、锁屏显示",
                     onClick = {
                         customSound = true
                         val rule = draft()

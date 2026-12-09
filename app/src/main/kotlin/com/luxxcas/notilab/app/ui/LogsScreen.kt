@@ -1,5 +1,6 @@
 package com.luxxcas.notilab.app.ui
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -144,16 +145,14 @@ fun LogsScreen(state: AppState, contentPadding: PaddingValues) {
                         label = "搜索应用或通知内容",
                         modifier = Modifier.fillMaxWidth(),
                     )
-                    TextButton(
+                    FilterText(
                         text = if (showMore) "收起更多筛选" else "更多筛选",
                         onClick = { showMore = !showMore },
-                        colors = ButtonDefaults.textButtonColorsPrimary(),
                     )
                     if (showMore) {
-                        TextButton(
+                        FilterText(
                             text = "应用：${appFilter?.let { appLabels[it] } ?: "全部"}",
                             onClick = { showAppOptions = !showAppOptions },
-                            colors = ButtonDefaults.textButtonColorsPrimary(),
                         )
                         if (showAppOptions) {
                             TextButton(
@@ -169,10 +168,9 @@ fun LogsScreen(state: AppState, contentPadding: PaddingValues) {
                                 )
                             }
                         }
-                        TextButton(
+                        FilterText(
                             text = "规则：${ruleFilter?.let { ruleNames[it] } ?: "全部"}",
                             onClick = { showRuleOptions = !showRuleOptions },
-                            colors = ButtonDefaults.textButtonColorsPrimary(),
                         )
                         if (showRuleOptions) {
                             TextButton(
@@ -197,10 +195,9 @@ fun LogsScreen(state: AppState, contentPadding: PaddingValues) {
                                 )
                             }
                         }
-                        TextButton(
+                        FilterText(
                             text = "日期：${dateFormatter.format(startMs)} - ${dateFormatter.format(endMs)}",
                             onClick = { showDatePicker = true },
-                            colors = ButtonDefaults.textButtonColorsPrimary(),
                         )
                         Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                             listOf("全部", "已命中", "未命中").forEachIndexed { index, label ->
@@ -297,6 +294,19 @@ fun LogsScreen(state: AppState, contentPadding: PaddingValues) {
             Spacer(Modifier.height(32.dp))
         }
     }
+}
+
+@Composable
+private fun FilterText(text: String, onClick: () -> Unit) {
+    Text(
+        text = text,
+        style = MiuixTheme.textStyles.body2,
+        color = MiuixTheme.colorScheme.primary,
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .padding(vertical = 8.dp),
+    )
 }
 
 @Composable
