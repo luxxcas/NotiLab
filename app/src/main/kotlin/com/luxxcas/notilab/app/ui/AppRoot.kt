@@ -46,11 +46,15 @@ fun AppRoot(state: AppState) {
             topBar = {
                 if (editing != null) {
                     SmallTopAppBar(
+                        color = MiuixTheme.colorScheme.background,
+                        titleColor = MiuixTheme.colorScheme.onBackground,
                         title = "规则编辑",
                         navigationIcon = { IconButton(onClick = { editing = null }) { BackIcon() } },
                     )
                 } else if (settingsSubScreen != null) {
                     SmallTopAppBar(
+                        color = MiuixTheme.colorScheme.background,
+                        titleColor = MiuixTheme.colorScheme.onBackground,
                         title = when (settingsSubScreen) {
                             "platforms" -> "通知转发平台配置"
                             else -> ForwardPlatforms.find(settingsSubScreen.orEmpty())?.name ?: "设置"
