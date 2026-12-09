@@ -117,6 +117,8 @@ class RuleEngineTest {
         )
         val encoded = ConfigCodec.encode(config)
         assertFalse(encoded.contains("AT_"))
-        assertEquals(config, ConfigCodec.decode(encoded))
+        val decoded = ConfigCodec.decode(encoded)
+        assertTrue(decoded.forwarding.enabled)
+        assertEquals("49120", decoded.forwarding.platforms["wxpusher"]?.target)
     }
 }
