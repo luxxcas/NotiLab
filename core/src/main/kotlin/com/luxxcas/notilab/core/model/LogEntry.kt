@@ -13,4 +13,5 @@ data class LogEntry(
     val detail: String,
     val title: String? = null,
     val text: String? = null,
+    val matched: Boolean = false,
 )

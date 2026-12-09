@@ -22,9 +22,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.luxxcas.notilab.app.AppState
 import com.luxxcas.notilab.core.model.Condition
-import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Card
-import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.FloatingActionButton
 import top.yukonga.miuix.kmp.basic.HorizontalDivider
 import top.yukonga.miuix.kmp.basic.SmallTitle
@@ -74,7 +72,6 @@ fun RulesScreen(
                     Card(
                         modifier = Modifier.fillMaxWidth(),
                         insideMargin = PaddingValues(16.dp),
-                        colors = CardDefaults.defaultColors(color = MiuixTheme.colorScheme.surfaceContainerHigh),
                     ) {
                         Text(text = "还没有规则", style = MiuixTheme.textStyles.headline1)
                         Spacer(Modifier.height(8.dp))
@@ -91,7 +88,6 @@ fun RulesScreen(
                 Card(
                         modifier = Modifier.fillMaxWidth(),
                         insideMargin = PaddingValues(16.dp),
-                        colors = CardDefaults.defaultColors(color = MiuixTheme.colorScheme.surfaceContainerHigh),
                     ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Column(modifier = Modifier.weight(1f)) {
@@ -136,10 +132,6 @@ fun RulesScreen(
                             text = "删除",
                             onClick = { state.deleteRule(rule.id) },
                             modifier = Modifier.weight(1f),
-                            colors = ButtonDefaults.textButtonColors(
-                                color = MiuixTheme.colorScheme.errorContainer,
-                                textColor = MiuixTheme.colorScheme.error,
-                            ),
                         )
                     }
                 }

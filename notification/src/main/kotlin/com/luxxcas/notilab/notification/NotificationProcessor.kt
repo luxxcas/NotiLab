@@ -35,11 +35,8 @@ class NotificationProcessor(
     fun onNotificationPosted(sbn: StatusBarNotification, listener: NotificationListenerService) {
         val config = configRepository.snapshot()
         val event = NotificationEventMapper.map(sbn)
-        val enabledRules = config.rules.filter { it.enabled }
-        val monitored = enabledRules.any { it.sourcePackages.isEmpty() } ||
-            enabledRules.any { event.packageName in it.sourcePackages }
-        if (monitored) recordNotification(event)
         val evaluation = engine.evaluate(event, config, selfPackage)
+        recordNotification(event, evaluation.matched)
         if (!evaluation.matched) return
 
         record(evaluation, event.packageName, "命中", evaluation.reasons.joinToString(" · "))
@@ -99,17 +96,19 @@ class NotificationProcessor(
         val gateway = forwardingGateway ?: return
         if (!evaluation.forwardPlaceholder || !config.forwarding.enabled) return
         val rule = evaluation.rule ?: return
-        gateway.enqueue(event, rule, config.forwarding) { result ->
-            record(
-                evaluation,
-                event.packageName,
-                if (result.success) "转发成功" else "转发失败",
-                result.detail,
-            )
+        gateway.enqueue(event, rule, config.forwarding) { results ->
+            results.forEach { result ->
+                record(
+                    evaluation,
+                    event.packageName,
+                    if (result.success) "转发成功" else "转发失败",
+                    "${result.platform}: ${result.detail}",
+                )
+            }
         }
     }
 
-    private fun recordNotification(event: NotificationEvent) {
+    private fun recordNotification(event: NotificationEvent, matched: Boolean) {
         logRepository.append(
             LogEntry(
                 id = UUID.randomUUID().toString(),
@@ -119,6 +118,7 @@ class NotificationProcessor(
                 detail = "",
                 title = event.title,
                 text = event.text,
+                matched = matched,
             ),
         )
     }

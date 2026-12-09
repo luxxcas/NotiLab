@@ -20,7 +20,7 @@ interface LogRepository {
     fun clear()
 }
 
-data class ForwardResult(val success: Boolean, val detail: String)
+data class ForwardResult(val success: Boolean, val detail: String, val platform: String = "")
 
 /** Implemented by :forwarding; credentials are owned by the adapter, not the config. */
 interface ForwardingGateway {
@@ -28,7 +28,7 @@ interface ForwardingGateway {
         event: NotificationEvent,
         rule: Rule,
         config: ForwardingConfig,
-        onResult: (ForwardResult) -> Unit,
+        onResult: (List<ForwardResult>) -> Unit,
     )
 }
 

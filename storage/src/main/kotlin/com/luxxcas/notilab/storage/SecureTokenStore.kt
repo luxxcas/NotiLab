@@ -16,13 +16,22 @@ class SecureTokenStore(context: Context) {
         EncryptedSharedPreferences.PrefValueEncryptionScheme.AES256_GCM,
     )
 
-    fun wxPusherToken(): String = prefs.getString(KEY_WXPUSHER, "").orEmpty()
-
-    fun setWxPusherToken(token: String) {
-        prefs.edit().putString(KEY_WXPUSHER, token.trim()).apply()
+    fun credential(platform: String, field: String): String {
+        val key = platform + "_" + field
+        return prefs.getString(key, "").orEmpty().ifBlank {
+            if (key == "wxpusher_token") prefs.getString(LEGACY_WXPUSHER, "").orEmpty() else ""
+        }
     }
 
+    fun setCredential(platform: String, field: String, value: String) {
+        prefs.edit().putString(platform + "_" + field, value.trim()).apply()
+    }
+
+    fun wxPusherToken(): String = credential("wxpusher", "token")
+
+    fun setWxPusherToken(token: String) = setCredential("wxpusher", "token", token)
+
     companion object {
-        private const val KEY_WXPUSHER = "wxpusher_app_token"
+        private const val LEGACY_WXPUSHER = "wxpusher_app_token"
     }
 }

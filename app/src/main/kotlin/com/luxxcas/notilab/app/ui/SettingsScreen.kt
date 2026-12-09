@@ -11,8 +11,6 @@ import android.service.notification.NotificationListenerService
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -27,13 +25,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import com.luxxcas.notilab.app.AppState
-import com.luxxcas.notilab.core.model.ForwardTarget
-import com.luxxcas.notilab.forwarding.WxPusherGateway
+import com.luxxcas.notilab.core.model.ForwardPlatformInfo
+import com.luxxcas.notilab.core.model.ForwardPlatforms
+import com.luxxcas.notilab.core.model.PlatformForwardConfig
 import com.luxxcas.notilab.notification.NotiLabNotificationListenerService
 import com.luxxcas.notilab.notification.NotificationChannelManager
 import top.yukonga.miuix.kmp.basic.Text
@@ -48,28 +47,33 @@ import top.yukonga.miuix.kmp.window.WindowDialog
 
 private val THEME_MODES = listOf("system", "light", "dark")
 private val THEME_LABELS = listOf("跟随系统", "浅色", "深色")
+private const val SOUND_SUBSCREEN = "rule-sounds"
 
 @Composable
-fun SettingsScreen(state: AppState, contentPadding: PaddingValues) {
+fun SettingsScreen(
+    state: AppState,
+    contentPadding: PaddingValues,
+    subScreen: String? = null,
+    onSubScreenChange: (String?) -> Unit = {},
+) {
+    if (subScreen == SOUND_SUBSCREEN) {
+        RuleSoundScreen(state, contentPadding)
+        return
+    }
+    val platform = ForwardPlatforms.find(subScreen.orEmpty())
+    if (platform != null) {
+        PlatformConfigScreen(state, contentPadding, platform)
+        return
+    }
+
     val context = LocalContext.current
     val settings by state.settings.collectAsState()
     val rules by state.rules.collectAsState()
     val listenerConnected by state.listenerConnected.collectAsState()
     val forwarding by state.forwarding.collectAsState()
-    val forwardResult by state.forwardResult.collectAsState()
-
-    var showForwardDialog by remember { mutableStateOf(false) }
-    var tokenInput by remember { mutableStateOf("") }
-    var addressInput by remember { mutableStateOf(forwarding.target.address) }
-    var templateInput by remember { mutableStateOf(forwarding.template) }
-    val forwardModes = WxPusherGateway.modes
-    val forwardFormats = WxPusherGateway.contentTypes
-    val currentMode = forwarding.target.mode.ifBlank { WxPusherGateway.MODE_TOPIC }
-    val currentFormat = forwarding.target.contentType.ifBlank { WxPusherGateway.CONTENT_MARKDOWN }
 
     var lifecycleTick by remember { mutableIntStateOf(0) }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { lifecycleTick++ }
-
     val listenerEnabled = remember(lifecycleTick) {
         NotificationManagerCompat.getEnabledListenerPackages(context).contains(context.packageName)
     }
@@ -77,10 +81,8 @@ fun SettingsScreen(state: AppState, contentPadding: PaddingValues) {
         Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
             ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
     }
-
     val permissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {}
     var dialog by remember { mutableStateOf<Pair<String, String>?>(null) }
-
     val importLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
         uri?.let {
             val raw = context.contentResolver.openInputStream(it)?.bufferedReader()?.use { reader -> reader.readText() }
@@ -94,12 +96,6 @@ fun SettingsScreen(state: AppState, contentPadding: PaddingValues) {
         uri?.let {
             context.contentResolver.openOutputStream(it)?.bufferedWriter()?.use { writer -> writer.write(state.exportConfig()) }
             dialog = "配置导出" to "已导出到所选位置。"
-        }
-    }
-    val tokenFileLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
-        uri?.let {
-            val raw = context.contentResolver.openInputStream(it)?.bufferedReader()?.use { reader -> reader.readText() }
-            if (!raw.isNullOrBlank()) tokenInput = raw.trim()
         }
     }
 
@@ -172,70 +168,33 @@ fun SettingsScreen(state: AppState, contentPadding: PaddingValues) {
             }
         }
 
-        if (rules.isNotEmpty()) {
-            item {
-                MiuixGroup("规则提示音") {
-                    rules.forEachIndexed { index, rule ->
-                        if (index > 0) MiuixGroupDivider()
-                        ArrowPreference(
-                            title = rule.name,
-                            summary = "点击设置本规则的通知声音",
-                            onClick = {
-                                NotificationChannelManager.ensureChannel(context, rule.id, rule.name)
-                                NotificationChannelManager.openChannelSettings(context, rule.id)
-                            },
-                        )
-                    }
-                }
+        item {
+            MiuixGroup("通知声音") {
+                ArrowPreference(
+                    title = "规则提示音",
+                    summary = if (rules.isEmpty()) "还没有规则" else "为每条规则单独设置声音",
+                    onClick = { onSubScreenChange(SOUND_SUBSCREEN) },
+                )
             }
         }
 
         item {
-            MiuixGroup("转发（WxPusher）") {
+            MiuixGroup("通知转发平台配置") {
                 SwitchPreference(
                     checked = forwarding.enabled,
                     onCheckedChange = { checked -> state.updateForwarding { it.copy(enabled = checked) } },
-                    title = "启用转发",
-                    summary = "命中规则勾选转发后发送",
+                    title = "启用通知转发",
+                    summary = "规则中勾选的平台才会收到通知",
                 )
-                OverlayDropdownPreference(
-                    items = forwardModes.map { it.second },
-                    selectedIndex = forwardModes.indexOfFirst { it.first == currentMode }.coerceAtLeast(0),
-                    title = "发送模式",
-                    onSelectedIndexChange = { index ->
-                        val mode = forwardModes[index].first
-                        state.updateForwarding {
-                            it.copy(target = it.target.copy(platform = WxPusherGateway.PLATFORM, mode = mode))
-                        }
-                    },
-                )
-                OverlayDropdownPreference(
-                    items = forwardFormats.map { it.second },
-                    selectedIndex = forwardFormats.indexOfFirst { it.first == currentFormat }.coerceAtLeast(0),
-                    title = "内容格式",
-                    onSelectedIndexChange = { index ->
-                        val format = forwardFormats[index].first
-                        state.updateForwarding { it.copy(target = it.target.copy(contentType = format)) }
-                    },
-                )
-                ArrowPreference(
-                    title = "WxPusher 设置",
-                    summary = "${WxPusherGateway.addressLabel(currentMode)}: ${forwarding.target.address.ifBlank { "未设置" }}",
-                    onClick = {
-                        tokenInput = state.wxPusherToken()
-                        addressInput = forwarding.target.address
-                        templateInput = forwarding.template
-                        showForwardDialog = true
-                    },
-                )
-                Text(
-                    text = forwardResult?.let {
-                        if (it.success) "上次转发：${it.detail}" else "上次转发失败：${it.detail}"
-                    } ?: "APP_TOKEN 仅保存在本机加密存储，不随配置导出。",
-                    style = MiuixTheme.textStyles.footnote1,
-                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
-                )
+                ForwardPlatforms.all.forEach { info ->
+                    val config = forwarding.platforms[info.id]
+                    val configured = config?.enabled == true && state.credential(info.id, info.credentialField).isNotBlank()
+                    ArrowPreference(
+                        title = info.name,
+                        summary = if (configured) "已配置" else "点击配置",
+                        onClick = { onSubScreenChange(info.id) },
+                    )
+                }
             }
         }
 
@@ -261,86 +220,160 @@ fun SettingsScreen(state: AppState, contentPadding: PaddingValues) {
         }
     }
 
-    if (showForwardDialog) {
-        WindowDialog(
-            show = true,
-            title = "WxPusher 设置",
-            summary = "APP_TOKEN 仅保存在本机加密存储，不随配置导出。",
-            onDismissRequest = { showForwardDialog = false },
-        ) {
-            Column {
-                TextField(value = tokenInput, onValueChange = { tokenInput = it }, label = "APP_TOKEN", modifier = Modifier.fillMaxWidth())
-                TextButton(
-                    text = "从文件读取凭证",
-                    onClick = { tokenFileLauncher.launch(arrayOf("text/plain", "application/json")) },
-                    modifier = Modifier.fillMaxWidth(),
+    dialog?.let { (title, summary) ->
+        WindowDialog(show = true, title = title, summary = summary, onDismissRequest = { dialog = null }) {
+            val dismiss = LocalDismissState.current
+            TextButton(text = "知道了", onClick = { dismiss?.invoke(); dialog = null }, modifier = Modifier.fillMaxWidth())
+        }
+    }
+}
+
+@Composable
+private fun RuleSoundScreen(state: AppState, contentPadding: PaddingValues) {
+    val context = LocalContext.current
+    val rules by state.rules.collectAsState()
+    LazyColumn(
+        modifier = Modifier.fillMaxWidth(),
+        contentPadding = PaddingValues(
+            top = contentPadding.calculateTopPadding() + 12.dp,
+            bottom = contentPadding.calculateBottomPadding() + 64.dp,
+            start = 16.dp,
+            end = 16.dp,
+        ),
+    ) {
+        item {
+            MiuixGroup("规则提示音") {
+                if (rules.isEmpty()) {
+                    Text(
+                        text = "还没有规则，请先到规则页新建。",
+                        style = MiuixTheme.textStyles.body2,
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+                    )
+                } else {
+                    rules.forEach { rule ->
+                        ArrowPreference(
+                            title = rule.name,
+                            summary = "点击设置这条规则的通知声音",
+                            onClick = {
+                                NotificationChannelManager.ensureChannel(context, rule.id, rule.name)
+                                NotificationChannelManager.openChannelSettings(context, rule.id)
+                            },
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun PlatformConfigScreen(
+    state: AppState,
+    contentPadding: PaddingValues,
+    info: ForwardPlatformInfo,
+) {
+    val forwarding by state.forwarding.collectAsState()
+    var credentialInput by remember(info.id) { mutableStateOf(state.credential(info.id, info.credentialField)) }
+    var secretInput by remember(info.id) { mutableStateOf(info.secretField?.let { state.credential(info.id, it) }.orEmpty()) }
+    var dialog by remember { mutableStateOf<String?>(null) }
+    val config = forwarding.platforms[info.id] ?: PlatformForwardConfig()
+    var targetInput by remember(info.id, config.target) { mutableStateOf(config.target) }
+
+    LazyColumn(
+        modifier = Modifier.fillMaxWidth(),
+        contentPadding = PaddingValues(
+            top = contentPadding.calculateTopPadding() + 12.dp,
+            bottom = contentPadding.calculateBottomPadding() + 64.dp,
+            start = 16.dp,
+            end = 16.dp,
+        ),
+    ) {
+        item {
+            MiuixGroup(info.name) {
+                SwitchPreference(
+                    checked = config.enabled,
+                    onCheckedChange = { checked -> state.updatePlatform(info.id) { it.copy(enabled = checked) } },
+                    title = "启用此平台",
+                    summary = "关闭后规则即使勾选也不会发送",
                 )
-                Spacer(Modifier.height(8.dp))
                 TextField(
-                    value = addressInput,
-                    onValueChange = { addressInput = it },
-                    label = WxPusherGateway.addressLabel(currentMode),
+                    value = credentialInput,
+                    onValueChange = { credentialInput = it },
+                    label = info.credentialLabel,
                     modifier = Modifier.fillMaxWidth(),
                 )
-                Spacer(Modifier.height(8.dp))
-                TextField(
-                    value = templateInput,
-                    onValueChange = { templateInput = it },
-                    label = "消息模板（\$rule / \$title / \$text）",
-                    modifier = Modifier.fillMaxWidth(),
+                Text(
+                    text = info.credentialHint,
+                    style = MiuixTheme.textStyles.footnote1,
+                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
                 )
-                Spacer(Modifier.height(8.dp))
-                TextButton(
-                    text = "保存",
-                    onClick = {
-                        state.setWxPusherToken(tokenInput)
-                        state.updateForwarding {
-                            it.copy(
-                                target = ForwardTarget(
-                                    platform = WxPusherGateway.PLATFORM,
-                                    mode = currentMode,
-                                    address = addressInput.trim(),
-                                    contentType = currentFormat,
-                                ),
-                                template = templateInput,
-                            )
-                        }
-                        showForwardDialog = false
+                if (info.secretField != null) {
+                    TextField(
+                        value = secretInput,
+                        onValueChange = { secretInput = it },
+                        label = "加签密钥（可选）",
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+                if (info.targetLabel != null) {
+                    TextField(
+                        value = targetInput,
+                        onValueChange = { targetInput = it },
+                        label = info.targetLabel,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    Text(
+                        text = info.targetHint.orEmpty(),
+                        style = MiuixTheme.textStyles.footnote1,
+                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                    )
+                }
+                if (info.modes.isNotEmpty()) {
+                    OverlayDropdownPreference(
+                        items = info.modes.map { it.second },
+                        selectedIndex = info.modes.indexOfFirst { it.first == config.mode.ifBlank { info.modes.first().first } }.coerceAtLeast(0),
+                        title = "发送模式",
+                        onSelectedIndexChange = { index ->
+                            state.updatePlatform(info.id) { it.copy(mode = info.modes[index].first) }
+                        },
+                    )
+                }
+                OverlayDropdownPreference(
+                    items = info.contentTypes.map { it.second },
+                    selectedIndex = info.contentTypes.indexOfFirst { it.first == config.contentType }.coerceAtLeast(0),
+                    title = "内容格式",
+                    onSelectedIndexChange = { index ->
+                        state.updatePlatform(info.id) { it.copy(contentType = info.contentTypes[index].first) }
                     },
-                    modifier = Modifier.fillMaxWidth(),
                 )
                 TextButton(
                     text = "保存并测试发送",
                     onClick = {
-                        state.setWxPusherToken(tokenInput)
-                        state.updateForwarding {
-                            it.copy(
-                                target = ForwardTarget(
-                                    platform = WxPusherGateway.PLATFORM,
-                                    mode = currentMode,
-                                    address = addressInput.trim(),
-                                    contentType = currentFormat,
-                                ),
-                                template = templateInput,
-                            )
+                        state.setCredential(info.id, info.credentialField, credentialInput)
+                        info.secretField?.let { state.setCredential(info.id, it, secretInput) }
+                        state.updatePlatform(info.id) { it.copy(target = targetInput.trim(), enabled = true) }
+                        state.testForwarding(info.id) { results ->
+                            dialog = results.joinToString("\n") { "${it.detail}" }
                         }
-                        showForwardDialog = false
-                        state.testForwarding { result -> dialog = "转发测试" to result.detail }
                     },
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                )
+                Text(
+                    text = "凭证仅保存在本机加密存储，不随配置导出。",
+                    style = MiuixTheme.textStyles.footnote1,
+                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
                 )
             }
         }
     }
 
-    dialog?.let { (title, summary) ->
-        WindowDialog(show = true, title = title, summary = summary, onDismissRequest = { dialog = null }) {
+    dialog?.let { message ->
+        WindowDialog(show = true, title = "测试结果", summary = message, onDismissRequest = { dialog = null }) {
             val dismiss = LocalDismissState.current
-            TextButton(
-                text = "知道了",
-                onClick = { dismiss?.invoke(); dialog = null },
-                modifier = Modifier.fillMaxWidth(),
-            )
+            TextButton(text = "知道了", onClick = { dismiss?.invoke(); dialog = null }, modifier = Modifier.fillMaxWidth())
         }
     }
 }

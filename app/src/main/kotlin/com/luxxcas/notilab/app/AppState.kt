@@ -3,7 +3,6 @@ package com.luxxcas.notilab.app
 import com.luxxcas.notilab.core.engine.Evaluation
 import com.luxxcas.notilab.core.engine.RuleEngine
 import com.luxxcas.notilab.core.model.AppSettings
-import com.luxxcas.notilab.core.model.ForwardTarget
 import com.luxxcas.notilab.core.model.ForwardingConfig
 import com.luxxcas.notilab.core.model.LogEntry
 import com.luxxcas.notilab.core.model.NotificationEvent
@@ -46,8 +45,8 @@ class AppState(
     private val _forwarding = MutableStateFlow(ForwardingConfig())
     val forwarding: StateFlow<ForwardingConfig> = _forwarding
 
-    private val _forwardResult = MutableStateFlow<ForwardResult?>(null)
-    val forwardResult: StateFlow<ForwardResult?> = _forwardResult
+    private val _forwardResult = MutableStateFlow<List<ForwardResult>?>(null)
+    val forwardResult: StateFlow<List<ForwardResult>?> = _forwardResult
 
     fun refresh() {
         val config = configRepository.snapshot()
@@ -101,11 +100,27 @@ class AppState(
         refresh()
     }
 
-    fun wxPusherToken(): String = tokenStore.wxPusherToken()
+    fun credential(platform: String, field: String): String = tokenStore.credential(platform, field)
 
-    fun setWxPusherToken(token: String) = tokenStore.setWxPusherToken(token)
+    fun setCredential(platform: String, field: String, value: String) =
+        tokenStore.setCredential(platform, field, value)
 
-    fun testForwarding(onResult: (ForwardResult) -> Unit) {
+    fun updatePlatform(platform: String, transform: (com.luxxcas.notilab.core.model.PlatformForwardConfig) -> com.luxxcas.notilab.core.model.PlatformForwardConfig) {
+        updateForwarding { current ->
+            val existing = current.platforms[platform] ?: com.luxxcas.notilab.core.model.PlatformForwardConfig()
+            current.copy(platforms = current.platforms + (platform to transform(existing)))
+        }
+    }
+
+    fun setRuleForwardPlatforms(ruleId: String, platforms: Set<String>) {
+        val current = configRepository.snapshot()
+        configRepository.update(current.copy(rules = current.rules.map {
+            if (it.id == ruleId) it.copy(forwardPlatforms = platforms) else it
+        }))
+        refresh()
+    }
+
+    fun testForwarding(platform: String, onResult: (List<ForwardResult>) -> Unit) {
         val config = configRepository.snapshot().forwarding.copy(enabled = true)
         val sample = NotificationEvent(
             key = "forward-test|0",
@@ -121,19 +136,26 @@ class AppState(
             isGroupSummary = false,
             postedAt = System.currentTimeMillis(),
         )
-        val rule = Rule(id = "forward-test", name = "转发测试", actions = listOf(RuleAction.Forward))
-        forwardingGateway.enqueue(sample, rule, config) { result ->
-            _forwardResult.value = result
-            logRepository.append(
-                LogEntry(
-                    id = UUID.randomUUID().toString(),
-                    at = System.currentTimeMillis(),
-                    packageName = "",
-                    stage = "转发测试",
-                    detail = result.detail,
-                ),
-            )
-            onResult(result)
+        val rule = Rule(
+            id = "forward-test",
+            name = "转发测试",
+            actions = listOf(RuleAction.Forward),
+            forwardPlatforms = setOf(platform),
+        )
+        forwardingGateway.enqueue(sample, rule, config) { results ->
+            _forwardResult.value = results
+            results.forEach { result ->
+                logRepository.append(
+                    LogEntry(
+                        id = UUID.randomUUID().toString(),
+                        at = System.currentTimeMillis(),
+                        packageName = "",
+                        stage = "转发测试",
+                        detail = "${result.platform}: ${result.detail}",
+                    ),
+                )
+            }
+            onResult(results)
         }
     }
 

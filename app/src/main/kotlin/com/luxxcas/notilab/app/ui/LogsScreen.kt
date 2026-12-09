@@ -23,12 +23,12 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.luxxcas.notilab.app.AppState
 import top.yukonga.miuix.kmp.basic.Card
+import top.yukonga.miuix.kmp.basic.DropdownEntry
+import top.yukonga.miuix.kmp.basic.DropdownItem
 import top.yukonga.miuix.kmp.basic.NumberPicker
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.overlay.OverlayBottomSheet
-import top.yukonga.miuix.kmp.preference.ArrowPreference
-import top.yukonga.miuix.kmp.preference.OverlayDropdownPreference
+import top.yukonga.miuix.kmp.menu.OverlayDropdownMenu
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import java.text.SimpleDateFormat
 import java.util.Locale
@@ -54,14 +54,31 @@ fun LogsScreen(state: AppState, contentPadding: PaddingValues) {
     }
 
     var appIndex by remember { mutableIntStateOf(0) }
+    var matchedIndex by remember { mutableIntStateOf(0) }
     var days by remember { mutableIntStateOf(7) }
     var showDayPicker by remember { mutableStateOf(false) }
     val appOptions = listOf("全部应用") + packages.map { appLabels[it].orEmpty() }
     val selectedPackage = packages.getOrNull(appIndex - 1)
     val cutoff = System.currentTimeMillis() - days * 24L * 60 * 60 * 1000
     val history = logs.filter {
-        it.stage == "通知" && it.at >= cutoff && (selectedPackage == null || it.packageName == selectedPackage)
+        it.stage == "通知" &&
+            it.at >= cutoff &&
+            (selectedPackage == null || it.packageName == selectedPackage) &&
+            (matchedIndex == 0 || (matchedIndex == 1) == it.matched)
     }
+    val appMenu = DropdownEntry(
+        items = appOptions.mapIndexed { index, label ->
+            DropdownItem(text = label, selected = index == appIndex, onClick = { appIndex = index })
+        },
+    )
+    val matchedMenu = DropdownEntry(
+        items = listOf("全部", "是", "否").mapIndexed { index, label ->
+            DropdownItem(text = label, selected = index == matchedIndex, onClick = { matchedIndex = index })
+        },
+    )
+    val rangeMenu = DropdownEntry(
+        items = listOf(DropdownItem(text = "选择天数", selected = true, onClick = { showDayPicker = true })),
+    )
 
     LazyColumn(
         modifier = Modifier.fillMaxWidth(),
@@ -74,25 +91,28 @@ fun LogsScreen(state: AppState, contentPadding: PaddingValues) {
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         item {
-            MiuixGroup("历史通知") {
-                OverlayDropdownPreference(
-                    items = appOptions,
-                    selectedIndex = appIndex.coerceAtMost(appOptions.lastIndex),
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                OverlayDropdownMenu(
                     title = "应用",
-                    onSelectedIndexChange = { appIndex = it },
+                    summary = appOptions.getOrNull(appIndex).orEmpty(),
+                    entry = appMenu,
+                    modifier = Modifier.weight(1f),
                 )
-                ArrowPreference(
-                    title = "时间范围",
+                OverlayDropdownMenu(
+                    title = "范围",
                     summary = "近 $days 天",
-                    onClick = { showDayPicker = true },
+                    entry = rangeMenu,
+                    modifier = Modifier.weight(1f),
                 )
-                Row(
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    TextButton(text = "刷新", onClick = { state.refreshLogs() }, modifier = Modifier.weight(1f))
-                    TextButton(text = "清空", onClick = { state.clearLogs() }, modifier = Modifier.weight(1f))
-                }
+                OverlayDropdownMenu(
+                    title = "命中",
+                    summary = listOf("全部", "是", "否")[matchedIndex],
+                    entry = matchedMenu,
+                    modifier = Modifier.weight(1f),
+                )
             }
         }
 
@@ -142,16 +162,6 @@ fun LogsScreen(state: AppState, contentPadding: PaddingValues) {
                 wrapAround = true,
                 modifier = Modifier.fillMaxWidth(),
             )
-            Spacer(Modifier.height(12.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                listOf(1, 3, 7, 30).forEach { preset ->
-                    TextButton(
-                        text = "$preset 天",
-                        onClick = { days = preset; showDayPicker = false },
-                        modifier = Modifier.weight(1f),
-                    )
-                }
-            }
             Spacer(Modifier.height(32.dp))
         }
     }

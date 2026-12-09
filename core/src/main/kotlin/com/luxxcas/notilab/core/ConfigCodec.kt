@@ -1,6 +1,9 @@
 package com.luxxcas.notilab.core
 
 import com.luxxcas.notilab.core.model.AppConfig
+import com.luxxcas.notilab.core.model.ForwardPlatforms
+import com.luxxcas.notilab.core.model.PlatformForwardConfig
+import com.luxxcas.notilab.core.model.RuleAction
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 
@@ -14,5 +17,29 @@ object ConfigCodec {
 
     fun encode(config: AppConfig): String = json.encodeToString(config)
 
-    fun decode(raw: String): AppConfig = json.decodeFromString<AppConfig>(raw)
+    fun decode(raw: String): AppConfig {
+        val decoded = json.decodeFromString<AppConfig>(raw)
+        val rules = decoded.rules.map { rule ->
+            if (rule.forwardPlatforms.isEmpty() && rule.actions.any { it is RuleAction.Forward }) {
+                rule.copy(forwardPlatforms = setOf(ForwardPlatforms.WXPUSTER))
+            } else {
+                rule
+            }
+        }
+        val forwarding = if (decoded.forwarding.platforms.isEmpty() && decoded.forwarding.target.address.isNotBlank()) {
+            decoded.forwarding.copy(
+                platforms = mapOf(
+                    ForwardPlatforms.WXPUSTER to PlatformForwardConfig(
+                        enabled = decoded.forwarding.enabled,
+                        target = decoded.forwarding.target.address,
+                        mode = decoded.forwarding.target.mode,
+                        contentType = decoded.forwarding.target.contentType,
+                    ),
+                ),
+            )
+        } else {
+            decoded.forwarding
+        }
+        return decoded.copy(rules = rules, forwarding = forwarding)
+    }
 }

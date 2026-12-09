@@ -26,9 +26,20 @@ data class ForwardTarget(
 )
 
 @Serializable
+data class PlatformForwardConfig(
+    val enabled: Boolean = false,
+    /** TopicId / UID / chat id / webhook key depending on the platform. */
+    val target: String = "",
+    val mode: String = "",
+    val contentType: String = "markdown",
+)
+
+@Serializable
 data class ForwardingConfig(
     val enabled: Boolean = false,
+    /** Kept only so old configs can be migrated into [platforms]. */
     val target: ForwardTarget = ForwardTarget(),
+    val platforms: Map<String, PlatformForwardConfig> = emptyMap(),
     /** Body template; title/rule/package are added by the adapter's renderer. */
     val template: String = "\$text",
 )

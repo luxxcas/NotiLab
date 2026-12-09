@@ -24,12 +24,12 @@ class WxPusherGateway(private val tokenProvider: () -> String) : ForwardingGatew
         event: NotificationEvent,
         rule: Rule,
         config: ForwardingConfig,
-        onResult: (ForwardResult) -> Unit,
+        onResult: (List<ForwardResult>) -> Unit,
     ) {
         scope.launch {
             val result = runCatching { send(event, rule, config) }
-                .getOrElse { ForwardResult(false, "网络异常:${it.javaClass.simpleName}") }
-            withContext(Dispatchers.Main) { onResult(result) }
+                .getOrElse { ForwardResult(false, "网络异常:${it.javaClass.simpleName}", PLATFORM) }
+            withContext(Dispatchers.Main) { onResult(listOf(result)) }
         }
     }
 

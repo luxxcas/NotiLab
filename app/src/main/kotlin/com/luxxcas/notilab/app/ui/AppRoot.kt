@@ -17,6 +17,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import com.luxxcas.notilab.R
 import com.luxxcas.notilab.app.AppState
+import com.luxxcas.notilab.core.model.ForwardPlatforms
 import com.luxxcas.notilab.app.ui.theme.NotiLabTheme
 import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
@@ -36,6 +37,7 @@ fun AppRoot(state: AppState) {
     var tab by rememberSaveable { mutableIntStateOf(0) }
     // null = rule list; "new" or a rule id = editor.
     var editing by rememberSaveable { mutableStateOf<String?>(null) }
+    var settingsSubScreen by rememberSaveable { mutableStateOf<String?>(null) }
     val scrollBehavior = MiuixScrollBehavior()
 
     NotiLabTheme(themeMode = settings.themeMode) {
@@ -47,8 +49,20 @@ fun AppRoot(state: AppState) {
                         title = "规则编辑",
                         navigationIcon = { IconButton(onClick = { editing = null }) { BackIcon() } },
                     )
+                } else if (settingsSubScreen != null) {
+                    SmallTopAppBar(
+                        title = if (settingsSubScreen == "rule-sounds") {
+                            "规则提示音"
+                        } else {
+                            ForwardPlatforms.find(settingsSubScreen.orEmpty())?.name ?: "设置"
+                        },
+                        navigationIcon = { IconButton(onClick = { settingsSubScreen = null }) { BackIcon() } },
+                    )
                 } else {
                     TopAppBar(
+                        color = MiuixTheme.colorScheme.background,
+                        titleColor = MiuixTheme.colorScheme.onBackground,
+                        largeTitleColor = MiuixTheme.colorScheme.onBackground,
                         title = when (tab) {
                             0 -> "NotiLab · 规则"
                             1 -> "NotiLab · 记录"
@@ -64,7 +78,7 @@ fun AppRoot(state: AppState) {
                 }
             },
             bottomBar = {
-                if (editing == null) {
+                if (editing == null && settingsSubScreen == null) {
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -116,7 +130,12 @@ fun AppRoot(state: AppState) {
                             onEdit = { editing = it },
                         )
                         1 -> LogsScreen(state = state, contentPadding = padding)
-                        else -> SettingsScreen(state = state, contentPadding = padding)
+                        else -> SettingsScreen(
+                            state = state,
+                            contentPadding = padding,
+                            subScreen = settingsSubScreen,
+                            onSubScreenChange = { settingsSubScreen = it },
+                        )
                     }
                 }
             }

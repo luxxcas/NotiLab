@@ -1,6 +1,5 @@
 package com.luxxcas.notilab.app.ui
 
-import android.content.Intent
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -26,6 +25,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.luxxcas.notilab.app.AppState
 import com.luxxcas.notilab.core.model.Condition
+import com.luxxcas.notilab.core.model.ForwardPlatforms
 import com.luxxcas.notilab.core.model.MatchField
 import com.luxxcas.notilab.core.model.NotificationEvent
 import com.luxxcas.notilab.core.model.Rule
@@ -34,12 +34,15 @@ import com.luxxcas.notilab.notification.NotificationChannelManager
 import top.yukonga.miuix.kmp.basic.Button
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Card
+import top.yukonga.miuix.kmp.basic.DropdownEntry
+import top.yukonga.miuix.kmp.basic.DropdownItem
 import top.yukonga.miuix.kmp.basic.Checkbox
 import top.yukonga.miuix.kmp.basic.HorizontalDivider
 import top.yukonga.miuix.kmp.basic.Switch
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.basic.TextField
+import top.yukonga.miuix.kmp.menu.OverlayDropdownMenu
 import top.yukonga.miuix.kmp.overlay.OverlayBottomSheet
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
@@ -114,7 +117,7 @@ fun RuleEditorScreen(
     }
     var silence by remember(ruleId) { mutableStateOf(initial.actions.any { it is RuleAction.Silence }) }
     var suppress by remember(ruleId) { mutableStateOf(initial.actions.any { it is RuleAction.Suppress }) }
-    var forward by remember(ruleId) { mutableStateOf(initial.actions.any { it is RuleAction.Forward }) }
+    var forwardPlatforms by remember(ruleId) { mutableStateOf(initial.forwardPlatforms) }
     var priority by remember(ruleId) { mutableStateOf(initial.priority.toString()) }
     var showMore by remember(ruleId) { mutableStateOf(false) }
     var showAppPicker by remember(ruleId) { mutableStateOf(false) }
@@ -122,11 +125,26 @@ fun RuleEditorScreen(
 
     val lastTest by state.lastTest.collectAsState()
 
+    val platformMenu = DropdownEntry(
+        items = ForwardPlatforms.all.map { info ->
+            DropdownItem(
+                text = info.name,
+                selected = info.id in forwardPlatforms,
+                onClick = {
+                    forwardPlatforms = if (info.id in forwardPlatforms) forwardPlatforms - info.id else forwardPlatforms + info.id
+                },
+            )
+        },
+    )
+
     val apps = remember {
         val pm = context.packageManager
-        val intent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
-        pm.queryIntentActivities(intent, 0)
-            .map { Triple(it.activityInfo.packageName, it.loadLabel(pm).toString(), it.loadIcon(pm)) }
+        @Suppress("DEPRECATION")
+        pm.getInstalledPackages(0)
+            .mapNotNull { info ->
+                val app = info.applicationInfo ?: return@mapNotNull null
+                Triple(info.packageName, app.loadLabel(pm).toString(), app.loadIcon(pm))
+            }
             .distinctBy { it.first }
             .sortedBy { it.second }
     }
@@ -138,7 +156,7 @@ fun RuleEditorScreen(
             }
             if (silence) add(RuleAction.Silence)
             if (suppress) add(RuleAction.Suppress)
-            if (forward) add(RuleAction.Forward)
+            if (forwardPlatforms.isNotEmpty()) add(RuleAction.Forward)
         }.ifEmpty { listOf(RuleAction.Silence) }
 
         val parts = buildList<Condition> {
@@ -165,6 +183,7 @@ fun RuleEditorScreen(
             condition = condition,
             actions = actions,
             priority = priority.toIntOrNull() ?: 0,
+            forwardPlatforms = forwardPlatforms,
         )
     }
 
@@ -239,12 +258,12 @@ fun RuleEditorScreen(
                     TextField(
                         value = categories,
                         onValueChange = { categories = it },
-                            label = "通知分类（多个用逗号分隔）",
+                            label = "通知分类（可留空，例如 msg、alert）",
                         modifier = Modifier.fillMaxWidth(),
                     )
                     Spacer(Modifier.height(12.dp))
                     Text(
-                        text = "组合逻辑",
+                        text = "多个条件如何同时成立",
                         style = MiuixTheme.textStyles.footnote1,
                         color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                     )
@@ -267,14 +286,14 @@ fun RuleEditorScreen(
                         modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
                     ) {
-                        Text(text = "关键词区分大小写", style = MiuixTheme.textStyles.body2, modifier = Modifier.weight(1f))
+                        Text(text = "关键词区分大小写（关闭时不区分）", style = MiuixTheme.textStyles.body2, modifier = Modifier.weight(1f))
                         Switch(checked = caseSensitive, onCheckedChange = { caseSensitive = it })
                     }
                     Spacer(Modifier.height(8.dp))
                     TextField(
                         value = priority,
                         onValueChange = { priority = it },
-                            label = "优先级（大者优先）",
+                            label = "优先级（数字越大越优先，0 为默认）",
                         modifier = Modifier.fillMaxWidth(),
                         keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = KeyboardType.Number),
                     )
@@ -287,16 +306,35 @@ fun RuleEditorScreen(
                 TextField(
                     value = titleTemplate,
                     onValueChange = { titleTemplate = it },
-                    label = "新标题模板（\$title 可引用原值）",
+                    label = "新标题（留空表示不改动）",
                     modifier = Modifier.fillMaxWidth(),
                 )
                 Spacer(Modifier.height(8.dp))
                 TextField(
                     value = bodyTemplate,
                     onValueChange = { bodyTemplate = it },
-                    label = "新正文模板（\$text 可引用原值）",
+                    label = "新正文（留空表示不改动）",
                     modifier = Modifier.fillMaxWidth(),
                 )
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    text = "提示：留空表示不改动原通知。点下面的按钮可以保留原来的标题或正文。",
+                    style = MiuixTheme.textStyles.footnote1,
+                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                )
+                Spacer(Modifier.height(8.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    TextButton(
+                        text = "插入原标题",
+                        onClick = { titleTemplate += "\$title" },
+                        modifier = Modifier.weight(1f),
+                    )
+                    TextButton(
+                        text = "插入原正文",
+                        onClick = { bodyTemplate += "\$text" },
+                        modifier = Modifier.weight(1f),
+                    )
+                }
                 Spacer(Modifier.height(12.dp))
                 HorizontalDivider(color = MiuixTheme.colorScheme.dividerLine)
                 Spacer(Modifier.height(12.dp))
@@ -304,11 +342,16 @@ fun RuleEditorScreen(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
                 ) {
-                    Text(text = "规则提示音", style = MiuixTheme.textStyles.body2, modifier = Modifier.weight(1f))
+                    Text(text = "使用独立提示音", style = MiuixTheme.textStyles.body2, modifier = Modifier.weight(1f))
                     Switch(checked = silence, onCheckedChange = { silence = it })
                 }
+                Text(
+                    text = "开启后可为这条规则单独设置声音；关闭时沿用来源应用原来的声音。",
+                    style = MiuixTheme.textStyles.footnote1,
+                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                )
                 TextButton(
-                    text = "设置本规则提示音",
+                    text = "设置这条规则的声音",
                     onClick = {
                         val rule = draft()
                         NotificationChannelManager.ensureChannel(context, rule.id, rule.name)
@@ -323,17 +366,25 @@ fun RuleEditorScreen(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
                 ) {
-                    Text(text = "仅抑制（不重发）", style = MiuixTheme.textStyles.body2, modifier = Modifier.weight(1f))
+                    Text(text = "直接拦截通知", style = MiuixTheme.textStyles.body2, modifier = Modifier.weight(1f))
                     Switch(checked = suppress, onCheckedChange = { suppress = it })
                 }
+                Text(
+                    text = "开启后命中通知会直接消失，不在通知栏显示，也不会转发。",
+                    style = MiuixTheme.textStyles.footnote1,
+                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                )
                 Spacer(Modifier.height(8.dp))
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
-                ) {
-                    Text(text = "转发到 WxPusher", style = MiuixTheme.textStyles.body2, modifier = Modifier.weight(1f))
-                    Switch(checked = forward, onCheckedChange = { forward = it })
-                }
+                OverlayDropdownMenu(
+                    title = "转发到这些平台",
+                    summary = if (forwardPlatforms.isEmpty()) {
+                        "未选择"
+                    } else {
+                        ForwardPlatforms.all.filter { it.id in forwardPlatforms }.joinToString("、") { it.name }
+                    },
+                    entry = platformMenu,
+                    collapseOnSelection = false,
+                )
             }
         }
 
