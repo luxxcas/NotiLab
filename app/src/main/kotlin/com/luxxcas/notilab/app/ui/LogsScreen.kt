@@ -318,6 +318,30 @@ fun LogsScreen(
     }
 }
 
+    LaunchedEffect(managing, visible, selectedIds) {
+        val allSelected = visible.isNotEmpty() && selectedIds == visible.map { it.id }.toSet()
+        onManageActions(
+            if (managing) {
+                ManageActions(
+                    onSelectAll = {
+                        selectedIds = if (allSelected) emptySet() else visible.map { it.id }.toSet()
+                    },
+                    onDelete = {
+                        state.deleteLogs(selectedIds)
+                        selectedIds = emptySet()
+                        onManagingChange(false)
+                    },
+                    onCancel = {
+                        selectedIds = emptySet()
+                        onManagingChange(false)
+                    },
+                )
+            } else {
+                null
+            },
+        )
+    }
+
 @Composable
 private fun RulePickerSheet(
     rules: List<Rule>,
@@ -408,27 +432,4 @@ private fun dateMillis(year: Int, month: Int, day: Int, startOfDay: Boolean): Lo
     calendar.set(year, month - 1, day, if (startOfDay) 0 else 23, if (startOfDay) 0 else 59, if (startOfDay) 0 else 59)
     return calendar.timeInMillis
 
-    LaunchedEffect(managing, visible, selectedIds) {
-        val allSelected = visible.isNotEmpty() && selectedIds == visible.map { it.id }.toSet()
-        onManageActions(
-            if (managing) {
-                ManageActions(
-                    onSelectAll = {
-                        selectedIds = if (allSelected) emptySet() else visible.map { it.id }.toSet()
-                    },
-                    onDelete = {
-                        state.deleteLogs(selectedIds)
-                        selectedIds = emptySet()
-                        onManagingChange(false)
-                    },
-                    onCancel = {
-                        selectedIds = emptySet()
-                        onManagingChange(false)
-                    },
-                )
-            } else {
-                null
-            },
-        )
-    }
 }

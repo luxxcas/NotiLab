@@ -90,20 +90,20 @@ fun AppRoot(state: AppState) {
                         scrollBehavior = scrollBehavior,
                         actions = {
                             if (managing && manageActions != null) {
-                                val actions = manageActions
+                                val manage = manageActions
                                 IconButton(onClick = {
                                     hapticFeedback.performHapticFeedback(HapticFeedbackType.Confirm)
-                                    actions?.onSelectAll?.invoke()
+                                    manage?.onSelectAll?.invoke()
                                 }) {
                                     Image(painter = rememberSymbolPainter(MiuixIcons.Symbol.SelectAll), contentDescription = "全选")
                                 }
                                 IconButton(onClick = {
                                     hapticFeedback.performHapticFeedback(HapticFeedbackType.Confirm)
-                                    actions?.onDelete?.invoke()
+                                    manage?.onDelete?.invoke()
                                 }) { DeleteIcon() }
                                 IconButton(onClick = {
                                     hapticFeedback.performHapticFeedback(HapticFeedbackType.Confirm)
-                                    actions?.onCancel?.invoke()
+                                    manage?.onCancel?.invoke()
                                 }) {
                                     Image(painter = rememberSymbolPainter(MiuixIcons.Symbol.Close3), contentDescription = "取消")
                                 }
