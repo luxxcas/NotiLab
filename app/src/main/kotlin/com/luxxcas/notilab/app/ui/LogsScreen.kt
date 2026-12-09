@@ -235,6 +235,7 @@ fun LogsScreen(
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
                     ) {
                         appIcons[entry.packageName]?.let { AppIcon(it, 40.dp) }
                         Column(modifier = Modifier.weight(1f)) {
