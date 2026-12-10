@@ -169,6 +169,7 @@ fun SettingsScreen(
                         else -> "已授权但服务未连接 · 点击重新绑定"
                     },
                     onClick = {
+                        haptic()
                         if (listenerEnabled && !listenerConnected) {
                             NotificationListenerService.requestRebind(
                                 ComponentName(context, NotiLabNotificationListenerService::class.java),
@@ -184,6 +185,7 @@ fun SettingsScreen(
                     title = "通知发送权限",
                     summary = if (postPermission) "已开启" else "未开启 · 点击授权",
                     onClick = {
+                        haptic()
                         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                             permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
                         }
@@ -193,6 +195,7 @@ fun SettingsScreen(
                     title = "后台运行",
                     summary = "接收不稳定时，请允许自启动与后台运行",
                     onClick = {
+                        haptic()
                         val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS)
                             .setData(Uri.fromParts("package", context.packageName, null))
                             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
@@ -268,12 +271,15 @@ fun SettingsScreen(
         OverlayBottomSheet(
             show = true,
             title = "通知记录保存时间",
+            startAction = { IconButton(onClick = { haptic(); showRetentionPicker = false }) { SheetCloseIcon() } },
+            endAction = { IconButton(onClick = { haptic(); showRetentionPicker = false }) { SheetCheckIcon() } },
             onDismissRequest = { showRetentionPicker = false },
         ) {
             Column(Modifier.padding(horizontal = 16.dp)) {
                 NumberPicker(
                     value = retentionDraft,
                     onValueChange = { value ->
+                        haptic()
                         retentionDraft = value
                         state.updateSettings { current -> current.copy(logRetentionDays = value) }
                     },
@@ -281,7 +287,7 @@ fun SettingsScreen(
                     label = { "$it 天" },
                     modifier = Modifier.fillMaxWidth(),
                 )
-                TextButton(
+                PlainTextAction(
                     text = "X天（自定义）",
                     onClick = {
                         haptic()
@@ -549,20 +555,16 @@ private fun PlatformConfigSheet(
         show = true,
         title = info.name,
         startAction = {
-            PlainTextAction(text = "×", onClick = { haptic(); onDismiss() }, style = MiuixTheme.textStyles.headline1)
+            IconButton(onClick = { haptic(); onDismiss() }) { SheetCloseIcon() }
         },
         endAction = {
-            PlainTextAction(
-                text = "✓",
-                onClick = {
-                    haptic()
-                    state.setCredential(info.id, info.credentialField, credentialInput)
-                    info.secretField?.let { state.setCredential(info.id, it, secretInput) }
-                    state.updatePlatform(info.id) { it.copy(target = targetInput.trim(), enabled = true) }
-                    onDismiss()
-                },
-                style = MiuixTheme.textStyles.headline1,
-            )
+            IconButton(onClick = {
+                haptic()
+                state.setCredential(info.id, info.credentialField, credentialInput)
+                info.secretField?.let { state.setCredential(info.id, it, secretInput) }
+                state.updatePlatform(info.id) { it.copy(target = targetInput.trim(), enabled = true) }
+                onDismiss()
+            }) { SheetCheckIcon() }
         },
         onDismissRequest = onDismiss,
     ) {

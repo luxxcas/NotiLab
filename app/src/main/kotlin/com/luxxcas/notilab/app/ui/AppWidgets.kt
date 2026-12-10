@@ -6,6 +6,7 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.drawable.Drawable
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -20,6 +21,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.state.ToggleableState
 import top.yukonga.miuix.kmp.basic.Checkbox
 import top.yukonga.miuix.kmp.basic.Switch
@@ -45,12 +48,16 @@ import androidx.compose.ui.unit.dp
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.HorizontalDivider
+import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.Back
-import top.yukonga.miuix.kmp.icon.symbol.Close3
+import top.yukonga.miuix.kmp.icon.symbol.Close1
+import top.yukonga.miuix.kmp.icon.symbol.Ok
+import top.yukonga.miuix.kmp.icon.symbol.SelectAll
+import top.yukonga.miuix.kmp.icon.symbol.Delete
 import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 
 @Composable
@@ -60,12 +67,16 @@ fun PlainTextAction(
     modifier: Modifier = Modifier,
     color: androidx.compose.ui.graphics.Color = MiuixTheme.colorScheme.primary,
     style: androidx.compose.ui.text.TextStyle = MiuixTheme.textStyles.body2,
+    maxLines: Int = Int.MAX_VALUE,
+    overflow: androidx.compose.ui.text.style.TextOverflow = androidx.compose.ui.text.style.TextOverflow.Clip,
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     Text(
         text = text,
         style = style,
         color = color,
+        maxLines = maxLines,
+        overflow = overflow,
         modifier = modifier.clickable(
             interactionSource = interactionSource,
             indication = null,
@@ -85,9 +96,29 @@ fun BackIcon() {
 @Composable
 fun DeleteIcon() {
     Image(
-        painter = rememberSymbolPainter(MiuixIcons.Symbol.Close3),
+        painter = rememberSymbolPainter(MiuixIcons.Symbol.Close1),
         contentDescription = "删除",
     )
+}
+
+@Composable
+fun SelectAllIcon() {
+    Image(painter = rememberSymbolPainter(MiuixIcons.Symbol.SelectAll), contentDescription = "全选")
+}
+
+@Composable
+fun CancelIcon() {
+    Image(painter = rememberSymbolPainter(MiuixIcons.Symbol.Close1), contentDescription = "取消")
+}
+
+@Composable
+fun SheetCloseIcon() {
+    Image(painter = rememberSymbolPainter(MiuixIcons.Symbol.Close1), contentDescription = "关闭")
+}
+
+@Composable
+fun SheetCheckIcon() {
+    Image(painter = rememberSymbolPainter(MiuixIcons.Symbol.Ok), contentDescription = "确定")
 }
 
 @Composable
@@ -191,19 +222,26 @@ fun AppPickerSheet(
     selected: Set<String>,
     apps: List<AppChoice>,
     haptic: () -> Unit,
-    onToggle: (String) -> Unit,
-    onSelectAll: (Set<String>, Boolean) -> Unit,
+    onConfirm: (Set<String>) -> Unit,
     onDismiss: () -> Unit,
 ) {
     if (!show) return
+    var draft by remember(show, selected) { mutableStateOf(selected) }
+    val focusManager = LocalFocusManager.current
     var search by remember { mutableStateOf("") }
     var showSystem by remember { mutableStateOf(false) }
     val filtered = apps.filter { app ->
         (showSystem || !app.isSystem) &&
             (search.isBlank() || app.label.contains(search, true) || app.packageName.contains(search, true))
     }
-    val allSelected = filtered.isNotEmpty() && filtered.all { it.packageName in selected }
-    OverlayBottomSheet(show = true, title = title, onDismissRequest = onDismiss) {
+    val allSelected = filtered.isNotEmpty() && filtered.all { it.packageName in draft }
+    OverlayBottomSheet(
+        show = true,
+        title = title,
+        startAction = { IconButton(onClick = { haptic(); onDismiss() }) { SheetCloseIcon() } },
+        endAction = { IconButton(onClick = { haptic(); onConfirm(draft) }) { SheetCheckIcon() } },
+        onDismissRequest = onDismiss,
+    ) {
         Column(modifier = Modifier.padding(horizontal = 16.dp)) {
             TextField(
                 value = search,
@@ -218,7 +256,9 @@ fun AppPickerSheet(
                 Switch(checked = showSystem, onCheckedChange = { showSystem = it; haptic() })
             }
             LazyColumn(
-                modifier = Modifier.heightIn(max = 420.dp),
+                modifier = Modifier
+                    .heightIn(max = 420.dp)
+                    .pointerInput(Unit) { detectTapGestures { focusManager.clearFocus() } },
                 contentPadding = PaddingValues(bottom = 16.dp),
             ) {
                 items(items = filtered, key = { it.packageName }) { app ->
@@ -228,8 +268,8 @@ fun AppPickerSheet(
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Checkbox(
-                            state = if (app.packageName in selected) ToggleableState.On else ToggleableState.Off,
-                            onClick = { haptic(); onToggle(app.packageName) },
+                            state = if (app.packageName in draft) ToggleableState.On else ToggleableState.Off,
+                            onClick = { haptic(); draft = if (app.packageName in draft) draft - app.packageName else draft + app.packageName },
                         )
                         AppIcon(app.icon)
                         Text(text = app.label, style = top.yukonga.miuix.kmp.theme.MiuixTheme.textStyles.body2, maxLines = 1)
@@ -239,7 +279,11 @@ fun AppPickerSheet(
             Spacer(Modifier.height(12.dp))
             TextButton(
                 text = if (allSelected) "取消全选" else "全选",
-                onClick = { haptic(); onSelectAll(filtered.map { it.packageName }.toSet(), !allSelected) },
+                onClick = {
+                    haptic()
+                    val packages = filtered.map { it.packageName }.toSet()
+                    draft = if (allSelected) draft - packages else draft + packages
+                },
                 modifier = Modifier.fillMaxWidth(),
                 indication = null,
             )

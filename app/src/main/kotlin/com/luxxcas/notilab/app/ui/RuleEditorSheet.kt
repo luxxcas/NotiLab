@@ -33,6 +33,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import top.yukonga.miuix.kmp.basic.Button
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
+import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.DropdownEntry
 import top.yukonga.miuix.kmp.basic.DropdownItem
 import top.yukonga.miuix.kmp.basic.Switch
@@ -48,7 +49,14 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 private val MATCH_LABELS = listOf("标题", "正文", "标题或正文")
 private val MATCH_FIELDS = listOf(MatchField.TITLE, MatchField.TEXT, MatchField.ALL)
 private val LOGIC_LABELS = listOf("全部满足", "任一满足")
-private val STEPS = listOf("① 应用范围", "② 命中什么", "③ 执行动作")
+private val CATEGORY_OPTIONS = listOf(
+    "" to "不限", "msg" to "聊天（msg）", "sys" to "系统（sys）", "service" to "服务（service）",
+    "alert" to "提醒（alert）", "reminder" to "提醒事项（reminder）", "event" to "事件（event）",
+    "promo" to "营销（promo）", "alarm" to "闹钟（alarm）", "call" to "通话（call）",
+    "navigation" to "导航（navigation）", "status" to "状态（status）", "progress" to "进度（progress）",
+    "social" to "社交（social）", "recommendation" to "推荐（recommendation）", "transport" to "交通（transport）",
+)
+private val STEPS = listOf("应用范围", "命中什么", "执行动作")
 
 private data class FormState(
     val keywords: List<String> = emptyList(),
@@ -132,14 +140,24 @@ fun RuleEditorSheet(
         if (apps.isEmpty()) apps = withContext(Dispatchers.IO) { loadInstalledApps(context) }
     }
 
+    val selectedLabels = remember(apps, sources) { apps.filter { it.packageName in sources }.map { it.label } }
+    val appSummary = if (sources.isEmpty()) {
+        "选择应用（当前：全部应用）"
+    } else if (selectedLabels.size == sources.size && selectedLabels.isNotEmpty()) {
+        "选择应用：${selectedLabels.joinToString("、")}"
+    } else {
+        "选择应用（已选 ${sources.size} 个）"
+    }
+
     val keywords = keywordInput.split(',', '，').map { it.trim() }.filter { it.isNotEmpty() }
     val platformMenu = DropdownEntry(
-        items = listOf(DropdownItem(text = "不转发", selected = forwardPlatforms.isEmpty(), onClick = { forwardPlatforms = emptySet() })) +
+        items = listOf(DropdownItem(text = "不转发", selected = forwardPlatforms.isEmpty(), onClick = { haptic(); forwardPlatforms = emptySet() })) +
             ForwardPlatforms.all.map { info ->
                 DropdownItem(
                     text = info.name,
                     selected = info.id in forwardPlatforms,
                     onClick = {
+                        haptic()
                         forwardPlatforms = if (info.id in forwardPlatforms) forwardPlatforms - info.id else forwardPlatforms + info.id
                         if (forwardPlatforms.isNotEmpty()) forwardOnly = true
                     },
@@ -148,7 +166,23 @@ fun RuleEditorSheet(
     )
     val logicMenu = DropdownEntry(
         items = LOGIC_LABELS.mapIndexed { index, label ->
-            DropdownItem(text = label, selected = index == logicIndex, onClick = { logicIndex = index })
+            DropdownItem(text = label, selected = index == logicIndex, onClick = { haptic(); logicIndex = index })
+        },
+    )
+
+    val categoryValue = categories.trim().lowercase()
+    val categoryIndex = CATEGORY_OPTIONS.indexOfFirst { it.first == categoryValue }
+    val categorySummary = if (categoryIndex >= 0) CATEGORY_OPTIONS[categoryIndex].second else "自定义（${categories}）"
+    val categoryMenu = DropdownEntry(
+        items = CATEGORY_OPTIONS.mapIndexed { index, (_, label) ->
+            DropdownItem(text = label, selected = index == categoryIndex, onClick = { haptic(); categories = CATEGORY_OPTIONS[index].first })
+        } + listOf(
+            DropdownItem(text = "自定义（保留原值）", selected = categoryIndex < 0) {},
+        ),
+    )
+    val priorityMenu = DropdownEntry(
+        items = (0..9).map { value ->
+            DropdownItem(text = value.toString(), selected = (priority.toIntOrNull() ?: 0) == value, onClick = { haptic(); priority = value.toString() })
         },
     )
 
@@ -191,18 +225,10 @@ fun RuleEditorSheet(
         show = true,
         title = if (ruleId == "new") "新建规则" else "编辑规则",
         startAction = {
-            PlainTextAction(
-                text = "×",
-                onClick = { haptic(); onDismiss() },
-                style = MiuixTheme.textStyles.headline1,
-            )
+            IconButton(onClick = { haptic(); onDismiss() }) { SheetCloseIcon() }
         },
         endAction = {
-            PlainTextAction(
-                text = "✓",
-                onClick = { haptic(); state.saveRule(draft()); onDismiss() },
-                style = MiuixTheme.textStyles.headline1,
-            )
+            IconButton(onClick = { haptic(); state.saveRule(draft()); onDismiss() }) { SheetCheckIcon() }
         },
         onDismissRequest = onDismiss,
     ) {
@@ -233,9 +259,11 @@ fun RuleEditorSheet(
                             TextField(value = name, onValueChange = { name = it }, label = "规则名称", modifier = Modifier.fillMaxWidth())
                             Spacer(Modifier.height(4.dp))
                             PlainTextAction(
-                                text = if (sources.isEmpty()) "选择应用（当前：全部应用）" else "选择应用（已选 ${sources.size} 个）",
+                                text = appSummary,
                                 onClick = { haptic(); showAppPicker = true },
                                 modifier = Modifier.fillMaxWidth().padding(vertical = 10.dp),
+                                maxLines = 1,
+                                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                             )
                         }
                     }
@@ -262,14 +290,8 @@ fun RuleEditorSheet(
                         }
                         MiuixGroup("更多条件", insideMargin = PaddingValues(16.dp)) {
                             OverlayDropdownMenu(title = "多个关键词", summary = LOGIC_LABELS[logicIndex], entry = logicMenu)
-                            TextField(
-                                value = categories,
-                                onValueChange = { categories = it },
-                                label = "通知类别（一般留空）",
-                                modifier = Modifier.fillMaxWidth(),
-                            )
                             Text(
-                                text = "发送方给通知标的类型，如 msg（聊天）、alert（提醒）；普通人一般不用填。",
+                                text = "默认任意一个关键词命中即可，也可改为全部命中。",
                                 style = MiuixTheme.textStyles.footnote1,
                                 color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
@@ -278,12 +300,27 @@ fun RuleEditorSheet(
                                 Text(text = "区分关键词大小写", style = MiuixTheme.textStyles.body2, modifier = Modifier.weight(1f))
                                 Switch(checked = caseSensitive, onCheckedChange = { haptic(); caseSensitive = it })
                             }
-                            TextField(
-                                value = priority,
-                                onValueChange = { priority = it },
-                                label = "优先级（数字越大越先处理）",
-                                modifier = Modifier.fillMaxWidth(),
-                                keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = KeyboardType.Number),
+                            OverlayDropdownMenu(
+                                title = "通知类别",
+                                summary = categorySummary,
+                                entry = categoryMenu,
+                            )
+                            Text(
+                                text = "通知类别由发送方标记；不确定时选择“不限”。",
+                                style = MiuixTheme.textStyles.footnote1,
+                                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                            )
+                            OverlayDropdownMenu(
+                                title = "优先级",
+                                summary = (priority.toIntOrNull() ?: 0).toString(),
+                                entry = priorityMenu,
+                            )
+                            Text(
+                                text = "多条规则同时命中时，数字越小越优先；0 为最高。",
+                                style = MiuixTheme.textStyles.footnote1,
+                                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
                             )
                         }
                     }
@@ -322,20 +359,16 @@ fun RuleEditorSheet(
                                     TextField(
                                         value = titleTemplate,
                                         onValueChange = { titleTemplate = it },
-                                        label = "新标题（留空则不改）",
+                                        label = "新标题（留空则不改，*title*=原标题）",
                                         modifier = Modifier.fillMaxWidth(),
                                     )
                                     Spacer(Modifier.height(8.dp))
                                     TextField(
                                         value = bodyTemplate,
                                         onValueChange = { bodyTemplate = it },
-                                        label = "新正文（留空则不改）",
+                                        label = "新正文（留空则不改，*text*=原正文）",
                                         modifier = Modifier.fillMaxWidth(),
                                     )
-                                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                        TextButton(text = "插入原标题", onClick = { titleTemplate += "\$title" }, modifier = Modifier.weight(1f))
-                                        TextButton(text = "插入原正文", onClick = { bodyTemplate += "\$text" }, modifier = Modifier.weight(1f))
-                                    }
                                 }
                             }
                         }
@@ -383,8 +416,10 @@ fun RuleEditorSheet(
         selected = sources,
         apps = apps,
         haptic = haptic,
-        onToggle = { pkg -> sources = if (pkg in sources) sources - pkg else sources + pkg },
-        onSelectAll = { packages, select -> sources = if (select) sources + packages else sources - packages },
+        onConfirm = { picked ->
+            sources = picked
+            showAppPicker = false
+        },
         onDismiss = { showAppPicker = false },
     )
 }

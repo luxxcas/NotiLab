@@ -17,12 +17,15 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
 import com.luxxcas.notilab.R
 import com.luxxcas.notilab.app.AppState
 import com.luxxcas.notilab.core.model.ForwardPlatforms
@@ -36,10 +39,6 @@ import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.basic.SmallTopAppBar
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.symbol.SelectAll
-import top.yukonga.miuix.kmp.icon.symbol.Close3
-import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 import top.yukonga.miuix.kmp.basic.TopAppBar
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.window.WindowDialog
@@ -86,36 +85,41 @@ fun AppRoot(state: AppState) {
                             else -> "设置"
                         },
                         scrollBehavior = scrollBehavior,
-                        actions = {
-                            if (managing && manageActions != null) {
-                                val manage = manageActions
-                                IconButton(onClick = {
-                                    hapticFeedback.performHapticFeedback(HapticFeedbackType.Confirm)
-                                    manage?.onSelectAll?.invoke()
-                                }) {
-                                    Image(painter = rememberSymbolPainter(MiuixIcons.Symbol.SelectAll), contentDescription = "全选")
+                        bottomContent = {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(end = 20.dp, bottom = 8.dp),
+                                contentAlignment = Alignment.CenterEnd,
+                            ) {
+                                if (managing && manageActions != null) {
+                                    val manage = manageActions
+                                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                        IconButton(onClick = {
+                                            hapticFeedback.performHapticFeedback(HapticFeedbackType.Confirm)
+                                            manage?.onSelectAll?.invoke()
+                                        }) { SelectAllIcon() }
+                                        IconButton(onClick = {
+                                            hapticFeedback.performHapticFeedback(HapticFeedbackType.Confirm)
+                                            manage?.onDelete?.invoke()
+                                        }) { DeleteIcon() }
+                                        IconButton(onClick = {
+                                            hapticFeedback.performHapticFeedback(HapticFeedbackType.Confirm)
+                                            manage?.onCancel?.invoke()
+                                        }) { CancelIcon() }
+                                    }
+                                } else if (tab == 0 || tab == 1) {
+                                    PlainTextAction(
+                                        text = if (tab == 0) "管理规则" else "管理记录",
+                                        onClick = {
+                                            hapticFeedback.performHapticFeedback(HapticFeedbackType.Confirm)
+                                            managing = true
+                                        },
+                                    )
                                 }
-                                IconButton(onClick = {
-                                    hapticFeedback.performHapticFeedback(HapticFeedbackType.Confirm)
-                                    manage?.onDelete?.invoke()
-                                }) { DeleteIcon() }
-                                IconButton(onClick = {
-                                    hapticFeedback.performHapticFeedback(HapticFeedbackType.Confirm)
-                                    manage?.onCancel?.invoke()
-                                }) {
-                                    Image(painter = rememberSymbolPainter(MiuixIcons.Symbol.Close3), contentDescription = "取消")
-                                }
-                            } else if (tab == 0 || tab == 1) {
-                                PlainTextAction(
-                                    text = if (tab == 0) "管理规则" else "管理记录",
-                                    onClick = {
-                                        hapticFeedback.performHapticFeedback(HapticFeedbackType.Confirm)
-                                        managing = true
-                                    },
-                                )
                             }
                         },
-                    )
+                    )                    )
                 }
             },
             bottomBar = {

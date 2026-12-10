@@ -3,6 +3,7 @@ package com.luxxcas.notilab.app.ui
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -32,6 +33,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.offset
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.unit.dp
 import com.luxxcas.notilab.app.AppState
@@ -42,6 +46,7 @@ import kotlinx.coroutines.withContext
 import top.yukonga.miuix.kmp.basic.Button
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Card
+import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.Checkbox
 import top.yukonga.miuix.kmp.basic.NumberPicker
 import top.yukonga.miuix.kmp.basic.Text
@@ -66,6 +71,7 @@ fun LogsScreen(
     val settings by state.settings.collectAsState()
     val context = LocalContext.current
     val haptic = rememberActionHaptics(settings.hapticEnabled)
+    val focusManager = LocalFocusManager.current
     val formatter = remember { SimpleDateFormat("MM-dd HH:mm", Locale.getDefault()) }
     val compactDate = remember { SimpleDateFormat("yy.MM.dd", Locale.getDefault()) }
 
@@ -97,6 +103,7 @@ fun LogsScreen(
     var dateTouched by remember { mutableStateOf(false) }
     var dateSelected by remember { mutableStateOf(false) }
     var aggregated by remember { mutableStateOf(false) }
+    var expandedPackages by remember { mutableStateOf(setOf<String>()) }
 
     val oldest = remember(logs) {
         logs.filter { it.stage == "通知" }.minOfOrNull { it.at } ?: System.currentTimeMillis() - 7L * 24 * 60 * 60 * 1000
@@ -133,12 +140,18 @@ fun LogsScreen(
         entry.stage == "通知" && textHit && appHit && ruleHit && timeHit
     }
 
-    data class LogView(val entry: LogEntry, val count: Int)
+    data class LogView(val entry: LogEntry, val count: Int, val showGroupHeader: Boolean = false)
 
     val views = if (aggregated) {
         visible.groupBy { it.packageName }
-            .map { (_, items) -> LogView(items.first(), items.size) }
-            .sortedByDescending { it.count }
+            .flatMap { (_, items) ->
+                if (items.first().packageName in expandedPackages) {
+                    items.mapIndexed { index, entry -> LogView(entry, items.size, index == 0) }
+                } else {
+                    listOf(LogView(items.first(), items.size))
+                }
+            }
+            .sortedWith(compareByDescending<LogView> { it.count }.thenByDescending { it.entry.at })
     } else {
         visible.map { LogView(it, 1) }
     }
@@ -155,7 +168,9 @@ fun LogsScreen(
     }
 
     LazyColumn(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier
+            .fillMaxWidth()
+            .pointerInput(Unit) { detectTapGestures { focusManager.clearFocus() } },
         contentPadding = PaddingValues(
             top = contentPadding.calculateTopPadding() + 12.dp,
             bottom = contentPadding.calculateBottomPadding() + 64.dp,
@@ -175,17 +190,20 @@ fun LogsScreen(
                     )
                     Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                         CapsuleAction(
-                            text = if (selectedApps.isEmpty()) "应用" else "应用(${selectedApps.size})",
+                            text = "应用",
+                            active = selectedApps.isNotEmpty(),
                             onClick = { haptic(); showAppFilter = true },
                             modifier = Modifier.weight(1f),
                         )
                         CapsuleAction(
-                            text = if (selectedRules.isEmpty()) "规则" else "规则(${selectedRules.size})",
+                            text = "规则",
+                            active = selectedRules.isNotEmpty(),
                             onClick = { haptic(); showRuleFilter = true },
                             modifier = Modifier.weight(1f),
                         )
                         CapsuleAction(
-                            text = if (dateSelected) "日期（${compactDate.format(startMs)}-${compactDate.format(endMs)}）" else "日期",
+                            text = "日期",
+                            active = dateSelected,
                             onClick = { haptic(); showDatePicker = true },
                             modifier = Modifier.weight(1f),
                         )
@@ -237,10 +255,21 @@ fun LogsScreen(
                     insideMargin = PaddingValues(16.dp),
                     onClick = {
                         haptic()
-                        expandedIds = if (expanded) expandedIds - entry.id else expandedIds + entry.id
+                        if (aggregated && view.count > 1 && entry.packageName !in expandedPackages) {
+                            expandedPackages = expandedPackages + entry.packageName
+                        } else {
+                            expandedIds = if (expanded) expandedIds - entry.id else expandedIds + entry.id
+                        }
                     },
                     showIndication = false,
                 ) {
+                    if (view.showGroupHeader) {
+                        PlainTextAction(
+                            text = "${appLabels[entry.packageName].orEmpty()}（${view.count}） · 收起",
+                            onClick = { haptic(); expandedPackages = expandedPackages - entry.packageName },
+                        )
+                        Spacer(Modifier.height(8.dp))
+                    }
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -262,7 +291,8 @@ fun LogsScreen(
                                         modifier = Modifier
                                             .clip(CircleShape)
                                             .background(MiuixTheme.colorScheme.primary)
-                                            .padding(horizontal = 5.dp, vertical = 2.dp)
+                                            .padding(horizontal = 3.dp, vertical = 1.dp)
+                                            .offset(x = 3.dp, y = (-3).dp)
                                             .align(Alignment.TopEnd),
                                     )
                                 }
@@ -309,8 +339,10 @@ fun LogsScreen(
         selected = selectedApps,
         apps = allApps,
         haptic = haptic,
-        onToggle = { pkg -> selectedApps = if (pkg in selectedApps) selectedApps - pkg else selectedApps + pkg },
-        onSelectAll = { apps, select -> selectedApps = if (select) apps else emptySet() },
+        onConfirm = { picked ->
+            selectedApps = picked
+            showAppFilter = false
+        },
         onDismiss = { showAppFilter = false },
     )
 
@@ -383,8 +415,15 @@ private fun RulePickerSheet(
     onSelectAll: (Set<String>, Boolean) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    val allSelected = rules.isNotEmpty() && selected == rules.map { it.id }.toSet()
-    OverlayBottomSheet(show = true, title = "按规则筛选", onDismissRequest = onDismiss) {
+    var draft by remember(selected) { mutableStateOf(selected) }
+    val allSelected = rules.isNotEmpty() && draft == rules.map { it.id }.toSet()
+    OverlayBottomSheet(
+        show = true,
+        title = "按规则筛选",
+        startAction = { IconButton(onClick = { haptic(); onDismiss() }) { SheetCloseIcon() } },
+        endAction = { IconButton(onClick = { haptic(); onSelectAll(draft, true); onDismiss() }) { SheetCheckIcon() } },
+        onDismissRequest = onDismiss,
+    ) {
         Column(Modifier.padding(horizontal = 16.dp)) {
             LazyColumn(Modifier.heightIn(max = 420.dp)) {
                 items(rules, key = { it.id }) { rule ->
@@ -394,8 +433,8 @@ private fun RulePickerSheet(
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Checkbox(
-                            state = if (rule.id in selected) androidx.compose.ui.state.ToggleableState.On else androidx.compose.ui.state.ToggleableState.Off,
-                            onClick = { haptic(); onToggle(rule.id) },
+                            state = if (rule.id in draft) androidx.compose.ui.state.ToggleableState.On else androidx.compose.ui.state.ToggleableState.Off,
+                            onClick = { haptic(); draft = if (rule.id in draft) draft - rule.id else draft + rule.id },
                         )
                         Text(text = rule.name, style = MiuixTheme.textStyles.body2)
                     }
@@ -404,7 +443,11 @@ private fun RulePickerSheet(
             Spacer(Modifier.height(12.dp))
             top.yukonga.miuix.kmp.basic.TextButton(
                 text = if (allSelected) "取消全选" else "全选",
-                onClick = { haptic(); onSelectAll(rules.map { it.id }.toSet(), !allSelected) },
+                onClick = {
+                    haptic()
+                    val ids = rules.map { it.id }.toSet()
+                    draft = if (allSelected) emptySet() else ids
+                },
                 modifier = Modifier.fillMaxWidth(),
             )
             Spacer(Modifier.height(64.dp))
@@ -413,12 +456,13 @@ private fun RulePickerSheet(
 }
 
 @Composable
-private fun CapsuleAction(text: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+private fun CapsuleAction(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, active: Boolean = false) {
     Button(
         onClick = onClick,
         modifier = modifier,
         cornerRadius = 100.dp,
-        colors = ButtonDefaults.buttonColors(),
+        insideMargin = PaddingValues(horizontal = 10.dp, vertical = 2.dp),
+        colors = if (active) ButtonDefaults.buttonColorsPrimary() else ButtonDefaults.buttonColors(),
     ) {
         Text(text = text, style = MiuixTheme.textStyles.body2, maxLines = 1)
     }
@@ -434,25 +478,28 @@ private fun DateRangeSheet(
     onConfirm: (Long, Long) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    OverlayBottomSheet(show = true, title = "选择日期范围", onDismissRequest = onDismiss) {
+    OverlayBottomSheet(
+        show = true,
+        title = "选择日期范围",
+        startAction = { IconButton(onClick = { haptic(); onDismiss() }) { SheetCloseIcon() } },
+        endAction = {
+            IconButton(onClick = {
+                haptic()
+                onConfirm(
+                    dateMillis(startYear, startMonth, startDay, true),
+                    dateMillis(endYear, endMonth, endDay, false),
+                )
+            }) { SheetCheckIcon() }
+        },
+        onDismissRequest = onDismiss,
+    ) {
         Column(Modifier.padding(horizontal = 16.dp)) {
             Text(text = "开始", style = MiuixTheme.textStyles.footnote1, color = MiuixTheme.colorScheme.onSurfaceVariantSummary)
-            DatePickers(startYear, onStartYear, startMonth, onStartMonth, startDay, onStartDay)
+            DatePickers(startYear, onStartYear, startMonth, onStartMonth, startDay, onStartDay, haptic)
             Spacer(Modifier.height(12.dp))
             Text(text = "结束", style = MiuixTheme.textStyles.footnote1, color = MiuixTheme.colorScheme.onSurfaceVariantSummary)
-            DatePickers(endYear, onEndYear, endMonth, onEndMonth, endDay, onEndDay)
+            DatePickers(endYear, onEndYear, endMonth, onEndMonth, endDay, onEndDay, haptic)
             Spacer(Modifier.height(12.dp))
-            top.yukonga.miuix.kmp.basic.TextButton(
-                text = "确定",
-                onClick = {
-                    haptic()
-                    onConfirm(
-                        dateMillis(startYear, startMonth, startDay, true),
-                        dateMillis(endYear, endMonth, endDay, false),
-                    )
-                },
-                modifier = Modifier.fillMaxWidth(),
-            )
             Spacer(Modifier.height(64.dp))
         }
     }
@@ -463,11 +510,12 @@ private fun DatePickers(
     year: Int, onYear: (Int) -> Unit,
     month: Int, onMonth: (Int) -> Unit,
     day: Int, onDay: (Int) -> Unit,
+    haptic: () -> Unit,
 ) {
     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-        NumberPicker(value = year, onValueChange = onYear, range = 2020..2035, label = { "$it" }, modifier = Modifier.weight(1.2f))
-        NumberPicker(value = month, onValueChange = onMonth, range = 1..12, label = { "$it" }, modifier = Modifier.weight(0.8f))
-        NumberPicker(value = day, onValueChange = onDay, range = 1..31, label = { "$it" }, modifier = Modifier.weight(0.8f))
+        NumberPicker(value = year, onValueChange = { haptic(); onYear(it) }, range = 2020..2035, label = { "$it" }, visibleItemCount = 3, modifier = Modifier.weight(1.2f))
+        NumberPicker(value = month, onValueChange = { haptic(); onMonth(it) }, range = 1..12, label = { "$it" }, visibleItemCount = 3, modifier = Modifier.weight(0.8f))
+        NumberPicker(value = day, onValueChange = { haptic(); onDay(it) }, range = 1..31, label = { "$it" }, visibleItemCount = 3, modifier = Modifier.weight(0.8f))
     }
 }
 

@@ -40,7 +40,7 @@ class RuleEngine {
         if (event.packageName == selfPackage) return Evaluation.skipped("self")
         if (SafePackages.isProtected(event.packageName)) return Evaluation.skipped("protected-package")
 
-        val ordered = config.rules.filter { it.enabled }.sortedByDescending { it.priority }
+        val ordered = config.rules.filter { it.enabled }.sortedBy { it.priority }
         for (rule in ordered) {
             if (rule.sourcePackages.isNotEmpty() && event.packageName !in rule.sourcePackages) continue
             if (!matches(rule.condition, event)) continue

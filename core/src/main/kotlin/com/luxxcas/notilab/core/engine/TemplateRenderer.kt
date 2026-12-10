@@ -12,5 +12,7 @@ object TemplateRenderer {
             .replace("\$subtext", event.subText.orEmpty())
             .replace("\$bigtext", event.bigText.orEmpty())
             .replace("\$package", event.packageName)
+            .replace("*title*", event.title.orEmpty())
+            .replace("*text*", event.text.orEmpty())
     }
 }

@@ -67,9 +67,9 @@ class RuleEngineTest {
     }
 
     @Test
-    fun higherPriorityWins() {
+    fun lowerPriorityWins() {
         val rules = listOf(rule("low", priority = 0), rule("high", priority = 10))
-        assertEquals("high", engine.evaluate(event(), AppConfig(rules = rules), "self").rule?.id)
+        assertEquals("low", engine.evaluate(event(), AppConfig(rules = rules), "self").rule?.id)
     }
 
     @Test
