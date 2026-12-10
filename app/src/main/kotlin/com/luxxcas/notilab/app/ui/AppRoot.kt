@@ -21,14 +21,13 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.ui.layout.FirstBaseline
-import androidx.compose.ui.layout.alignBy
 import androidx.compose.foundation.layout.Row
 import com.luxxcas.notilab.R
 import com.luxxcas.notilab.app.AppState
@@ -57,6 +56,8 @@ fun AppRoot(state: AppState) {
     var managing by rememberSaveable { mutableStateOf(false) }
     var manageActions by remember { mutableStateOf<ManageActions?>(null) }
     val hapticFeedback = LocalHapticFeedback.current
+    val scrollBehavior = MiuixScrollBehavior()
+
     /**
      * 标题与操作项放在同一个 Row 中，使用底部对齐，避免大标题/小标题与
      * bottomContent 分属不同布局容器而产生的尺寸差；这样所有屏幕比例都会一致。
@@ -72,7 +73,7 @@ fun AppRoot(state: AppState) {
                 text = if (collapsed) "NotiLab · $pageTitle" else pageTitle,
                 style = if (collapsed) MiuixTheme.textStyles.body1 else MiuixTheme.textStyles.headline1,
                 color = MiuixTheme.colorScheme.onBackground,
-                modifier = Modifier.alignBy(FirstBaseline),
+                modifier = Modifier,
             )
             if (managing && manageActions != null) {
                 val manage = manageActions
@@ -101,7 +102,7 @@ fun AppRoot(state: AppState) {
                         hapticFeedback.performHapticFeedback(HapticFeedbackType.Confirm)
                         managing = true
                     },
-                    modifier = Modifier.alignBy(FirstBaseline),
+                    modifier = Modifier,
                 )
             }
         }
