@@ -20,6 +20,7 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.background
@@ -89,7 +90,8 @@ fun AppRoot(state: AppState) {
                             Box(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .padding(end = 20.dp, bottom = 8.dp),
+                                    .padding(end = 20.dp, bottom = 8.dp)
+                                    .offset(y = (-44).dp),
                                 contentAlignment = Alignment.CenterEnd,
                             ) {
                                 if (managing && manageActions != null) {

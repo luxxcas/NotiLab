@@ -43,7 +43,7 @@ class NotificationProcessor(
         if (lastAt != null && now - lastAt < 30_000) return
         recentContent[contentKey] = now
         if (recentContent.size > 500) recentContent.clear()
-        if (shouldThrottle(event.packageName, now)) return
+        if (shouldThrottle(event.key, now)) return
 
         val evaluation = engine.evaluate(event, config, selfPackage)
         recordNotification(event, evaluation.matched, evaluation.rule?.id, evaluation.rule?.name)
@@ -160,11 +160,14 @@ class NotificationProcessor(
     }
     companion object {
         private val recentContent = java.util.concurrent.ConcurrentHashMap<String, Long>()
-        private val bursts = java.util.concurrent.ConcurrentHashMap<String, MutableList<Long>>()
+        private val updateBursts = java.util.concurrent.ConcurrentHashMap<String, MutableList<Long>>()
 
-        /** Allow at most three updates from one app in ten seconds; real messages stay usable. */
-        private fun shouldThrottle(packageName: String, now: Long): Boolean {
-            val times = bursts.getOrPut(packageName) { mutableListOf() }
+        /**
+         * Throttle only repeated updates to the same notification key (progress, speed,
+         * now-playing), never distinct messages from an app such as WeChat chats.
+         */
+        private fun shouldThrottle(key: String, now: Long): Boolean {
+            val times = updateBursts.getOrPut(key) { mutableListOf() }
             return synchronized(times) {
                 times.removeAll { now - it > 10_000 }
                 times.add(now)

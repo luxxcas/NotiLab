@@ -15,6 +15,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -213,9 +215,6 @@ fun LogsScreen(
                             modifier = Modifier.weight(1f),
                         )
                     }
-                    if (aggregated) {
-                        PlainTextAction(text = "取消聚合", onClick = { haptic(); aggregated = false })
-                    }
                 }
         }
 
@@ -264,10 +263,20 @@ fun LogsScreen(
                     showIndication = false,
                 ) {
                     if (view.showGroupHeader) {
-                        PlainTextAction(
-                            text = "${appLabels[entry.packageName].orEmpty()}（${view.count}） · 收起",
-                            onClick = { haptic(); expandedPackages = expandedPackages - entry.packageName },
-                        )
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                        ) {
+                            Text(
+                                text = appLabels[entry.packageName].orEmpty(),
+                                style = MiuixTheme.textStyles.body2,
+                            )
+                            PlainTextAction(
+                                text = "收起",
+                                onClick = { haptic(); expandedPackages = expandedPackages - entry.packageName },
+                            )
+                        }
                         Spacer(Modifier.height(8.dp))
                     }
                     Row(
@@ -288,12 +297,14 @@ fun LogsScreen(
                                         text = view.count.toString(),
                                         style = MiuixTheme.textStyles.footnote1,
                                         color = MiuixTheme.colorScheme.onPrimary,
+                                        textAlign = androidx.compose.ui.text.style.TextAlign.Center,
                                         modifier = Modifier
+                                            .size(22.dp)
                                             .clip(CircleShape)
                                             .background(MiuixTheme.colorScheme.primary)
-                                            .padding(horizontal = 3.dp, vertical = 1.dp)
-                                            .offset(x = 3.dp, y = (-3).dp)
-                                            .align(Alignment.TopEnd),
+                                            .offset(x = 10.dp, y = (-10).dp)
+                                            .align(Alignment.TopEnd)
+                                            .wrapContentHeight(Alignment.CenterVertically),
                                     )
                                 }
                             }

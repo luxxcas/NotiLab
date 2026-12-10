@@ -107,8 +107,6 @@ fun SettingsScreen(
     var showCustomDaysDialog by remember { mutableStateOf(false) }
     var retentionDraft by remember(settings.logRetentionDays) { mutableIntStateOf(settings.logRetentionDays) }
     var customDaysInput by remember { mutableStateOf("") }
-    var showImportDialog by remember { mutableStateOf(false) }
-    var showExportDialog by remember { mutableStateOf(false) }
 
     val versionName = remember {
         runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrDefault("未知").orEmpty()
@@ -235,12 +233,40 @@ fun SettingsScreen(
 
         item {
             MiuixGroup("导入导出") {
-                ExpandableActionRow(title = "导入", summary = "导入JSON文件，恢复规则、平台配置", onClick = {
-                    haptic(); showImportDialog = true
-                })
-                ExpandableActionRow(title = "导出", summary = "导出JSON文件，备份规则、平台配置、通知记录", onClick = {
-                    haptic(); showExportDialog = true
-                })
+                OverlayDropdownPreference(
+                    items = listOf("仅规则", "仅平台配置", "规则+平台配置"),
+                    selectedIndex = 0,
+                    title = "导入",
+                    summary = "导入JSON文件，恢复规则、平台配置",
+                    onSelectedIndexChange = { index ->
+                        haptic()
+                        pendingImportRules = index != 1
+                        pendingImportPlatforms = index != 0
+                        pendingImportCredentials = index != 0
+                        importLauncher.launch(arrayOf("application/json", "text/plain"))
+                    },
+                )
+                OverlayDropdownPreference(
+                    items = listOf("仅规则", "仅平台配置", "规则+平台配置", "通知记录"),
+                    selectedIndex = 0,
+                    title = "导出",
+                    summary = "导出JSON文件，备份规则、平台配置、通知记录\n平台配置会包含密钥信息，注意隐私，避免向陌生人泄露平台密钥！",
+                    onSelectedIndexChange = { index ->
+                        haptic()
+                        pendingExportRules = index == 0 || index == 2
+                        pendingExportPlatforms = index == 1 || index == 2
+                        pendingExportLogs = index == 3
+                        pendingExportCredentials = index == 1 || index == 2
+                        exportLauncher.launch(
+                            when (index) {
+                                1 -> "notilab-platforms.json"
+                                2 -> "notilab-rules-and-platforms.json"
+                                3 -> "notilab-logs.json"
+                                else -> "notilab-rules.json"
+                            },
+                        )
+                    },
+                )
             }
         }
 
@@ -333,99 +359,6 @@ fun SettingsScreen(
         }
     }
 
-    if (showImportDialog) {
-        WindowDialog(
-            show = true,
-            title = "导入",
-            summary = "导入JSON文件，恢复规则、平台配置",
-            onDismissRequest = { showImportDialog = false },
-        ) {
-            val dismiss = LocalDismissState.current
-            Text(
-                text = "转发平台配置可能包含密钥信息，注意隐私，避免向陌生人泄露平台密钥！",
-                style = MiuixTheme.textStyles.footnote1,
-                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
-            )
-            TextButton(
-                text = "仅规则",
-                onClick = {
-                    haptic(); dismiss?.invoke(); pendingImportRules = true; pendingImportPlatforms = false; pendingImportCredentials = false
-                    importLauncher.launch(arrayOf("application/json", "text/plain"))
-                    showImportDialog = false
-                },
-                modifier = Modifier.fillMaxWidth(),
-            )
-            TextButton(
-                text = "仅平台配置",
-                onClick = {
-                    haptic(); dismiss?.invoke(); pendingImportRules = false; pendingImportPlatforms = true; pendingImportCredentials = true
-                    importLauncher.launch(arrayOf("application/json", "text/plain"))
-                    showImportDialog = false
-                },
-            )
-            TextButton(
-                text = "规则+平台配置",
-                onClick = {
-                    haptic(); dismiss?.invoke(); pendingImportRules = true; pendingImportPlatforms = true; pendingImportCredentials = true
-                    importLauncher.launch(arrayOf("application/json", "text/plain"))
-                    showImportDialog = false
-                },
-                modifier = Modifier.fillMaxWidth(),
-            )
-        }
-    }
-    if (showExportDialog) {
-        WindowDialog(
-            show = true,
-            title = "导出",
-            summary = "导出JSON文件，备份规则、平台配置、通知记录",
-            onDismissRequest = { showExportDialog = false },
-        ) {
-            val dismiss = LocalDismissState.current
-            Text(
-                text = "转发平台配置可能包含密钥信息，注意隐私，避免向陌生人泄露平台密钥！",
-                style = MiuixTheme.textStyles.footnote1,
-                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
-            )
-            TextButton(
-                text = "仅规则",
-                onClick = {
-                    haptic(); dismiss?.invoke(); pendingExportRules = true; pendingExportPlatforms = false; pendingExportLogs = false; pendingExportCredentials = false
-                    exportLauncher.launch("notilab-rules.json")
-                    showExportDialog = false
-                },
-                modifier = Modifier.fillMaxWidth(),
-            )
-            TextButton(
-                text = "仅平台配置",
-                onClick = {
-                    haptic(); dismiss?.invoke(); pendingExportRules = false; pendingExportPlatforms = true; pendingExportLogs = false; pendingExportCredentials = true
-                    exportLauncher.launch("notilab-platforms.json")
-                    showExportDialog = false
-                },
-            )
-            TextButton(
-                text = "规则+平台配置",
-                onClick = {
-                    haptic(); dismiss?.invoke(); pendingExportRules = true; pendingExportPlatforms = true; pendingExportLogs = false; pendingExportCredentials = true
-                    exportLauncher.launch("notilab-rules-and-platforms.json")
-                    showExportDialog = false
-                },
-            )
-            TextButton(
-                text = "通知记录",
-                onClick = {
-                    haptic(); dismiss?.invoke(); pendingExportRules = false; pendingExportPlatforms = false; pendingExportLogs = true; pendingExportCredentials = false
-                    exportLauncher.launch("notilab-logs.json")
-                    showExportDialog = false
-                },
-                modifier = Modifier.fillMaxWidth(),
-            )
-        }
-    }
-
     dialog?.let { (title, summary) ->
         WindowDialog(show = true, title = title, onDismissRequest = { dialog = null }) {
             val dismiss = LocalDismissState.current
@@ -467,29 +400,6 @@ fun SettingsScreen(
                 modifier = Modifier.fillMaxWidth(),
             )
             TextButton(text = "稍后", onClick = { dismiss?.invoke(); updateDialog = null }, modifier = Modifier.fillMaxWidth())
-        }
-    }
-}
-
-@Composable
-private fun ExpandableActionRow(title: String, summary: String, onClick: () -> Unit) {
-    val interactionSource = remember { MutableInteractionSource() }
-    Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(interactionSource = interactionSource, indication = null, onClick = onClick),
-        insideMargin = PaddingValues(16.dp),
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Column(modifier = Modifier.weight(1f)) {
-                Text(text = title, style = MiuixTheme.textStyles.headline1)
-                Text(
-                    text = summary,
-                    style = MiuixTheme.textStyles.footnote1,
-                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                )
-            }
-            Text(text = "⌄", style = MiuixTheme.textStyles.headline1, color = MiuixTheme.colorScheme.primary)
         }
     }
 }
