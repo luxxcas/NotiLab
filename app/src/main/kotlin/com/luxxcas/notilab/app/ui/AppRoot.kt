@@ -58,7 +58,7 @@ fun AppRoot(state: AppState) {
     val scrollBehavior = MiuixScrollBehavior()
     // 大标题与小标题的基线不同，操作文字需要随折叠进度动态下移，始终保持视觉底部对齐。
     val manageOffset by remember {
-        derivedStateOf { (-(34f + 16f * scrollBehavior.state.collapsedFraction)).dp }
+        derivedStateOf { (-(36f + 14f * scrollBehavior.state.collapsedFraction)).dp }
     }
 
     NotiLabTheme(themeMode = settings.themeMode) {
