@@ -64,6 +64,7 @@ import top.yukonga.miuix.kmp.preference.SwitchPreference
 import top.yukonga.miuix.kmp.theme.LocalDismissState
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.window.WindowDialog
+import java.net.HttpURLConnection
 import java.net.URL
 
 private val THEME_MODES = listOf("system", "light", "dark")
@@ -130,7 +131,7 @@ fun SettingsScreen(
                         val json = JSONObject(request.getInputStream().bufferedReader().use { it.readText() })
                         json.optString("tag_name").orEmpty() to json.optString("body").orEmpty()
                     }.getOrElse {
-                        val request = URL("https://github.com/luxxcas/NotiLab/releases/latest").openConnection()
+                        val request = URL("https://github.com/luxxcas/NotiLab/releases/latest").openConnection() as HttpURLConnection
                         request.connectTimeout = 8000
                         request.readTimeout = 8000
                         request.instanceFollowRedirects = false
