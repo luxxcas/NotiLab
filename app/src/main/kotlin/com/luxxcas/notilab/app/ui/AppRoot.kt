@@ -2,7 +2,6 @@ package com.luxxcas.notilab.app.ui
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -13,6 +12,7 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
@@ -27,6 +27,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.alignByBaseline
 import androidx.compose.foundation.layout.Row
 import com.luxxcas.notilab.R
 import com.luxxcas.notilab.app.AppState
@@ -56,9 +57,55 @@ fun AppRoot(state: AppState) {
     var manageActions by remember { mutableStateOf<ManageActions?>(null) }
     val hapticFeedback = LocalHapticFeedback.current
     val scrollBehavior = MiuixScrollBehavior()
-    // 大标题与小标题的基线不同，操作文字需要随折叠进度动态下移，始终保持视觉底部对齐。
-    val manageOffset by remember {
-        derivedStateOf { (-(36f + 14f * scrollBehavior.state.collapsedFraction)).dp }
+
+    /**
+     * 标题与操作项放在同一个 Row 中，使用底部对齐，避免大标题/小标题与
+     * bottomContent 分属不同布局容器而产生的尺寸差；这样所有屏幕比例都会一致。
+     */
+    @Composable
+    fun MainTopBarContent(pageTitle: String, collapsed: Boolean) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.Bottom,
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            Text(
+                text = if (collapsed) "NotiLab · $pageTitle" else pageTitle,
+                style = if (collapsed) MiuixTheme.textStyles.body1 else MiuixTheme.textStyles.headline1,
+                color = MiuixTheme.colorScheme.onBackground,
+                modifier = Modifier.alignByBaseline(),
+            )
+            if (managing && manageActions != null) {
+                val manage = manageActions
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    verticalAlignment = Alignment.Bottom,
+                    modifier = Modifier.offset(y = if (collapsed) (-2).dp else (-4).dp),
+                ) {
+                    IconButton(onClick = {
+                        hapticFeedback.performHapticFeedback(HapticFeedbackType.Confirm)
+                        manage?.onSelectAll?.invoke()
+                    }) { SelectAllIcon() }
+                    IconButton(onClick = {
+                        hapticFeedback.performHapticFeedback(HapticFeedbackType.Confirm)
+                        manage?.onDelete?.invoke()
+                    }) { DeleteIcon() }
+                    IconButton(onClick = {
+                        hapticFeedback.performHapticFeedback(HapticFeedbackType.Confirm)
+                        manage?.onCancel?.invoke()
+                    }) { CancelIcon() }
+                }
+            } else if (tab == 0 || tab == 1) {
+                PlainTextAction(
+                    text = "管理$pageTitle",
+                    onClick = {
+                        hapticFeedback.performHapticFeedback(HapticFeedbackType.Confirm)
+                        managing = true
+                    },
+                    modifier = Modifier.alignByBaseline(),
+                )
+            }
+        }
     }
 
     NotiLabTheme(themeMode = settings.themeMode) {
@@ -80,53 +127,19 @@ fun AppRoot(state: AppState) {
                         color = MiuixTheme.colorScheme.background,
                         titleColor = MiuixTheme.colorScheme.onBackground,
                         largeTitleColor = MiuixTheme.colorScheme.onBackground,
-                        title = when (tab) {
-                            0 -> "NotiLab · 规则"
-                            1 -> "NotiLab · 记录"
-                            else -> "NotiLab · 设置"
+                        title = {
+                            MainTopBarContent(
+                                pageTitle = when (tab) { 0 -> "规则"; 1 -> "记录"; else -> "设置" },
+                                collapsed = true,
+                            )
                         },
-                        largeTitle = when (tab) {
-                            0 -> "规则"
-                            1 -> "记录"
-                            else -> "设置"
+                        largeTitle = {
+                            MainTopBarContent(
+                                pageTitle = when (tab) { 0 -> "规则"; 1 -> "记录"; else -> "设置" },
+                                collapsed = false,
+                            )
                         },
                         scrollBehavior = scrollBehavior,
-                        centerObstructionStart = 280.dp,
-                        bottomContent = {
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(end = 20.dp, bottom = 8.dp)
-                                    .offset(y = manageOffset),
-                                contentAlignment = Alignment.CenterEnd,
-                            ) {
-                                if (managing && manageActions != null) {
-                                    val manage = manageActions
-                                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                                        IconButton(onClick = {
-                                            hapticFeedback.performHapticFeedback(HapticFeedbackType.Confirm)
-                                            manage?.onSelectAll?.invoke()
-                                        }) { SelectAllIcon() }
-                                        IconButton(onClick = {
-                                            hapticFeedback.performHapticFeedback(HapticFeedbackType.Confirm)
-                                            manage?.onDelete?.invoke()
-                                        }) { DeleteIcon() }
-                                        IconButton(onClick = {
-                                            hapticFeedback.performHapticFeedback(HapticFeedbackType.Confirm)
-                                            manage?.onCancel?.invoke()
-                                        }) { CancelIcon() }
-                                    }
-                                } else if (tab == 0 || tab == 1) {
-                                    PlainTextAction(
-                                        text = if (tab == 0) "管理规则" else "管理记录",
-                                        onClick = {
-                                            hapticFeedback.performHapticFeedback(HapticFeedbackType.Confirm)
-                                            managing = true
-                                        },
-                                    )
-                                }
-                            }
-                        },
                     )
                 }
             },
@@ -207,7 +220,12 @@ fun AppRoot(state: AppState) {
         }
 
         if (!settings.privacyAccepted) {
-            WindowDialog(show = true, title = "隐私说明", onDismissRequest = {}) {
+            WindowDialog(
+                show = true,
+                title = "隐私说明",
+                insideMargin = DpSize(16.dp, 16.dp),
+                onDismissRequest = {},
+            ) {
                 Text(
                     text = "NotiLab 仅在本机读取和处理通知内容，用于按规则改写通知。规则、记录及平台配置均保存在本机。\n\n" +
                         "如需限制联网，可关闭本应用的联网权限并继续使用本地功能；关闭联网后，通知转发不可用。\n\n" +

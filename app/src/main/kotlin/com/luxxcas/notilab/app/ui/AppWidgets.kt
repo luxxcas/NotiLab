@@ -52,6 +52,7 @@ import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.HorizontalDivider
 import top.yukonga.miuix.kmp.basic.IconButton
+import top.yukonga.miuix.kmp.basic.NumberPicker
 import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.basic.TextButton
@@ -232,6 +233,38 @@ fun Modifier.wheelDragHaptics(enabled: Boolean): Modifier {
             }
         }
     }
+}
+
+/**
+ * 带稳定振动的拨轮：振动绑定“数值变化”，不依赖拖拽手势或组件内部边界状态，
+ * 因此快速滚动到中间档位也不会因为手势被拦截而丢失反馈。
+ */
+@Composable
+fun NumberPickerWithHaptics(
+    value: Int,
+    onValueChange: (Int) -> Unit,
+    range: IntRange,
+    label: (Int) -> String,
+    enabled: Boolean,
+    modifier: Modifier = Modifier,
+    visibleItemCount: Int = 3,
+) {
+    val feedback = LocalHapticFeedback.current
+    var previousValue by remember { mutableStateOf(value) }
+    LaunchedEffect(value) {
+        if (value != previousValue) {
+            if (enabled) feedback.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+            previousValue = value
+        }
+    }
+    NumberPicker(
+        value = value,
+        onValueChange = onValueChange,
+        range = range,
+        label = label,
+        visibleItemCount = visibleItemCount,
+        modifier = modifier,
+    )
 }
 
 @Composable

@@ -41,6 +41,7 @@ class NotificationProcessor(
         val config = configRepository.snapshot()
         val now = System.currentTimeMillis()
         val content = event.searchableText()
+        val important = IMPORTANT_CONTENT.containsMatchIn(content)
         val liveLike = event.isOngoing ||
             event.category.equals("progress", true) ||
             event.category.equals("transport", true) ||
@@ -48,7 +49,7 @@ class NotificationProcessor(
 
         // 实时/进度型通知：首条必记录，后续按同一条通知 30 秒采样一次。
         // 带关键语义的消息（完成、失败、验证码等）直接放行，保证重要信息不丢。
-        if (liveLike && !IMPORTANT_CONTENT.containsMatchIn(content)) {
+        if (liveLike && !important) {
             val state = liveStates.getOrPut(event.packageName + "|" + event.key) { LiveState() }
             synchronized(state) {
                 if (now - state.lastAt < 30_000) return
@@ -61,6 +62,16 @@ class NotificationProcessor(
             if (lastAt != null && now - lastAt < 30_000) return
             recentContent[contentKey] = now
             if (recentContent.size > 500) recentContent.clear()
+        }
+
+        // 应用级自适应采样：同一应用短时间内大量推送且内容高度相似时，
+        // 判定为刷屏源，每 30 秒只保留一条；微信这类内容各异的消息不会被误判。
+        if (!important && isAppSpamming(event.packageName, content, now)) {
+            val appState = appBursts.getValue(event.packageName)
+            synchronized(appState) {
+                if (now - appState.lastRecordAt < 30_000) return
+                appState.lastRecordAt = now
+            }
         }
 
         val evaluation = engine.evaluate(event, config, selfPackage)
@@ -179,9 +190,40 @@ class NotificationProcessor(
     }
     private data class LiveState(var lastAt: Long = 0L, var lastContent: String = "")
 
+    /** 应用级滑动窗口：记录最近通知的“去噪内容”，用于判断重复刷屏。 */
+    private data class AppBurstState(
+        val events: MutableList<Pair<Long, String>> = mutableListOf(),
+        var spamUntil: Long = 0L,
+        var lastRecordAt: Long = 0L,
+    )
+
     companion object {
         private val recentContent = java.util.concurrent.ConcurrentHashMap<String, Long>()
         private val liveStates = java.util.concurrent.ConcurrentHashMap<String, LiveState>()
+        private val appBursts = java.util.concurrent.ConcurrentHashMap<String, AppBurstState>()
+
+        /** 去掉数字、路径、时间、单位等易变内容，只留下语义骨架。 */
+        private val NOISE = Regex("[0-9a-f:./\\s%+\\-]+")
+
+        /**
+         * 30 秒内同类通知达到 6 条，且去重后不足三分之一，就认为进入刷屏状态。
+         * 微信多条消息内容差异化高，不会被判定为刷屏。
+         */
+        private fun isAppSpamming(packageName: String, content: String, now: Long): Boolean {
+            val state = appBursts.getOrPut(packageName) { AppBurstState() }
+            return synchronized(state) {
+                state.events.removeAll { now - it.first > 30_000 }
+                val normalized = NOISE.replace(content.lowercase(), "")
+                state.events.add(now to normalized)
+                if (state.events.size >= 6) {
+                    val distinct = state.events.map { it.second }.toSet().size
+                    if (distinct <= (state.events.size + 2) / 3) {
+                        state.spamUntil = now + 60_000
+                    }
+                }
+                now < state.spamUntil
+            }
+        }
 
         private val LIVE_CONTENT = Regex(
             """正在(下载|上传|同步|缓冲|加载|播放|扫描|安装|更新)|(下载|上传|缓冲|同步|播放|加载)中|进度|剩余|已用|/\s*\d+\s*(秒|分钟|小时)|\d+(?:\.\d+)?\s*(?:%|kb/s|mb/s|gb/s|k/s|m/s|KB|MB|GB)""",

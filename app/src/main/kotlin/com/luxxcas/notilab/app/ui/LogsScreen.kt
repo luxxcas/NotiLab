@@ -539,9 +539,9 @@ private fun DatePickers(
     hapticsEnabled: Boolean,
 ) {
     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-        NumberPicker(value = year, onValueChange = { onYear(it) }, range = 2020..2035, label = { "$it" }, visibleItemCount = 3, modifier = Modifier.weight(1.2f).wheelDragHaptics(hapticsEnabled))
-        NumberPicker(value = month, onValueChange = { onMonth(it) }, range = 1..12, label = { "$it" }, visibleItemCount = 3, modifier = Modifier.weight(0.8f).wheelDragHaptics(hapticsEnabled))
-        NumberPicker(value = day, onValueChange = { onDay(it) }, range = 1..31, label = { "$it" }, visibleItemCount = 3, modifier = Modifier.weight(0.8f).wheelDragHaptics(hapticsEnabled))
+        NumberPickerWithHaptics(value = year, onValueChange = onYear, range = 2020..2035, label = { "$it" }, enabled = hapticsEnabled, modifier = Modifier.weight(1.2f))
+        NumberPickerWithHaptics(value = month, onValueChange = onMonth, range = 1..12, label = { "$it" }, enabled = hapticsEnabled, modifier = Modifier.weight(0.8f))
+        NumberPickerWithHaptics(value = day, onValueChange = onDay, range = 1..31, label = { "$it" }, enabled = hapticsEnabled, modifier = Modifier.weight(0.8f))
     }
 }
 

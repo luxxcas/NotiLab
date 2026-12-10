@@ -313,13 +313,17 @@ fun RuleEditorSheet(
                             ) {
                                 Text(
                                     text = "区分关键词大小写",
-                                    style = MiuixTheme.textStyles.body2,
+                                    style = MiuixTheme.textStyles.body1,
                                     color = MiuixTheme.colorScheme.onSurface,
                                     modifier = Modifier.weight(1f),
                                 )
                                 Switch(checked = caseSensitive, onCheckedChange = { haptic(); caseSensitive = it })
                             }
-                            OverlayDropdownMenu(title = "多个关键词", summary = LOGIC_LABELS[logicIndex], entry = logicMenu)
+                            OverlayDropdownMenu(
+                                title = "多个关键词\n默认任意一个关键词命中即可，也可改为全部命中",
+                                summary = LOGIC_LABELS[logicIndex],
+                                entry = logicMenu,
+                            )
                             Text(
                                 text = "默认任意一个关键词命中即可，也可改为全部命中",
                                 style = MiuixTheme.textStyles.footnote1,

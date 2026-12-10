@@ -37,6 +37,7 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
@@ -65,6 +66,7 @@ import top.yukonga.miuix.kmp.preference.SwitchPreference
 import top.yukonga.miuix.kmp.theme.LocalDismissState
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.window.WindowDialog
+import java.net.HttpURLConnection
 import java.net.URL
 
 private val THEME_MODES = listOf("system", "light", "dark")
@@ -119,33 +121,39 @@ fun SettingsScreen(
         runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrDefault("未知").orEmpty()
     }
 
-    /** 检查更新：优先读发布列表第一项，避免 prerelease 导致 /latest 返回 404。 */
+    /**
+     * 只检查最新正式版：GitHub 的 /releases/latest 会自动忽略 prerelease。
+     * 如果没有正式版，接口返回 404，这属于正常情况，不当成网络失败。
+     */
     fun checkUpdate() {
         scope.launch {
             val result = runCatching {
                 withContext(Dispatchers.IO) {
-                    // 所有测试版都是 prerelease，GitHub 的 /releases/latest 对纯 prerelease 返回 404。
-                    // 因此读取发布列表的第一项，它按发布时间倒序排列，就是最新版本。
-                    val request = URL("https://api.github.com/repos/luxxcas/NotiLab/releases?per_page=1").openConnection()
+                    val request = URL("https://api.github.com/repos/luxxcas/NotiLab/releases/latest").openConnection() as HttpURLConnection
                     request.connectTimeout = 8000
                     request.readTimeout = 8000
                     request.setRequestProperty("User-Agent", "NotiLab-Android")
                     request.setRequestProperty("Accept", "application/vnd.github+json")
-                    val releases = org.json.JSONArray(request.getInputStream().bufferedReader().use { it.readText() })
-                    if (releases.length() == 0) "" to "" else {
-                        val latestRelease = releases.getJSONObject(0)
-                        latestRelease.optString("tag_name").orEmpty() to latestRelease.optString("body").orEmpty()
+                    // 404 表示目前没有正式版，只有测试版；这是预期结果，不是网络错误。
+                    if (request.responseCode == 404) {
+                        Triple("", "", true)
+                    } else {
+                        val body = request.inputStream.bufferedReader().use { it.readText() }
+                        val release = JSONObject(body)
+                        Triple(release.optString("tag_name").orEmpty(), release.optString("body").orEmpty(), false)
                     }
                 }
             }
-            val (latest, notes) = result.getOrElse { error ->
-                Log.e("NotiLabUpdate", "release page check failed", error)
-                "" to "检查失败，请稍后重试"
+            val (latest, notes, noStableRelease) = result.getOrElse { error ->
+                Log.e("NotiLabUpdate", "GitHub release check failed", error)
+                Triple("", "", false)
             }
             val current = versionName.trim().removePrefix("v")
             val incoming = latest.trim().removePrefix("v")
             if (incoming.isNotBlank() && incoming != current) {
                 updateDialog = latest to notes.ifBlank { "请前往发布页查看更新内容" }
+            } else if (noStableRelease) {
+                dialog = "检查更新" to "暂无正式版，当前已是最新测试版"
             } else if (incoming.isBlank()) {
                 dialog = "检查更新" to "网络无法连接GitHub"
             } else {
@@ -339,7 +347,7 @@ fun SettingsScreen(
             onDismissRequest = { showRetentionPicker = false },
         ) {
             Column(Modifier.padding(horizontal = 16.dp)) {
-                NumberPicker(
+                NumberPickerWithHaptics(
                     value = retentionDraft,
                     onValueChange = { value ->
                         retentionDraft = value
@@ -347,7 +355,8 @@ fun SettingsScreen(
                     },
                     range = 1..30,
                     label = { "$it 天" },
-                    modifier = Modifier.fillMaxWidth().wheelDragHaptics(settings.hapticEnabled),
+                    enabled = settings.hapticEnabled,
+                    modifier = Modifier.fillMaxWidth(),
                 )
                 // 点击 X 天后直接原地进入输入状态，右上角 ✓ 负责确认，不再多弹一层浮窗。
                 if (customDaysEditing) {
@@ -384,7 +393,12 @@ fun SettingsScreen(
     }
 
     dialog?.let { (title, summary) ->
-        WindowDialog(show = true, title = title, onDismissRequest = { dialog = null }) {
+        WindowDialog(
+            show = true,
+            title = title,
+            insideMargin = DpSize(16.dp, 16.dp),
+            onDismissRequest = { dialog = null },
+        ) {
             val dismiss = LocalDismissState.current
             if (title == "关于 NotiLab") {
                 PlainTextAction(
@@ -415,7 +429,13 @@ fun SettingsScreen(
         }
     }
     updateDialog?.let { (version, notes) ->
-        WindowDialog(show = true, title = "发现新版本 $version", summary = notes, onDismissRequest = { updateDialog = null }) {
+        WindowDialog(
+            show = true,
+            title = "发现新版本 $version",
+            summary = notes,
+            insideMargin = DpSize(16.dp, 16.dp),
+            onDismissRequest = { updateDialog = null },
+        ) {
             val dismiss = LocalDismissState.current
             Spacer(Modifier.height(12.dp))
             TextButton(
@@ -514,7 +534,7 @@ private fun PlatformConfigSheet(
         },
         onDismissRequest = onDismiss,
     ) {
-        Column(Modifier.padding(horizontal = 12.dp)) {
+        Column(Modifier.padding(horizontal = 4.dp)) {
             MiuixGroup(info.name, insideMargin = PaddingValues(12.dp)) {
                 SwitchPreference(
                     checked = config.enabled,
@@ -573,7 +593,13 @@ private fun PlatformConfigSheet(
     }
 
     dialog?.let { message ->
-        WindowDialog(show = true, title = "测试结果", summary = message, onDismissRequest = { dialog = null }) {
+        WindowDialog(
+            show = true,
+            title = "测试结果",
+            summary = message,
+            insideMargin = DpSize(16.dp, 16.dp),
+            onDismissRequest = { dialog = null },
+        ) {
             val dismiss = LocalDismissState.current
             TextButton(text = "知道了", onClick = { dismiss?.invoke(); dialog = null }, modifier = Modifier.fillMaxWidth())
         }
