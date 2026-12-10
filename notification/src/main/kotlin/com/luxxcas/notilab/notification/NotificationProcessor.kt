@@ -35,16 +35,32 @@ class NotificationProcessor(
 
     fun onNotificationPosted(sbn: StatusBarNotification, listener: NotificationListenerService) {
         val event = NotificationEventMapper.map(sbn)
-        if (event.isOngoing || event.isGroupSummary) return
+        if (event.isGroupSummary || event.marker) return
 
         val config = configRepository.snapshot()
         val now = System.currentTimeMillis()
-        val contentKey = "${event.packageName}|${event.key}|${event.title.orEmpty()}|${event.text.orEmpty().take(80)}"
-        val lastAt = recentContent[contentKey]
-        if (lastAt != null && now - lastAt < 30_000) return
-        recentContent[contentKey] = now
-        if (recentContent.size > 500) recentContent.clear()
-        if (shouldThrottle(event.key, now)) return
+        val content = event.searchableText()
+        val liveLike = event.isOngoing ||
+            event.category.equals("progress", true) ||
+            event.category.equals("transport", true) ||
+            LIVE_CONTENT.containsMatchIn(content)
+
+        // Live/progress notifications: keep the first state, then sample at most once
+        // per 30s. Semantic "key" messages from the same apps always bypass throttling.
+        if (liveLike && !IMPORTANT_CONTENT.containsMatchIn(content)) {
+            val state = liveStates.getOrPut(event.packageName + "|" + event.key) { LiveState() }
+            synchronized(state) {
+                if (now - state.lastAt < 30_000) return
+                state.lastAt = now
+                state.lastContent = content
+            }
+        } else {
+            val contentKey = "${event.packageName}|${event.key}|${content.take(120)}"
+            val lastAt = recentContent[contentKey]
+            if (lastAt != null && now - lastAt < 30_000) return
+            recentContent[contentKey] = now
+            if (recentContent.size > 500) recentContent.clear()
+        }
 
         val evaluation = engine.evaluate(event, config, selfPackage)
         recordNotification(event, evaluation.matched, evaluation.rule?.id, evaluation.rule?.name)
@@ -133,8 +149,8 @@ class NotificationProcessor(
         logRepository.append(
             LogEntry(
                 id = UUID.randomUUID().toString(),
-                at = System.currentTimeMillis(),
-                time = Instant.ofEpochMilli(System.currentTimeMillis()).toString(),
+                at = if (event.postedAt > 0) event.postedAt else System.currentTimeMillis(),
+                time = Instant.ofEpochMilli(if (event.postedAt > 0) event.postedAt else System.currentTimeMillis()).toString(),
                 packageName = event.packageName,
                 ruleId = ruleId,
                 ruleName = ruleName,
@@ -160,21 +176,22 @@ class NotificationProcessor(
             ),
         )
     }
+    private data class LiveState(var lastAt: Long = 0L, var lastContent: String = "")
+
     companion object {
         private val recentContent = java.util.concurrent.ConcurrentHashMap<String, Long>()
-        private val updateBursts = java.util.concurrent.ConcurrentHashMap<String, MutableList<Long>>()
+        private val liveStates = java.util.concurrent.ConcurrentHashMap<String, LiveState>()
 
-        /**
-         * Throttle only repeated updates to the same notification key (progress, speed,
-         * now-playing), never distinct messages from an app such as WeChat chats.
-         */
-        private fun shouldThrottle(key: String, now: Long): Boolean {
-            val times = updateBursts.getOrPut(key) { mutableListOf() }
-            return synchronized(times) {
-                times.removeAll { now - it > 10_000 }
-                times.add(now)
-                times.size > 3
-            }
-        }
+        private val LIVE_CONTENT = Regex(
+            "正在(下载|上传|同步|缓冲|加载|播放|扫描|安装|更新)|" +
+                "(下载|上传|缓冲|同步|播放|加载)中|" +
+                "进度|剩余|已用|/\s*\d+\s*(秒|分钟|小时)|" +
+                "\\d+(?:\\.\\d+)?\\s*(?:%|kb/s|mb/s|gb/s|k/s|m/s|KB|MB|GB)",
+            RegexOption.IGNORE_CASE,
+        )
+        private val IMPORTANT_CONTENT = Regex(
+            "完成|失败|错误|异常|警告|提醒|验证码|支付|到账|收款|转账|登录|" +
+                "风险|过期|断连|连接成功|已保存|已准备好|新消息|新版本",
+        )
     }
 }
