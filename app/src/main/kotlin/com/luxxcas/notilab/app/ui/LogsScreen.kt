@@ -31,7 +31,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.unit.dp
@@ -410,6 +409,18 @@ private fun RulePickerSheet(
             )
             Spacer(Modifier.height(64.dp))
         }
+    }
+}
+
+@Composable
+private fun CapsuleAction(text: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    Button(
+        onClick = onClick,
+        modifier = modifier,
+        cornerRadius = 100.dp,
+        colors = ButtonDefaults.buttonColors(),
+    ) {
+        Text(text = text, style = MiuixTheme.textStyles.body2, maxLines = 1)
     }
 }
 

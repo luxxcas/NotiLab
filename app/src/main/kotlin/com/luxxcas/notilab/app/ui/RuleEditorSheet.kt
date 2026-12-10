@@ -213,12 +213,13 @@ fun RuleEditorSheet(
             ) {
                 STEPS.forEachIndexed { index, label ->
                     Button(
-                        text = label,
                         onClick = { haptic(); step = index },
                         modifier = Modifier.weight(1f),
                         cornerRadius = 100.dp,
                         colors = if (step == index) ButtonDefaults.buttonColorsPrimary() else ButtonDefaults.buttonColors(),
-                    )
+                    ) {
+                        Text(text = label, style = MiuixTheme.textStyles.body2, maxLines = 1)
+                    }
                 }
             }
             LazyColumn(
@@ -249,12 +250,13 @@ fun RuleEditorSheet(
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 MATCH_LABELS.forEachIndexed { index, label ->
                                     Button(
-                                        text = label,
                                         onClick = { haptic(); fieldIndex = index },
                                         modifier = Modifier.weight(1f),
                                         cornerRadius = 100.dp,
                                         colors = if (fieldIndex == index) ButtonDefaults.buttonColorsPrimary() else ButtonDefaults.buttonColors(),
-                                    )
+                                    ) {
+                                        Text(text = label, style = MiuixTheme.textStyles.body2, maxLines = 1)
+                                    }
                                 }
                             }
                         }

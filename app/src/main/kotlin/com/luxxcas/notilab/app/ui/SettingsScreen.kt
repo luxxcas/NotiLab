@@ -71,12 +71,6 @@ fun SettingsScreen(
         PlatformListScreen(state, contentPadding, onSubScreenChange)
         return
     }
-    val platform = ForwardPlatforms.find(subScreen.orEmpty())
-    if (platform != null) {
-        PlatformConfigScreen(state, contentPadding, platform)
-        return
-    }
-
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val settings by state.settings.collectAsState()
@@ -488,8 +482,6 @@ private fun PlatformListScreen(
             }
         }
     }
-}
-
     selectedPlatform?.let { info ->
         PlatformConfigSheet(state = state, info = info, onDismiss = { selectedPlatform = null })
     }
