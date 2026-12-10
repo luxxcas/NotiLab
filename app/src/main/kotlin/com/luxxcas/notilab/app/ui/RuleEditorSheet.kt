@@ -324,33 +324,15 @@ fun RuleEditorSheet(
                                 summary = LOGIC_LABELS[logicIndex],
                                 entry = logicMenu,
                             )
-                            Text(
-                                text = "默认任意一个关键词命中即可，也可改为全部命中",
-                                style = MiuixTheme.textStyles.footnote1,
-                                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-                            )
                             OverlayDropdownMenu(
-                                title = "通知类别",
+                                title = "通知类别\n通知类别由发送方标记；不确定时选择“不限”",
                                 summary = categorySummary,
                                 entry = categoryMenu,
                             )
-                            Text(
-                                text = "通知类别由发送方标记；不确定时选择“不限”",
-                                style = MiuixTheme.textStyles.footnote1,
-                                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-                            )
                             OverlayDropdownMenu(
-                                title = "优先级",
+                                title = "优先级\n多条规则同时命中时，数字越小越优先；0 为最高",
                                 summary = (priority.toIntOrNull() ?: 0).toString(),
                                 entry = priorityMenu,
-                            )
-                            Text(
-                                text = "多条规则同时命中时，数字越小越优先；0 为最高",
-                                style = MiuixTheme.textStyles.footnote1,
-                                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
                             )
                         }
                     }
