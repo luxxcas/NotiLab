@@ -50,7 +50,7 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.Back
-import top.yukonga.miuix.kmp.icon.symbol.Delete
+import top.yukonga.miuix.kmp.icon.symbol.Close3
 import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 
 @Composable
@@ -85,7 +85,7 @@ fun BackIcon() {
 @Composable
 fun DeleteIcon() {
     Image(
-        painter = rememberSymbolPainter(MiuixIcons.Symbol.Delete),
+        painter = rememberSymbolPainter(MiuixIcons.Symbol.Close3),
         contentDescription = "删除",
     )
 }
@@ -205,7 +205,13 @@ fun AppPickerSheet(
     val allSelected = filtered.isNotEmpty() && filtered.all { it.packageName in selected }
     OverlayBottomSheet(show = true, title = title, onDismissRequest = onDismiss) {
         Column(modifier = Modifier.padding(horizontal = 16.dp)) {
-            TextField(value = search, onValueChange = { search = it }, label = "搜索应用", modifier = Modifier.fillMaxWidth())
+            TextField(
+                value = search,
+                onValueChange = { search = it },
+                label = "搜索应用",
+                cornerRadius = 100.dp,
+                modifier = Modifier.fillMaxWidth(),
+            )
             Spacer(Modifier.height(16.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(text = "显示系统服务", style = top.yukonga.miuix.kmp.theme.MiuixTheme.textStyles.body2, modifier = Modifier.weight(1f))

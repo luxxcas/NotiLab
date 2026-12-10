@@ -33,8 +33,17 @@ class NotificationProcessor(
             ?: error("NotificationManager unavailable")
 
     fun onNotificationPosted(sbn: StatusBarNotification, listener: NotificationListenerService) {
-        val config = configRepository.snapshot()
         val event = NotificationEventMapper.map(sbn)
+        if (event.isOngoing || event.isGroupSummary) return
+
+        val config = configRepository.snapshot()
+        val now = System.currentTimeMillis()
+        val contentKey = "${event.packageName}|${event.key}|${event.title.orEmpty()}|${event.text.orEmpty().take(80)}"
+        val lastAt = recentContent[contentKey]
+        if (lastAt != null && now - lastAt < 30_000) return
+        recentContent[contentKey] = now
+        if (recentContent.size > 500) recentContent.clear()
+
         val evaluation = engine.evaluate(event, config, selfPackage)
         recordNotification(event, evaluation.matched, evaluation.rule?.id, evaluation.rule?.name)
         logRepository.pruneBefore(
@@ -43,6 +52,11 @@ class NotificationProcessor(
         if (!evaluation.matched) return
 
         record(evaluation, event.packageName, "命中", evaluation.reasons.joinToString(" · "))
+
+        if (evaluation.passthroughForward) {
+            dispatchForward(event, evaluation, config)
+            return
+        }
 
         if (config.settings.shadowMode) {
             record(evaluation, event.packageName, "影子模式", "仅记录，未改动通知")
@@ -142,5 +156,8 @@ class NotificationProcessor(
                 detail = detail,
             ),
         )
+    }
+    companion object {
+        private val recentContent = java.util.concurrent.ConcurrentHashMap<String, Long>()
     }
 }

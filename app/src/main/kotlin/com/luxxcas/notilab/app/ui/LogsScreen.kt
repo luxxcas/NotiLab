@@ -1,7 +1,11 @@
 package com.luxxcas.notilab.app.ui
 
 import androidx.compose.animation.animateContentSize
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -27,11 +31,17 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.unit.dp
 import com.luxxcas.notilab.app.AppState
+import com.luxxcas.notilab.core.model.LogEntry
 import com.luxxcas.notilab.core.model.Rule
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import top.yukonga.miuix.kmp.basic.Button
+import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.Checkbox
 import top.yukonga.miuix.kmp.basic.NumberPicker
@@ -80,14 +90,14 @@ fun LogsScreen(
     }
 
     var query by remember { mutableStateOf("") }
-    var showMore by remember { mutableStateOf(false) }
-    var showAppFilter by remember { mutableStateOf(false) }
+        var showAppFilter by remember { mutableStateOf(false) }
     var showRuleFilter by remember { mutableStateOf(false) }
     var showDatePicker by remember { mutableStateOf(false) }
     var selectedApps by remember { mutableStateOf(setOf<String>()) }
     var selectedRules by remember { mutableStateOf(setOf<String>()) }
     var dateTouched by remember { mutableStateOf(false) }
     var dateSelected by remember { mutableStateOf(false) }
+    var aggregated by remember { mutableStateOf(false) }
 
     val oldest = remember(logs) {
         logs.filter { it.stage == "通知" }.minOfOrNull { it.at } ?: System.currentTimeMillis() - 7L * 24 * 60 * 60 * 1000
@@ -124,6 +134,16 @@ fun LogsScreen(
         entry.stage == "通知" && textHit && appHit && ruleHit && timeHit
     }
 
+    data class LogView(val entry: LogEntry, val count: Int)
+
+    val views = if (aggregated) {
+        visible.groupBy { it.packageName }
+            .map { (_, items) -> LogView(items.first(), items.size) }
+            .sortedByDescending { it.count }
+    } else {
+        visible.map { LogView(it, 1) }
+    }
+
     fun resetFilters() {
         query = ""
         selectedApps = emptySet()
@@ -151,44 +171,33 @@ fun LogsScreen(
                         value = query,
                         onValueChange = { query = it },
                         label = "搜索应用或通知内容",
+                        cornerRadius = 100.dp,
                         modifier = Modifier.fillMaxWidth(),
                     )
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        PlainTextAction(
-                            text = if (showMore) "收起更多筛选" else "更多筛选",
-                            onClick = { haptic(); showMore = !showMore },
+                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        CapsuleAction(
+                            text = if (selectedApps.isEmpty()) "应用" else "应用(${selectedApps.size})",
+                            onClick = { haptic(); showAppFilter = true },
                             modifier = Modifier.weight(1f),
                         )
-                        PlainTextAction(
-                            text = if (managing) "退出管理" else "管理记录",
-                            onClick = { haptic(); onManagingChange(!managing); if (managing) selectedIds = emptySet() },
+                        CapsuleAction(
+                            text = if (selectedRules.isEmpty()) "规则" else "规则(${selectedRules.size})",
+                            onClick = { haptic(); showRuleFilter = true },
+                            modifier = Modifier.weight(1f),
+                        )
+                        CapsuleAction(
+                            text = if (dateSelected) "日期（${compactDate.format(startMs)}-${compactDate.format(endMs)}）" else "日期",
+                            onClick = { haptic(); showDatePicker = true },
+                            modifier = Modifier.weight(1f),
+                        )
+                        CapsuleAction(
+                            text = "重置",
+                            onClick = { resetFilters() },
+                            modifier = Modifier.weight(1f),
                         )
                     }
-                    if (showMore) {
-                        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                            PlainTextAction(
-                                text = if (selectedApps.isEmpty()) "应用" else "应用(${selectedApps.size})",
-                                onClick = { haptic(); showAppFilter = true },
-                                modifier = Modifier.weight(1f),
-                            )
-                            PlainTextAction(
-                                text = if (selectedRules.isEmpty()) "规则" else "规则(${selectedRules.size})",
-                                onClick = { haptic(); showRuleFilter = true },
-                                modifier = Modifier.weight(1f),
-                            )
-                        }
-                        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                            PlainTextAction(
-                                text = if (dateSelected) "日期（${compactDate.format(startMs)}-${compactDate.format(endMs)}）" else "日期",
-                                onClick = { haptic(); showDatePicker = true },
-                                modifier = Modifier.weight(1f),
-                            )
-                            PlainTextAction(
-                                text = "重置筛选",
-                                onClick = { resetFilters() },
-                                modifier = Modifier.weight(1f),
-                            )
-                        }
+                    if (aggregated) {
+                        PlainTextAction(text = "取消聚合", onClick = { haptic(); aggregated = false })
                     }
                 }
         }
@@ -205,7 +214,8 @@ fun LogsScreen(
             }
         }
 
-        items(items = visible, key = { it.id }) { entry ->
+        items(items = views, key = { "${it.entry.packageName}-${it.entry.id}" }) { view ->
+            val entry = view.entry
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
@@ -235,9 +245,30 @@ fun LogsScreen(
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
-                        verticalAlignment = Alignment.CenterVertically,
+                        verticalAlignment = Alignment.Top,
                     ) {
-                        appIcons[entry.packageName]?.let { AppIcon(it, 40.dp) }
+                        appIcons[entry.packageName]?.let { icon ->
+                            val iconInteraction = remember { MutableInteractionSource() }
+                            Box(modifier = Modifier.clickable(
+                                interactionSource = iconInteraction,
+                                indication = null,
+                                onClick = { haptic(); aggregated = !aggregated },
+                            )) {
+                                AppIcon(icon, 40.dp)
+                                if (view.count > 1) {
+                                    Text(
+                                        text = view.count.toString(),
+                                        style = MiuixTheme.textStyles.footnote1,
+                                        color = MiuixTheme.colorScheme.onPrimary,
+                                        modifier = Modifier
+                                            .clip(CircleShape)
+                                            .background(MiuixTheme.colorScheme.primary)
+                                            .padding(horizontal = 5.dp, vertical = 2.dp)
+                                            .align(Alignment.TopEnd),
+                                    )
+                                }
+                            }
+                        }
                         Column(modifier = Modifier.weight(1f)) {
                             Row(verticalAlignment = Alignment.Top) {
                                 Text(

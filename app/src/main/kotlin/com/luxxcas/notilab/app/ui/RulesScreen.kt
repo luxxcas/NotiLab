@@ -24,6 +24,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.unit.dp
 import com.luxxcas.notilab.app.AppState
 import com.luxxcas.notilab.core.model.Condition
@@ -71,19 +73,12 @@ fun RulesScreen(
                     text = "规则",
                     insideMargin = PaddingValues(start = 4.dp, end = 4.dp, top = 4.dp, bottom = 8.dp),
                 )
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        text = "每条规则决定监听谁、命中什么、做什么；未选来源应用即监听全部。",
-                        style = MiuixTheme.textStyles.footnote1,
-                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                        modifier = Modifier.weight(1f),
-                    )
-                    Spacer(Modifier.width(8.dp))
-                    PlainTextAction(
-                        text = if (managing) "退出管理" else "管理规则",
-                        onClick = { haptic(); onManagingChange(!managing); if (managing) selectedIds = emptySet() },
-                    )
-                }
+                Text(
+                    text = "新建规则来决定监听什么应用，命中什么词，执行什么动作",
+                    style = MiuixTheme.textStyles.footnote1,
+                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                    modifier = Modifier.padding(horizontal = 4.dp),
+                )
             }
 
             if (rules.isEmpty()) {
@@ -121,6 +116,8 @@ fun RulesScreen(
                 Card(
                         modifier = Modifier.weight(1f),
                         insideMargin = PaddingValues(16.dp),
+                        onClick = { haptic(); onEdit(rule.id) },
+                        showIndication = false,
                     ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Column(modifier = Modifier.weight(1f)) {
@@ -155,14 +152,6 @@ fun RulesScreen(
                             onCheckedChange = { haptic(); state.toggleRule(rule.id, it) },
                         )
                     }
-                    Spacer(Modifier.height(12.dp))
-                    HorizontalDivider(color = MiuixTheme.colorScheme.dividerLine)
-                    Spacer(Modifier.height(12.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                        PlainTextAction(text = "编辑", onClick = { haptic(); onEdit(rule.id) }, modifier = Modifier.weight(1f))
-                        PlainTextAction(text = "复制", onClick = { haptic(); state.duplicateRule(rule.id) }, modifier = Modifier.weight(1f))
-                        PlainTextAction(text = "删除", onClick = { haptic(); state.deleteRule(rule.id) }, modifier = Modifier.weight(1f))
-                    }
                 }
                 }
             }
@@ -178,6 +167,8 @@ fun RulesScreen(
             Image(
                 painter = rememberSymbolPainter(MiuixIcons.Symbol.Add),
                 contentDescription = "新建规则",
+                modifier = Modifier.size(24.dp),
+                colorFilter = ColorFilter.tint(Color.White),
             )
         }
         }

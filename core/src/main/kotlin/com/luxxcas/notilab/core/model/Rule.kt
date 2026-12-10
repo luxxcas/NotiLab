@@ -14,6 +14,8 @@ data class Rule(
     val priority: Int = 0,
     /** Platform ids selected by the user; forwarding happens only for these. */
     val forwardPlatforms: Set<String> = emptySet(),
+    /** Forward without changing, suppressing or reposting the local notification. */
+    val forwardOnly: Boolean = false,
 )
 
 @Serializable

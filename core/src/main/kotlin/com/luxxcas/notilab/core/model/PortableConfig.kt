@@ -7,4 +7,5 @@ import kotlinx.serialization.Serializable
 data class PortableConfig(
     val rules: List<Rule> = emptyList(),
     val platforms: Map<String, PlatformForwardConfig> = emptyMap(),
+    val logs: List<LogEntry> = emptyList(),
 )

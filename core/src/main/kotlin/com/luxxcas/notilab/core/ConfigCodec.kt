@@ -20,17 +20,22 @@ object ConfigCodec {
 
     fun encode(config: AppConfig): String = json.encodeToString(config)
 
-    fun encodePortable(config: AppConfig, includePlatforms: Boolean = true): String = json.encodeToString(
+    fun encodePortable(
+        config: AppConfig,
+        logs: List<LogEntry> = emptyList(),
+        includeRules: Boolean = true,
+        includePlatforms: Boolean = true,
+        includeLogs: Boolean = false,
+    ): String = json.encodeToString(
         PortableConfig(
-            rules = config.rules,
+            rules = if (includeRules) config.rules else emptyList(),
             platforms = if (includePlatforms) config.forwarding.platforms else emptyMap(),
+            logs = if (includeLogs) logs else emptyList(),
         ),
     )
 
     fun decodePortable(raw: String): PortableConfig = json.decodeFromString(raw)
 
-    fun encodeLogs(logs: List<LogEntry>): String =
-        json.encodeToString(ListSerializer(LogEntry.serializer()), logs)
 
     fun decode(raw: String): AppConfig {
         val decoded = json.decodeFromString<AppConfig>(raw)

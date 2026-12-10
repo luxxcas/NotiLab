@@ -11,12 +11,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.vectorResource
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.Modifier
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -31,6 +33,7 @@ import top.yukonga.miuix.kmp.basic.NavigationBarDefaults
 import top.yukonga.miuix.kmp.basic.NavigationBarItem
 import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.basic.SmallTopAppBar
+import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.SelectAll
@@ -56,14 +59,7 @@ fun AppRoot(state: AppState) {
         Scaffold(
             containerColor = MiuixTheme.colorScheme.background,
             topBar = {
-                if (editing != null) {
-                    SmallTopAppBar(
-                        color = MiuixTheme.colorScheme.background,
-                        titleColor = MiuixTheme.colorScheme.onBackground,
-                        title = "规则编辑",
-                        navigationIcon = { IconButton(onClick = { editing = null }) { BackIcon() } },
-                    )
-                } else if (settingsSubScreen != null) {
+                if (settingsSubScreen != null) {
                     SmallTopAppBar(
                         color = MiuixTheme.colorScheme.background,
                         titleColor = MiuixTheme.colorScheme.onBackground,
@@ -108,6 +104,14 @@ fun AppRoot(state: AppState) {
                                 }) {
                                     Image(painter = rememberSymbolPainter(MiuixIcons.Symbol.Close3), contentDescription = "取消")
                                 }
+                            } else if (tab == 0 || tab == 1) {
+                                PlainTextAction(
+                                    text = if (tab == 0) "管理规则" else "管理记录",
+                                    onClick = {
+                                        hapticFeedback.performHapticFeedback(HapticFeedbackType.Confirm)
+                                        managing = true
+                                    },
+                                )
                             }
                         },
                     )
@@ -155,16 +159,8 @@ fun AppRoot(state: AppState) {
                     .nestedScroll(scrollBehavior.nestedScrollConnection),
             ) {
                 val currentEditor = editing
-                if (currentEditor != null) {
-                    RuleEditorScreen(
-                        state = state,
-                        ruleId = currentEditor,
-                        contentPadding = padding,
-                        onDone = { editing = null },
-                    )
-                } else {
-                    when (tab) {
-                        0 -> RulesScreen(
+                when (tab) {
+                    0 -> RulesScreen(
                             state = state,
                             contentPadding = padding,
                             onCreate = { editing = "new" },
@@ -186,18 +182,27 @@ fun AppRoot(state: AppState) {
                             subScreen = settingsSubScreen,
                             onSubScreenChange = { settingsSubScreen = it },
                         )
-                    }
+                }
+                if (currentEditor != null) {
+                    RuleEditorSheet(
+                        state = state,
+                        ruleId = currentEditor,
+                        onDismiss = { editing = null },
+                    )
                 }
             }
         }
 
         if (!settings.privacyAccepted) {
-            WindowDialog(
-                show = true,
-                title = "隐私说明",
-                summary = "NotiLab 只在本机读取通知并按规则改写。规则、记录和凭证都保存在本机。\n\n如果担心隐私，可以关闭本 App 的联网权限，继续纯本地使用；但关闭联网后，转发功能将无法使用。",
-                onDismissRequest = {},
-            ) {
+            WindowDialog(show = true, title = "隐私说明", onDismissRequest = {}) {
+                Text(
+                    text = "NotiLab 仅在本机读取和处理通知内容，用于按规则改写通知。规则、记录及平台配置均保存在本机。\n\n" +
+                        "如需限制联网，可关闭本应用的联网权限并继续使用本地功能；关闭联网后，通知转发不可用。\n\n" +
+                        "通知使用权可随时在系统设置中关闭。",
+                    style = MiuixTheme.textStyles.body2,
+                    textAlign = TextAlign.Start,
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                )
                 TextButton(
                     text = "我已知晓并继续",
                     onClick = { state.updateSettings { it.copy(privacyAccepted = true) } },

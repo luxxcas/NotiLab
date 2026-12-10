@@ -17,6 +17,7 @@ data class Evaluation(
     val text: String? = null,
     val channelId: String? = null,
     val forwardPlaceholder: Boolean = false,
+    val passthroughForward: Boolean = false,
     val reasons: List<String> = emptyList(),
 ) {
     companion object {
@@ -43,6 +44,16 @@ class RuleEngine {
         for (rule in ordered) {
             if (rule.sourcePackages.isNotEmpty() && event.packageName !in rule.sourcePackages) continue
             if (!matches(rule.condition, event)) continue
+
+            if (rule.forwardOnly) {
+                return Evaluation(
+                    matched = true,
+                    rule = rule,
+                    forwardPlaceholder = rule.actions.any { it is RuleAction.Forward },
+                    passthroughForward = true,
+                    reasons = listOf("matched:${rule.id}", "forward-only"),
+                )
+            }
 
             val suppress = rule.actions.any { it is RuleAction.Suppress }
             val rewrite = rule.actions.filterIsInstance<RuleAction.Rewrite>().firstOrNull()

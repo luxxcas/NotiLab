@@ -27,6 +27,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
@@ -96,8 +97,14 @@ fun SettingsScreen(
     var dialog by remember { mutableStateOf<Pair<String, String>?>(null) }
     var updateDialog by remember { mutableStateOf<Pair<String, String>?>(null) }
     var showRetentionPicker by remember { mutableStateOf(false) }
+    var pendingExportRules by remember { mutableStateOf(true) }
     var pendingExportPlatforms by remember { mutableStateOf(true) }
+    var pendingExportLogs by remember { mutableStateOf(false) }
+    var pendingImportRules by remember { mutableStateOf(true) }
     var pendingImportPlatforms by remember { mutableStateOf(true) }
+    var showCustomDaysDialog by remember { mutableStateOf(false) }
+    var retentionDraft by remember(settings.logRetentionDays) { mutableIntStateOf(settings.logRetentionDays) }
+    var customDaysInput by remember { mutableStateOf("") }
     var showImportDialog by remember { mutableStateOf(false) }
     var showExportDialog by remember { mutableStateOf(false) }
 
@@ -130,21 +137,15 @@ fun SettingsScreen(
         uri?.let {
             val raw = context.contentResolver.openInputStream(it)?.bufferedReader()?.use { reader -> reader.readText() }
             if (raw != null) {
-                val result = state.importConfig(raw, pendingImportPlatforms)
+                val result = state.importConfig(raw, pendingImportRules, pendingImportPlatforms)
                 dialog = "导入配置" to if (result.isSuccess) "导入成功。" else "导入失败：${result.exceptionOrNull()?.message.orEmpty()}"
             }
         }
     }
     val exportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri: Uri? ->
         uri?.let {
-            context.contentResolver.openOutputStream(it)?.bufferedWriter()?.use { writer -> writer.write(state.exportConfig(pendingExportPlatforms)) }
+            context.contentResolver.openOutputStream(it)?.bufferedWriter()?.use { writer -> writer.write(state.exportData(pendingExportRules, pendingExportPlatforms, pendingExportLogs)) }
             dialog = "导出" to "已导出到所选位置。"
-        }
-    }
-    val logExportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri: Uri? ->
-        uri?.let {
-            context.contentResolver.openOutputStream(it)?.bufferedWriter()?.use { writer -> writer.write(state.exportLogs()) }
-            dialog = "导出通知记录" to "已导出到所选位置。"
         }
     }
 
@@ -229,14 +230,11 @@ fun SettingsScreen(
 
         item {
             MiuixGroup("导入导出") {
-                ArrowPreference(title = "导入", summary = "从 JSON 文件恢复规则或平台配置", onClick = {
+                ArrowPreference(title = "导入", summary = "导入JSON文件，恢复规则、平台配置", onClick = {
                     haptic(); showImportDialog = true
                 })
-                ArrowPreference(title = "导出", summary = "导出规则或通知记录", onClick = {
+                ArrowPreference(title = "导出", summary = "导出JSON文件，备份规则、平台配置、通知记录", onClick = {
                     haptic(); showExportDialog = true
-                })
-                ArrowPreference(title = "通知记录导出", summary = "把历史通知导出为 JSON 文件", onClick = {
-                    haptic(); logExportLauncher.launch("notilab-logs.json")
                 })
             }
         }
@@ -251,14 +249,14 @@ fun SettingsScreen(
                 ArrowPreference(title = "隐私说明", summary = "通知内容仅在本机处理", onClick = {
                     haptic()
                     dialog = "隐私说明" to (
-                        "担心隐私的话，可以关闭本 App 的联网权限，继续纯本地使用：规则改写和通知记录都不需要联网。\n\n" +
-                            "不过关闭联网后，转发功能将无法使用。\n\n" +
-                            "规则、记录和凭证都保存在本机；通知使用权也可以随时在系统设置中关闭。"
+                        "NotiLab 仅在本机读取和处理通知内容，用于按规则改写通知。规则、记录及平台配置均保存在本机。\n\n" +
+                            "如需限制联网，可关闭本应用的联网权限并继续使用本地功能；关闭联网后，通知转发不可用。\n\n" +
+                            "通知使用权可随时在系统设置中关闭。"
                         )
                 })
                 ArrowPreference(title = "关于", summary = "github.com/luxxcas/NotiLab", onClick = {
                     haptic()
-                    dialog = "关于 NotiLab" to "项目地址：github.com/luxxcas/NotiLab"
+                    dialog = "关于 NotiLab" to "github.com/luxxcas/NotiLab"
                 })
                 ArrowPreference(title = "检查更新", summary = "当前版本 $versionName · 点击检查", onClick = { haptic(); checkUpdate() })
             }
@@ -273,14 +271,57 @@ fun SettingsScreen(
         ) {
             Column(Modifier.padding(horizontal = 16.dp)) {
                 NumberPicker(
-                    value = settings.logRetentionDays,
-                    onValueChange = { state.updateSettings { current -> current.copy(logRetentionDays = it) } },
+                    value = retentionDraft,
+                    onValueChange = { value ->
+                        retentionDraft = value
+                        state.updateSettings { current -> current.copy(logRetentionDays = value) }
+                    },
                     range = 1..30,
                     label = { "$it 天" },
                     modifier = Modifier.fillMaxWidth(),
                 )
-                Spacer(Modifier.height(32.dp))
+                TextButton(
+                    text = "X天（自定义）",
+                    onClick = {
+                        haptic()
+                        customDaysInput = settings.logRetentionDays.toString()
+                        showCustomDaysDialog = true
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                Spacer(Modifier.height(64.dp))
             }
+        }
+    }
+
+    if (showCustomDaysDialog) {
+        WindowDialog(
+            show = true,
+            title = "自定义保存天数",
+            summary = "请输入 1 到 3650 之间的天数。",
+            onDismissRequest = { showCustomDaysDialog = false },
+        ) {
+            val dismiss = LocalDismissState.current
+            TextField(
+                value = customDaysInput,
+                onValueChange = { customDaysInput = it },
+                label = "天数",
+                modifier = Modifier.fillMaxWidth(),
+            )
+            TextButton(
+                text = "确定",
+                onClick = {
+                    haptic()
+                    val days = customDaysInput.toIntOrNull()?.coerceIn(1, 3650)
+                    if (days != null) {
+                        retentionDraft = days
+                        state.updateSettings { it.copy(logRetentionDays = days) }
+                    }
+                    dismiss?.invoke()
+                    showCustomDaysDialog = false
+                },
+                modifier = Modifier.fillMaxWidth(),
+            )
         }
     }
 
@@ -288,23 +329,31 @@ fun SettingsScreen(
         WindowDialog(
             show = true,
             title = "导入",
-            summary = "选择要导入的内容。凭证不会被导入，请在设置中重新填写。",
+            summary = "导入JSON文件，恢复规则、平台配置",
             onDismissRequest = { showImportDialog = false },
         ) {
             val dismiss = LocalDismissState.current
             TextButton(
-                text = "导入（仅规则）",
+                text = "仅规则",
                 onClick = {
-                    haptic(); dismiss?.invoke(); pendingImportPlatforms = false
+                    haptic(); dismiss?.invoke(); pendingImportRules = true; pendingImportPlatforms = false
                     importLauncher.launch(arrayOf("application/json", "text/plain"))
                     showImportDialog = false
                 },
                 modifier = Modifier.fillMaxWidth(),
             )
             TextButton(
-                text = "导入（含平台配置）",
+                text = "仅平台配置",
                 onClick = {
-                    haptic(); dismiss?.invoke(); pendingImportPlatforms = true
+                    haptic(); dismiss?.invoke(); pendingImportRules = false; pendingImportPlatforms = true
+                    importLauncher.launch(arrayOf("application/json", "text/plain"))
+                    showImportDialog = false
+                },
+            )
+            TextButton(
+                text = "规则+平台配置",
+                onClick = {
+                    haptic(); dismiss?.invoke(); pendingImportRules = true; pendingImportPlatforms = true
                     importLauncher.launch(arrayOf("application/json", "text/plain"))
                     showImportDialog = false
                 },
@@ -316,24 +365,40 @@ fun SettingsScreen(
         WindowDialog(
             show = true,
             title = "导出",
-            summary = "选择要导出的内容。凭证不会被导出。",
+            summary = "导出JSON文件，备份规则、平台配置、通知记录",
             onDismissRequest = { showExportDialog = false },
         ) {
             val dismiss = LocalDismissState.current
             TextButton(
-                text = "导出（仅规则）",
+                text = "仅规则",
                 onClick = {
-                    haptic(); dismiss?.invoke(); pendingExportPlatforms = false
+                    haptic(); dismiss?.invoke(); pendingExportRules = true; pendingExportPlatforms = false; pendingExportLogs = false
                     exportLauncher.launch("notilab-rules.json")
                     showExportDialog = false
                 },
                 modifier = Modifier.fillMaxWidth(),
             )
             TextButton(
-                text = "导出（含平台配置）",
+                text = "仅平台配置",
                 onClick = {
-                    haptic(); dismiss?.invoke(); pendingExportPlatforms = true
+                    haptic(); dismiss?.invoke(); pendingExportRules = false; pendingExportPlatforms = true; pendingExportLogs = false
+                    exportLauncher.launch("notilab-platforms.json")
+                    showExportDialog = false
+                },
+            )
+            TextButton(
+                text = "规则+平台配置",
+                onClick = {
+                    haptic(); dismiss?.invoke(); pendingExportRules = true; pendingExportPlatforms = true; pendingExportLogs = false
                     exportLauncher.launch("notilab-rules-and-platforms.json")
+                    showExportDialog = false
+                },
+            )
+            TextButton(
+                text = "通知记录",
+                onClick = {
+                    haptic(); dismiss?.invoke(); pendingExportRules = false; pendingExportPlatforms = false; pendingExportLogs = true
+                    exportLauncher.launch("notilab-logs.json")
                     showExportDialog = false
                 },
                 modifier = Modifier.fillMaxWidth(),
@@ -342,8 +407,27 @@ fun SettingsScreen(
     }
 
     dialog?.let { (title, summary) ->
-        WindowDialog(show = true, title = title, summary = summary, onDismissRequest = { dialog = null }) {
+        WindowDialog(show = true, title = title, onDismissRequest = { dialog = null }) {
             val dismiss = LocalDismissState.current
+            Text(
+                text = summary,
+                style = MiuixTheme.textStyles.body2,
+                textAlign = TextAlign.Start,
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+            )
+            if (title == "关于 NotiLab") {
+                PlainTextAction(
+                    text = summary,
+                    onClick = {
+                        haptic()
+                        context.startActivity(
+                            Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/luxxcas/NotiLab"))
+                                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                        )
+                    },
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                )
+            }
             TextButton(text = "知道了", onClick = { dismiss?.invoke(); dialog = null }, modifier = Modifier.fillMaxWidth())
         }
     }
@@ -374,6 +458,7 @@ private fun PlatformListScreen(
     onSubScreenChange: (String?) -> Unit,
 ) {
     val forwarding by state.forwarding.collectAsState()
+    var selectedPlatform by remember { mutableStateOf<ForwardPlatformInfo?>(null) }
     LazyColumn(
         modifier = Modifier.fillMaxWidth(),
         contentPadding = PaddingValues(
@@ -397,7 +482,7 @@ private fun PlatformListScreen(
                     ArrowPreference(
                         title = info.name,
                         summary = if (configured) "已配置" else "点击配置",
-                        onClick = { onSubScreenChange(info.id) },
+                        onClick = { selectedPlatform = info },
                     )
                 }
             }
@@ -405,42 +490,57 @@ private fun PlatformListScreen(
     }
 }
 
+    selectedPlatform?.let { info ->
+        PlatformConfigSheet(state = state, info = info, onDismiss = { selectedPlatform = null })
+    }
+}
+
 @Composable
-private fun PlatformConfigScreen(
+private fun PlatformConfigSheet(
     state: AppState,
-    contentPadding: PaddingValues,
     info: ForwardPlatformInfo,
+    onDismiss: () -> Unit,
 ) {
+    val context = LocalContext.current
     val forwarding by state.forwarding.collectAsState()
+    val settings by state.settings.collectAsState()
+    val haptic = rememberActionHaptics(settings.hapticEnabled)
     var credentialInput by remember(info.id) { mutableStateOf(state.credential(info.id, info.credentialField)) }
     var secretInput by remember(info.id) { mutableStateOf(info.secretField?.let { state.credential(info.id, it) }.orEmpty()) }
     var dialog by remember { mutableStateOf<String?>(null) }
     val config = forwarding.platforms[info.id] ?: PlatformForwardConfig()
     var targetInput by remember(info.id, config.target) { mutableStateOf(config.target) }
 
-    LazyColumn(
-        modifier = Modifier.fillMaxWidth(),
-        contentPadding = PaddingValues(
-            top = contentPadding.calculateTopPadding() + 12.dp,
-            bottom = contentPadding.calculateBottomPadding() + 64.dp,
-            start = 16.dp,
-            end = 16.dp,
-        ),
+    OverlayBottomSheet(
+        show = true,
+        title = info.name,
+        startAction = {
+            PlainTextAction(text = "×", onClick = { haptic(); onDismiss() }, style = MiuixTheme.textStyles.headline1)
+        },
+        endAction = {
+            PlainTextAction(
+                text = "✓",
+                onClick = {
+                    haptic()
+                    state.setCredential(info.id, info.credentialField, credentialInput)
+                    info.secretField?.let { state.setCredential(info.id, it, secretInput) }
+                    state.updatePlatform(info.id) { it.copy(target = targetInput.trim(), enabled = true) }
+                    onDismiss()
+                },
+                style = MiuixTheme.textStyles.headline1,
+            )
+        },
+        onDismissRequest = onDismiss,
     ) {
-        item {
-            MiuixGroup(info.name) {
+        Column(Modifier.padding(horizontal = 16.dp)) {
+            MiuixGroup(info.name, insideMargin = PaddingValues(16.dp)) {
                 SwitchPreference(
                     checked = config.enabled,
-                    onCheckedChange = { checked -> state.updatePlatform(info.id) { it.copy(enabled = checked) } },
+                    onCheckedChange = { checked -> haptic(); state.updatePlatform(info.id) { it.copy(enabled = checked) } },
                     title = "启用此平台",
                     summary = "关闭后规则即使勾选也不会发送",
                 )
-                TextField(
-                    value = credentialInput,
-                    onValueChange = { credentialInput = it },
-                    label = info.credentialLabel,
-                    modifier = Modifier.fillMaxWidth(),
-                )
+                TextField(value = credentialInput, onValueChange = { credentialInput = it }, label = info.credentialLabel, modifier = Modifier.fillMaxWidth())
                 Text(
                     text = info.credentialHint,
                     style = MiuixTheme.textStyles.footnote1,
@@ -448,21 +548,11 @@ private fun PlatformConfigScreen(
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
                 )
                 if (info.secretField != null) {
-                    TextField(
-                        value = secretInput,
-                        onValueChange = { secretInput = it },
-                        label = "加签密钥（可选）",
-                        modifier = Modifier.fillMaxWidth(),
-                    )
+                    TextField(value = secretInput, onValueChange = { secretInput = it }, label = "加签密钥（可选）", modifier = Modifier.fillMaxWidth())
                 }
                 val targetLabel = info.targetLabel
                 if (targetLabel != null) {
-                    TextField(
-                        value = targetInput,
-                        onValueChange = { targetInput = it },
-                        label = targetLabel,
-                        modifier = Modifier.fillMaxWidth(),
-                    )
+                    TextField(value = targetInput, onValueChange = { targetInput = it }, label = targetLabel, modifier = Modifier.fillMaxWidth())
                     Text(
                         text = info.targetHint.orEmpty(),
                         style = MiuixTheme.textStyles.footnote1,
@@ -475,38 +565,28 @@ private fun PlatformConfigScreen(
                         items = info.modes.map { it.second },
                         selectedIndex = info.modes.indexOfFirst { it.first == config.mode.ifBlank { info.modes.first().first } }.coerceAtLeast(0),
                         title = "发送模式",
-                        onSelectedIndexChange = { index ->
-                            state.updatePlatform(info.id) { it.copy(mode = info.modes[index].first) }
-                        },
+                        onSelectedIndexChange = { index -> haptic(); state.updatePlatform(info.id) { it.copy(mode = info.modes[index].first) } },
                     )
                 }
                 OverlayDropdownPreference(
                     items = info.contentTypes.map { it.second },
                     selectedIndex = info.contentTypes.indexOfFirst { it.first == config.contentType }.coerceAtLeast(0),
                     title = "内容格式",
-                    onSelectedIndexChange = { index ->
-                        state.updatePlatform(info.id) { it.copy(contentType = info.contentTypes[index].first) }
-                    },
+                    onSelectedIndexChange = { index -> haptic(); state.updatePlatform(info.id) { it.copy(contentType = info.contentTypes[index].first) } },
                 )
                 TextButton(
                     text = "保存并测试发送",
                     onClick = {
+                        haptic()
                         state.setCredential(info.id, info.credentialField, credentialInput)
                         info.secretField?.let { state.setCredential(info.id, it, secretInput) }
                         state.updatePlatform(info.id) { it.copy(target = targetInput.trim(), enabled = true) }
-                        state.testForwarding(info.id) { results ->
-                            dialog = results.joinToString("\n") { it.detail }
-                        }
+                        state.testForwarding(info.id) { results -> dialog = results.joinToString("\n") { it.detail } }
                     },
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
                 )
-                Text(
-                    text = "凭证仅保存在本机加密存储，不随配置导出。",
-                    style = MiuixTheme.textStyles.footnote1,
-                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-                )
             }
+            Spacer(Modifier.height(64.dp))
         }
     }
 
