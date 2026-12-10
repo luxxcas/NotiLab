@@ -537,7 +537,7 @@ private fun DatePickers(
     year: Int, onYear: (Int) -> Unit,
     month: Int, onMonth: (Int) -> Unit,
     day: Int, onDay: (Int) -> Unit,
-    haptic: () -> Unit,
+    wheelHaptic: () -> Unit,
 ) {
     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
         NumberPicker(value = year, onValueChange = { wheelHaptic(); onYear(it) }, range = 2020..2035, label = { "$it" }, visibleItemCount = 3, modifier = Modifier.weight(1.2f))
