@@ -119,7 +119,7 @@ fun AppRoot(state: AppState) {
                                 }
                             }
                         },
-                    )                    )
+                    )
                 }
             },
             bottomBar = {

@@ -177,7 +177,7 @@ fun RuleEditorSheet(
         items = CATEGORY_OPTIONS.mapIndexed { index, (_, label) ->
             DropdownItem(text = label, selected = index == categoryIndex, onClick = { haptic(); categories = CATEGORY_OPTIONS[index].first })
         } + listOf(
-            DropdownItem(text = "自定义（保留原值）", selected = categoryIndex < 0) {},
+            DropdownItem(text = "自定义（保留原值）", selected = categoryIndex < 0, onClick = {}),
         ),
     )
     val priorityMenu = DropdownEntry(
