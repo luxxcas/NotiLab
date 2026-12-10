@@ -139,7 +139,8 @@ fun SettingsScreen(
                         request.readTimeout = 8000
                         request.instanceFollowRedirects = false
                         val location = request.getHeaderField("Location").orEmpty()
-                        val tag = location.substringAfterLast('/').removePrefix("v")
+                        val rawTag = location.substringAfterLast('/')
+                        val tag = if (rawTag.matches(Regex("v?\\d+\\.\\d+\\.\\d+.*"))) rawTag else ""
                         tag to ""
                     }
                 }
