@@ -214,7 +214,7 @@ fun AppRoot(state: AppState) {
                 TextButton(
                     text = "我已知晓并继续",
                     onClick = { state.updateSettings { it.copy(privacyAccepted = true) } },
-                    modifier = Modifier.fillMaxWidth().offset(y = (-8).dp),
+                    modifier = Modifier.fillMaxWidth(),
                 )
             }
         }

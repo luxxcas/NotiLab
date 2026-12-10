@@ -415,7 +415,7 @@ fun SettingsScreen(
             TextButton(
                 text = "知道了",
                 onClick = { dismiss?.invoke(); dialog = null },
-                modifier = Modifier.fillMaxWidth().offset(y = (-8).dp),
+                modifier = Modifier.fillMaxWidth(),
             )
         }
     }
@@ -432,12 +432,12 @@ fun SettingsScreen(
                     )
                     updateDialog = null
                 },
-                modifier = Modifier.fillMaxWidth().offset(y = (-8).dp),
+                modifier = Modifier.fillMaxWidth(),
             )
             TextButton(
                 text = "稍后",
                 onClick = { dismiss?.invoke(); updateDialog = null },
-                modifier = Modifier.fillMaxWidth().offset(y = (-8).dp),
+                modifier = Modifier.fillMaxWidth(),
             )
         }
     }
