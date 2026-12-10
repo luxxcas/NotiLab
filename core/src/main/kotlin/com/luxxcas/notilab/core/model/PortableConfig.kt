@@ -8,4 +8,6 @@ data class PortableConfig(
     val rules: List<Rule> = emptyList(),
     val platforms: Map<String, PlatformForwardConfig> = emptyMap(),
     val logs: List<LogEntry> = emptyList(),
+    /** Only included when the user explicitly backs up platform configurations. */
+    val credentials: Map<String, Map<String, String>> = emptyMap(),
 )

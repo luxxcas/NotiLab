@@ -10,6 +10,8 @@ import android.provider.Settings
 import android.service.notification.NotificationListenerService
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
@@ -17,6 +19,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.layout.Row
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -96,6 +99,8 @@ fun SettingsScreen(
     var pendingExportLogs by remember { mutableStateOf(false) }
     var pendingImportRules by remember { mutableStateOf(true) }
     var pendingImportPlatforms by remember { mutableStateOf(true) }
+    var pendingImportCredentials by remember { mutableStateOf(false) }
+    var pendingExportCredentials by remember { mutableStateOf(false) }
     var showCustomDaysDialog by remember { mutableStateOf(false) }
     var retentionDraft by remember(settings.logRetentionDays) { mutableIntStateOf(settings.logRetentionDays) }
     var customDaysInput by remember { mutableStateOf("") }
@@ -131,14 +136,14 @@ fun SettingsScreen(
         uri?.let {
             val raw = context.contentResolver.openInputStream(it)?.bufferedReader()?.use { reader -> reader.readText() }
             if (raw != null) {
-                val result = state.importConfig(raw, pendingImportRules, pendingImportPlatforms)
+                val result = state.importConfig(raw, pendingImportRules, pendingImportPlatforms, pendingImportCredentials)
                 dialog = "导入配置" to if (result.isSuccess) "导入成功。" else "导入失败：${result.exceptionOrNull()?.message.orEmpty()}"
             }
         }
     }
     val exportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri: Uri? ->
         uri?.let {
-            context.contentResolver.openOutputStream(it)?.bufferedWriter()?.use { writer -> writer.write(state.exportData(pendingExportRules, pendingExportPlatforms, pendingExportLogs)) }
+            context.contentResolver.openOutputStream(it)?.bufferedWriter()?.use { writer -> writer.write(state.exportData(pendingExportRules, pendingExportPlatforms, pendingExportLogs, pendingExportCredentials)) }
             dialog = "导出" to "已导出到所选位置。"
         }
     }
@@ -224,10 +229,10 @@ fun SettingsScreen(
 
         item {
             MiuixGroup("导入导出") {
-                ArrowPreference(title = "导入", summary = "导入JSON文件，恢复规则、平台配置", onClick = {
+                ExpandableActionRow(title = "导入", summary = "导入JSON文件，恢复规则、平台配置", onClick = {
                     haptic(); showImportDialog = true
                 })
-                ArrowPreference(title = "导出", summary = "导出JSON文件，备份规则、平台配置、通知记录", onClick = {
+                ExpandableActionRow(title = "导出", summary = "导出JSON文件，备份规则、平台配置、通知记录", onClick = {
                     haptic(); showExportDialog = true
                 })
             }
@@ -327,10 +332,16 @@ fun SettingsScreen(
             onDismissRequest = { showImportDialog = false },
         ) {
             val dismiss = LocalDismissState.current
+            Text(
+                text = "转发平台配置可能包含密钥信息，注意隐私，避免向陌生人泄露平台密钥！",
+                style = MiuixTheme.textStyles.footnote1,
+                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+            )
             TextButton(
                 text = "仅规则",
                 onClick = {
-                    haptic(); dismiss?.invoke(); pendingImportRules = true; pendingImportPlatforms = false
+                    haptic(); dismiss?.invoke(); pendingImportRules = true; pendingImportPlatforms = false; pendingImportCredentials = false
                     importLauncher.launch(arrayOf("application/json", "text/plain"))
                     showImportDialog = false
                 },
@@ -339,7 +350,7 @@ fun SettingsScreen(
             TextButton(
                 text = "仅平台配置",
                 onClick = {
-                    haptic(); dismiss?.invoke(); pendingImportRules = false; pendingImportPlatforms = true
+                    haptic(); dismiss?.invoke(); pendingImportRules = false; pendingImportPlatforms = true; pendingImportCredentials = true
                     importLauncher.launch(arrayOf("application/json", "text/plain"))
                     showImportDialog = false
                 },
@@ -347,7 +358,7 @@ fun SettingsScreen(
             TextButton(
                 text = "规则+平台配置",
                 onClick = {
-                    haptic(); dismiss?.invoke(); pendingImportRules = true; pendingImportPlatforms = true
+                    haptic(); dismiss?.invoke(); pendingImportRules = true; pendingImportPlatforms = true; pendingImportCredentials = true
                     importLauncher.launch(arrayOf("application/json", "text/plain"))
                     showImportDialog = false
                 },
@@ -363,10 +374,16 @@ fun SettingsScreen(
             onDismissRequest = { showExportDialog = false },
         ) {
             val dismiss = LocalDismissState.current
+            Text(
+                text = "转发平台配置可能包含密钥信息，注意隐私，避免向陌生人泄露平台密钥！",
+                style = MiuixTheme.textStyles.footnote1,
+                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+            )
             TextButton(
                 text = "仅规则",
                 onClick = {
-                    haptic(); dismiss?.invoke(); pendingExportRules = true; pendingExportPlatforms = false; pendingExportLogs = false
+                    haptic(); dismiss?.invoke(); pendingExportRules = true; pendingExportPlatforms = false; pendingExportLogs = false; pendingExportCredentials = false
                     exportLauncher.launch("notilab-rules.json")
                     showExportDialog = false
                 },
@@ -375,7 +392,7 @@ fun SettingsScreen(
             TextButton(
                 text = "仅平台配置",
                 onClick = {
-                    haptic(); dismiss?.invoke(); pendingExportRules = false; pendingExportPlatforms = true; pendingExportLogs = false
+                    haptic(); dismiss?.invoke(); pendingExportRules = false; pendingExportPlatforms = true; pendingExportLogs = false; pendingExportCredentials = true
                     exportLauncher.launch("notilab-platforms.json")
                     showExportDialog = false
                 },
@@ -383,7 +400,7 @@ fun SettingsScreen(
             TextButton(
                 text = "规则+平台配置",
                 onClick = {
-                    haptic(); dismiss?.invoke(); pendingExportRules = true; pendingExportPlatforms = true; pendingExportLogs = false
+                    haptic(); dismiss?.invoke(); pendingExportRules = true; pendingExportPlatforms = true; pendingExportLogs = false; pendingExportCredentials = true
                     exportLauncher.launch("notilab-rules-and-platforms.json")
                     showExportDialog = false
                 },
@@ -391,7 +408,7 @@ fun SettingsScreen(
             TextButton(
                 text = "通知记录",
                 onClick = {
-                    haptic(); dismiss?.invoke(); pendingExportRules = false; pendingExportPlatforms = false; pendingExportLogs = true
+                    haptic(); dismiss?.invoke(); pendingExportRules = false; pendingExportPlatforms = false; pendingExportLogs = true; pendingExportCredentials = false
                     exportLauncher.launch("notilab-logs.json")
                     showExportDialog = false
                 },
@@ -441,6 +458,29 @@ fun SettingsScreen(
                 modifier = Modifier.fillMaxWidth(),
             )
             TextButton(text = "稍后", onClick = { dismiss?.invoke(); updateDialog = null }, modifier = Modifier.fillMaxWidth())
+        }
+    }
+}
+
+@Composable
+private fun ExpandableActionRow(title: String, summary: String, onClick: () -> Unit) {
+    val interactionSource = remember { MutableInteractionSource() }
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(interactionSource = interactionSource, indication = null, onClick = onClick),
+        insideMargin = PaddingValues(16.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(text = title, style = MiuixTheme.textStyles.headline1)
+                Text(
+                    text = summary,
+                    style = MiuixTheme.textStyles.footnote1,
+                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                )
+            }
+            Text(text = "⌄", style = MiuixTheme.textStyles.headline1, color = MiuixTheme.colorScheme.primary)
         }
     }
 }

@@ -26,11 +26,14 @@ object ConfigCodec {
         includeRules: Boolean = true,
         includePlatforms: Boolean = true,
         includeLogs: Boolean = false,
+        credentials: Map<String, Map<String, String>> = emptyMap(),
+        includeCredentials: Boolean = false,
     ): String = json.encodeToString(
         PortableConfig(
             rules = if (includeRules) config.rules else emptyList(),
             platforms = if (includePlatforms) config.forwarding.platforms else emptyMap(),
             logs = if (includeLogs) logs else emptyList(),
+            credentials = if (includeCredentials) credentials else emptyMap(),
         ),
     )
 

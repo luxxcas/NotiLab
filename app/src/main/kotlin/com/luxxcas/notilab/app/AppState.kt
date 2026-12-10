@@ -112,6 +112,15 @@ class AppState(
     fun setCredential(platform: String, field: String, value: String) =
         tokenStore.setCredential(platform, field, value)
 
+    fun allCredentials(): Map<String, Map<String, String>> =
+        com.luxxcas.notilab.core.model.ForwardPlatforms.all.associate { info ->
+            val fields = buildList {
+                add(info.credentialField)
+                info.secretField?.let { add(it) }
+            }
+            info.id to fields.associateWith { credential(info.id, it) }.filterValues { it.isNotBlank() }
+        }
+
     fun updatePlatform(platform: String, transform: (com.luxxcas.notilab.core.model.PlatformForwardConfig) -> com.luxxcas.notilab.core.model.PlatformForwardConfig) {
         updateForwarding { current ->
             val existing = current.platforms[platform] ?: com.luxxcas.notilab.core.model.PlatformForwardConfig()
@@ -181,7 +190,12 @@ class AppState(
         refreshLogs()
     }
 
-    fun importConfig(raw: String, includeRules: Boolean = true, includePlatforms: Boolean = true): Result<Unit> = runCatching {
+    fun importConfig(
+        raw: String,
+        includeRules: Boolean = true,
+        includePlatforms: Boolean = true,
+        includeCredentials: Boolean = false,
+    ): Result<Unit> = runCatching {
         val portable = ConfigCodec.decodePortable(raw)
         val current = configRepository.snapshot()
         configRepository.update(
@@ -192,6 +206,11 @@ class AppState(
                 ),
             ),
         )
+        if (includeCredentials) {
+            portable.credentials.forEach { (platform, fields) ->
+                fields.forEach { (field, value) -> setCredential(platform, field, value) }
+            }
+        }
         refresh()
     }
 
@@ -199,12 +218,15 @@ class AppState(
         includeRules: Boolean = true,
         includePlatforms: Boolean = true,
         includeLogs: Boolean = false,
+        includeCredentials: Boolean = false,
     ): String = ConfigCodec.encodePortable(
         configRepository.snapshot(),
         logRepository.recent(Int.MAX_VALUE),
         includeRules,
         includePlatforms,
         includeLogs,
+        allCredentials(),
+        includeCredentials,
     )
 
     fun testRule(rule: Rule, sample: NotificationEvent): Evaluation {
