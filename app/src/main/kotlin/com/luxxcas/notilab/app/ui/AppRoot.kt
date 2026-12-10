@@ -91,7 +91,7 @@ fun AppRoot(state: AppState) {
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .padding(end = 20.dp, bottom = 8.dp)
-                                    .offset(y = (-44).dp),
+                                    .offset(y = (-38).dp),
                                 contentAlignment = Alignment.CenterEnd,
                             ) {
                                 if (managing && manageActions != null) {
@@ -205,7 +205,8 @@ fun AppRoot(state: AppState) {
                 Text(
                     text = "NotiLab 仅在本机读取和处理通知内容，用于按规则改写通知。规则、记录及平台配置均保存在本机。\n\n" +
                         "如需限制联网，可关闭本应用的联网权限并继续使用本地功能；关闭联网后，通知转发不可用。\n\n" +
-                        "通知使用权可随时在系统设置中关闭。",
+                        "通知使用权可随时在系统设置中关闭。\n\n" +
+                        "平台配置会包含密钥信息，注意隐私，避免向陌生人泄露平台密钥。",
                     style = MiuixTheme.textStyles.body2,
                     textAlign = TextAlign.Start,
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
@@ -213,7 +214,7 @@ fun AppRoot(state: AppState) {
                 TextButton(
                     text = "我已知晓并继续",
                     onClick = { state.updateSettings { it.copy(privacyAccepted = true) } },
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth().offset(y = (-8).dp),
                 )
             }
         }

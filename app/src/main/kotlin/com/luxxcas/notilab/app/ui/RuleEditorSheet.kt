@@ -242,7 +242,16 @@ fun RuleEditorSheet(
                         onClick = { haptic(); step = index },
                         modifier = Modifier.weight(1f),
                         cornerRadius = 100.dp,
-                        colors = if (step == index) ButtonDefaults.buttonColorsPrimary() else ButtonDefaults.buttonColors(),
+                        minHeight = 32.dp,
+                        insideMargin = PaddingValues(horizontal = 10.dp, vertical = 0.dp),
+                        colors = if (step == index) {
+                            ButtonDefaults.buttonColorsPrimary()
+                        } else {
+                            ButtonDefaults.buttonColors(
+                                color = MiuixTheme.colorScheme.surface,
+                                contentColor = MiuixTheme.colorScheme.onSurface,
+                            )
+                        },
                     ) {
                         Text(text = label, style = MiuixTheme.textStyles.body2, maxLines = 1)
                     }
@@ -281,7 +290,16 @@ fun RuleEditorSheet(
                                         onClick = { haptic(); fieldIndex = index },
                                         modifier = Modifier.weight(1f),
                                         cornerRadius = 100.dp,
-                                        colors = if (fieldIndex == index) ButtonDefaults.buttonColorsPrimary() else ButtonDefaults.buttonColors(),
+                                        minHeight = 32.dp,
+                                        insideMargin = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
+                                        colors = if (fieldIndex == index) {
+                                            ButtonDefaults.buttonColorsPrimary()
+                                        } else {
+                                            ButtonDefaults.buttonColors(
+                                                color = MiuixTheme.colorScheme.surface,
+                                                contentColor = MiuixTheme.colorScheme.onSurface,
+                                            )
+                                        },
                                     ) {
                                         Text(text = label, style = MiuixTheme.textStyles.body2, maxLines = 1)
                                     }
@@ -291,7 +309,7 @@ fun RuleEditorSheet(
                         MiuixGroup("更多条件", insideMargin = PaddingValues(16.dp)) {
                             OverlayDropdownMenu(title = "多个关键词", summary = LOGIC_LABELS[logicIndex], entry = logicMenu)
                             Text(
-                                text = "默认任意一个关键词命中即可，也可改为全部命中。",
+                                text = "默认任意一个关键词命中即可，也可改为全部命中",
                                 style = MiuixTheme.textStyles.footnote1,
                                 color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
@@ -306,7 +324,7 @@ fun RuleEditorSheet(
                                 entry = categoryMenu,
                             )
                             Text(
-                                text = "通知类别由发送方标记；不确定时选择“不限”。",
+                                text = "通知类别由发送方标记；不确定时选择“不限”",
                                 style = MiuixTheme.textStyles.footnote1,
                                 color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
@@ -317,7 +335,7 @@ fun RuleEditorSheet(
                                 entry = priorityMenu,
                             )
                             Text(
-                                text = "多条规则同时命中时，数字越小越优先；0 为最高。",
+                                text = "多条规则同时命中时，数字越小越优先；0 为最高",
                                 style = MiuixTheme.textStyles.footnote1,
                                 color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
@@ -398,7 +416,7 @@ fun RuleEditorSheet(
                                 collapseOnSelection = false,
                             )
                             Text(
-                                text = "需要先在「设置→通知转发平台配置」中配置好。",
+                                text = "需要先在「设置→通知转发平台配置」中配置好",
                                 style = MiuixTheme.textStyles.footnote1,
                                 color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),

@@ -17,11 +17,13 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.layout.Row
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -29,6 +31,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextAlign
@@ -104,7 +108,8 @@ fun SettingsScreen(
     var pendingImportPlatforms by remember { mutableStateOf(true) }
     var pendingImportCredentials by remember { mutableStateOf(false) }
     var pendingExportCredentials by remember { mutableStateOf(false) }
-    var showCustomDaysDialog by remember { mutableStateOf(false) }
+    var customDaysEditing by remember { mutableStateOf(false) }
+    val customDaysFocus = remember { FocusRequester() }
     var retentionDraft by remember(settings.logRetentionDays) { mutableIntStateOf(settings.logRetentionDays) }
     var customDaysInput by remember { mutableStateOf("") }
 
@@ -116,19 +121,32 @@ fun SettingsScreen(
         scope.launch {
             val result = runCatching {
                 withContext(Dispatchers.IO) {
-                    val request = URL("https://api.github.com/repos/luxxcas/NotiLab/releases/latest").openConnection()
-                    request.setRequestProperty("User-Agent", "NotiLab-Android")
-                    val json = JSONObject(request.getInputStream().bufferedReader().use { it.readText() })
-                    json.optString("tag_name").orEmpty() to json.optString("body").orEmpty()
+                    runCatching {
+                        val request = URL("https://api.github.com/repos/luxxcas/NotiLab/releases/latest").openConnection()
+                        request.connectTimeout = 8000
+                        request.readTimeout = 8000
+                        request.setRequestProperty("User-Agent", "NotiLab-Android")
+                        request.setRequestProperty("Accept", "application/vnd.github+json")
+                        val json = JSONObject(request.getInputStream().bufferedReader().use { it.readText() })
+                        json.optString("tag_name").orEmpty() to json.optString("body").orEmpty()
+                    }.getOrElse {
+                        val request = URL("https://github.com/luxxcas/NotiLab/releases/latest").openConnection()
+                        request.connectTimeout = 8000
+                        request.readTimeout = 8000
+                        request.instanceFollowRedirects = false
+                        val location = request.getHeaderField("Location").orEmpty()
+                        val tag = location.substringAfterLast('/').removePrefix("v")
+                        tag to ""
+                    }
                 }
             }
-            val (latest, notes) = result.getOrElse { "" to "检查失败，请稍后重试。" }
+            val (latest, notes) = result.getOrElse { "" to "检查失败，请稍后重试" }
             val current = versionName.trim().removePrefix("v")
             val incoming = latest.trim().removePrefix("v")
             if (incoming.isNotBlank() && incoming != current) {
-                updateDialog = latest to notes.ifBlank { "请前往发布页查看更新内容。" }
+                updateDialog = latest to notes.ifBlank { "请前往发布页查看更新内容" }
             } else {
-                dialog = "检查更新" to if (incoming.isBlank()) "检查失败，请稍后重试。" else "已是最新版本。"
+                dialog = "检查更新" to if (incoming.isBlank()) "检查失败，请稍后重试" else "已是最新版本"
             }
         }
     }
@@ -138,14 +156,14 @@ fun SettingsScreen(
             val raw = context.contentResolver.openInputStream(it)?.bufferedReader()?.use { reader -> reader.readText() }
             if (raw != null) {
                 val result = state.importConfig(raw, pendingImportRules, pendingImportPlatforms, pendingImportCredentials)
-                dialog = "导入配置" to if (result.isSuccess) "导入成功。" else "导入失败：${result.exceptionOrNull()?.message.orEmpty()}"
+                dialog = "导入配置" to if (result.isSuccess) "导入成功" else "导入失败：${result.exceptionOrNull()?.message.orEmpty()}"
             }
         }
     }
     val exportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri: Uri? ->
         uri?.let {
             context.contentResolver.openOutputStream(it)?.bufferedWriter()?.use { writer -> writer.write(state.exportData(pendingExportRules, pendingExportPlatforms, pendingExportLogs, pendingExportCredentials)) }
-            dialog = "导出" to "已导出到所选位置。"
+            dialog = "导出" to "已导出到所选位置"
         }
     }
 
@@ -250,7 +268,7 @@ fun SettingsScreen(
                     items = listOf("仅规则", "仅平台配置", "规则+平台配置", "通知记录"),
                     selectedIndex = 0,
                     title = "导出",
-                    summary = "导出JSON文件，备份规则、平台配置、通知记录\n平台配置会包含密钥信息，注意隐私，避免向陌生人泄露平台密钥！",
+                    summary = "导出JSON文件，备份规则、平台配置、通知记录",
                     onSelectedIndexChange = { index ->
                         haptic()
                         pendingExportRules = index == 0 || index == 2
@@ -282,12 +300,13 @@ fun SettingsScreen(
                     dialog = "隐私说明" to (
                         "NotiLab 仅在本机读取和处理通知内容，用于按规则改写通知。规则、记录及平台配置均保存在本机。\n\n" +
                             "如需限制联网，可关闭本应用的联网权限并继续使用本地功能；关闭联网后，通知转发不可用。\n\n" +
-                            "通知使用权可随时在系统设置中关闭。"
+                            "通知使用权可随时在系统设置中关闭。\n\n" +
+                            "平台配置会包含密钥信息，注意隐私，避免向陌生人泄露平台密钥。"
                         )
                 })
                 ArrowPreference(title = "关于", summary = "github.com/luxxcas/NotiLab", onClick = {
                     haptic()
-                    dialog = "关于 NotiLab" to "github.com/luxxcas/NotiLab"
+                    dialog = "关于 NotiLab" to "项目地址：github.com/luxxcas/NotiLab"
                 })
                 ArrowPreference(title = "检查更新", summary = "当前版本 $versionName · 点击检查", onClick = { haptic(); checkUpdate() })
             }
@@ -299,7 +318,20 @@ fun SettingsScreen(
             show = true,
             title = "通知记录保存时间",
             startAction = { IconButton(onClick = { haptic(); showRetentionPicker = false }) { SheetCloseIcon() } },
-            endAction = { IconButton(onClick = { haptic(); showRetentionPicker = false }) { SheetCheckIcon() } },
+            endAction = {
+                IconButton(onClick = {
+                    haptic()
+                    if (customDaysEditing) {
+                        val days = customDaysInput.toIntOrNull()?.coerceIn(1, 3650)
+                        if (days != null) {
+                            retentionDraft = days
+                            state.updateSettings { it.copy(logRetentionDays = days) }
+                        }
+                        customDaysEditing = false
+                    }
+                    showRetentionPicker = false
+                }) { SheetCheckIcon() }
+            },
             onDismissRequest = { showRetentionPicker = false },
         ) {
             Column(Modifier.padding(horizontal = 16.dp)) {
@@ -314,60 +346,41 @@ fun SettingsScreen(
                     label = { "$it 天" },
                     modifier = Modifier.fillMaxWidth(),
                 )
-                PlainTextAction(
-                    text = "X天（自定义）",
-                    onClick = {
-                        haptic()
-                        customDaysInput = settings.logRetentionDays.toString()
-                        showCustomDaysDialog = true
-                    },
-                    modifier = Modifier.fillMaxWidth(),
-                )
+                if (customDaysEditing) {
+                    LaunchedEffect(Unit) { customDaysFocus.requestFocus() }
+                    TextField(
+                        value = customDaysInput,
+                        onValueChange = { customDaysInput = it },
+                        label = "自定义天数",
+                        modifier = Modifier.fillMaxWidth().focusRequester(customDaysFocus),
+                    )
+                } else {
+                    Text(
+                        text = "X天（自定义）",
+                        style = MiuixTheme.textStyles.body2,
+                        color = MiuixTheme.colorScheme.primary,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable(
+                                interactionSource = remember { MutableInteractionSource() },
+                                indication = null,
+                                onClick = {
+                                    haptic()
+                                    customDaysInput = settings.logRetentionDays.toString()
+                                    customDaysEditing = true
+                                },
+                            ),
+                    )
+                }
                 Spacer(Modifier.height(64.dp))
             }
-        }
-    }
-
-    if (showCustomDaysDialog) {
-        WindowDialog(
-            show = true,
-            title = "自定义保存天数",
-            summary = "请输入 1 到 3650 之间的天数。",
-            onDismissRequest = { showCustomDaysDialog = false },
-        ) {
-            val dismiss = LocalDismissState.current
-            TextField(
-                value = customDaysInput,
-                onValueChange = { customDaysInput = it },
-                label = "天数",
-                modifier = Modifier.fillMaxWidth(),
-            )
-            TextButton(
-                text = "确定",
-                onClick = {
-                    haptic()
-                    val days = customDaysInput.toIntOrNull()?.coerceIn(1, 3650)
-                    if (days != null) {
-                        retentionDraft = days
-                        state.updateSettings { it.copy(logRetentionDays = days) }
-                    }
-                    dismiss?.invoke()
-                    showCustomDaysDialog = false
-                },
-                modifier = Modifier.fillMaxWidth(),
-            )
         }
     }
 
     dialog?.let { (title, summary) ->
         WindowDialog(show = true, title = title, onDismissRequest = { dialog = null }) {
             val dismiss = LocalDismissState.current
-            Text(
-                text = summary,
-                style = MiuixTheme.textStyles.body2,
-                textAlign = TextAlign.Start,
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
-            )
             if (title == "关于 NotiLab") {
                 PlainTextAction(
                     text = summary,
@@ -380,8 +393,19 @@ fun SettingsScreen(
                     },
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
                 )
+            } else {
+                Text(
+                    text = summary,
+                    style = MiuixTheme.textStyles.body2,
+                    textAlign = TextAlign.Start,
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                )
             }
-            TextButton(text = "知道了", onClick = { dismiss?.invoke(); dialog = null }, modifier = Modifier.fillMaxWidth())
+            TextButton(
+                text = "知道了",
+                onClick = { dismiss?.invoke(); dialog = null },
+                modifier = Modifier.fillMaxWidth().offset(y = (-8).dp),
+            )
         }
     }
     updateDialog?.let { (version, notes) ->
@@ -397,9 +421,13 @@ fun SettingsScreen(
                     )
                     updateDialog = null
                 },
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().offset(y = (-8).dp),
             )
-            TextButton(text = "稍后", onClick = { dismiss?.invoke(); updateDialog = null }, modifier = Modifier.fillMaxWidth())
+            TextButton(
+                text = "稍后",
+                onClick = { dismiss?.invoke(); updateDialog = null },
+                modifier = Modifier.fillMaxWidth().offset(y = (-8).dp),
+            )
         }
     }
 }

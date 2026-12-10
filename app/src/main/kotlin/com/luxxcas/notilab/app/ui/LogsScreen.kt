@@ -40,6 +40,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.layout.offset
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import com.luxxcas.notilab.app.AppState
 import com.luxxcas.notilab.core.model.LogEntry
@@ -190,6 +191,7 @@ fun LogsScreen(
                         onValueChange = { query = it },
                         label = "搜索应用或通知内容",
                         cornerRadius = 100.dp,
+                        insideMargin = DpSize(16.dp, 8.dp),
                         modifier = Modifier.fillMaxWidth(),
                     )
                     Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -224,7 +226,7 @@ fun LogsScreen(
             item {
                 Card(modifier = Modifier.fillMaxWidth(), insideMargin = PaddingValues(16.dp)) {
                     Text(
-                        text = "没有符合条件的通知记录。",
+                        text = "没有符合条件的通知记录",
                         style = MiuixTheme.textStyles.body2,
                         color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                     )
@@ -294,10 +296,10 @@ fun LogsScreen(
                                 onClick = { haptic(); aggregated = !aggregated },
                             )) {
                                 AppIcon(icon, 40.dp)
-                                if (view.count > 1) {
+                                if (view.count > 1 && entry.packageName !in expandedPackages) {
                                     Badge(
                                         modifier = Modifier
-                                            .offset(x = 8.dp, y = (-8).dp)
+                                            .offset(x = 4.dp, y = (-4).dp)
                                             .align(Alignment.TopEnd),
                                         containerColor = MiuixTheme.colorScheme.primary,
                                         contentColor = Color.White,
@@ -470,8 +472,16 @@ private fun CapsuleAction(text: String, onClick: () -> Unit, modifier: Modifier 
         onClick = onClick,
         modifier = modifier,
         cornerRadius = 100.dp,
-        insideMargin = PaddingValues(horizontal = 10.dp, vertical = 2.dp),
-        colors = if (active) ButtonDefaults.buttonColorsPrimary() else ButtonDefaults.buttonColors(),
+        minHeight = 32.dp,
+        insideMargin = PaddingValues(horizontal = 12.dp, vertical = 0.dp),
+        colors = if (active) {
+            ButtonDefaults.buttonColorsPrimary()
+        } else {
+            ButtonDefaults.buttonColors(
+                color = MiuixTheme.colorScheme.surface,
+                contentColor = MiuixTheme.colorScheme.onSurface,
+            )
+        },
     ) {
         Text(text = text, style = MiuixTheme.textStyles.body2, maxLines = 1)
     }

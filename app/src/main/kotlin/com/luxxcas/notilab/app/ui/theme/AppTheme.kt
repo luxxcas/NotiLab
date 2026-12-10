@@ -14,19 +14,25 @@ import top.yukonga.miuix.kmp.theme.lightColorScheme
  * light gray canvas, white content cards, black section labels.
  */
 private val HyperLight = lightColorScheme(
-    background = Color(0xFFF7F7F7),
+    background = Color(0xFFF1F1F4),
+    onBackground = Color(0xFF111114),
     surface = Color(0xFFFFFFFF),
+    onSurface = Color(0xFF111114),
     surfaceVariant = Color(0xFFFFFFFF),
     surfaceContainer = Color(0xFFFFFFFF),
     surfaceContainerHigh = Color(0xFFEFEFF1),
     surfaceContainerHighest = Color(0xFFE6E6E9),
     primary = Color(0xFF3482FF),
+    onSurfaceSecondary = Color(0xCC111114),
+    onSurfaceVariantSummary = Color(0xFF6B6B72),
+    onSurfaceVariantActions = Color(0xFF8B8B92),
     // Miuix maps TextField background to secondaryContainer and unchecked checkbox to
     // secondary. Reuse official palette values with enough contrast on the sheet surface.
-    secondary = Color(0xFFD9D9D9),
-    secondaryVariant = Color(0xFFE8E8E8),
-    secondaryContainer = Color(0xFFE8E8E8),
-    onSecondaryContainer = Color(0x99000000),
+    secondary = Color(0xFFE3E3E7),
+    secondaryVariant = Color(0xFFFFFFFF),
+    onSecondaryVariant = Color(0xFF111114),
+    secondaryContainer = Color(0xFFF3F3F5),
+    onSecondaryContainer = Color(0xFF5F5F66),
 )
 
 private val HyperDark = darkColorScheme(

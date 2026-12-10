@@ -34,7 +34,6 @@ import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.Checkbox
 import top.yukonga.miuix.kmp.basic.FloatingActionButton
 import top.yukonga.miuix.kmp.basic.HorizontalDivider
-import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.basic.Switch
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
@@ -70,12 +69,8 @@ fun RulesScreen(
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             item {
-                SmallTitle(
-                    text = "规则",
-                    insideMargin = PaddingValues(start = 4.dp, end = 4.dp, top = 4.dp, bottom = 8.dp),
-                )
                 Text(
-                    text = "新建规则来决定监听什么应用，命中什么词，执行什么动作",
+                    text = "创建规则，监听应用→命中什么→执行动作",
                     style = MiuixTheme.textStyles.footnote1,
                     color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                     modifier = Modifier.padding(horizontal = 4.dp),
@@ -91,7 +86,7 @@ fun RulesScreen(
                         Text(text = "还没有规则", style = MiuixTheme.textStyles.headline1)
                         Spacer(Modifier.height(8.dp))
                         Text(
-                            text = "点右下角加号新建一条，先选来源应用，再填关键词。",
+                            text = "点右下角加号新建一条，先选来源应用，再填关键词",
                             style = MiuixTheme.textStyles.body2,
                             color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                         )
