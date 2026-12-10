@@ -151,8 +151,13 @@ fun SettingsScreen(
             val incoming = latest.trim().removePrefix("v")
             if (incoming.isNotBlank() && incoming != current) {
                 updateDialog = latest to notes.ifBlank { "请前往发布页查看更新内容" }
+            } else if (incoming.isBlank()) {
+                context.startActivity(
+                    Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/luxxcas/NotiLab/releases/latest"))
+                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                )
             } else {
-                dialog = "检查更新" to if (incoming.isBlank()) "检查失败，请稍后重试" else "已是最新版本"
+                dialog = "检查更新" to "已是最新版本"
             }
         }
     }
