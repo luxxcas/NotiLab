@@ -183,10 +183,7 @@ class NotificationProcessor(
         private val liveStates = java.util.concurrent.ConcurrentHashMap<String, LiveState>()
 
         private val LIVE_CONTENT = Regex(
-            "正在(下载|上传|同步|缓冲|加载|播放|扫描|安装|更新)|" +
-                "(下载|上传|缓冲|同步|播放|加载)中|" +
-                "进度|剩余|已用|/\s*\d+\s*(秒|分钟|小时)|" +
-                "\\d+(?:\\.\\d+)?\\s*(?:%|kb/s|mb/s|gb/s|k/s|m/s|KB|MB|GB)",
+            """正在(下载|上传|同步|缓冲|加载|播放|扫描|安装|更新)|(下载|上传|缓冲|同步|播放|加载)中|进度|剩余|已用|/\s*\d+\s*(秒|分钟|小时)|\d+(?:\.\d+)?\s*(?:%|kb/s|mb/s|gb/s|k/s|m/s|KB|MB|GB)""",
             RegexOption.IGNORE_CASE,
         )
         private val IMPORTANT_CONTENT = Regex(
