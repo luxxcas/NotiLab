@@ -27,7 +27,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.alignByBaseline
+import androidx.compose.ui.layout.FirstBaseline
+import androidx.compose.ui.layout.alignBy
 import androidx.compose.foundation.layout.Row
 import com.luxxcas.notilab.R
 import com.luxxcas.notilab.app.AppState
@@ -56,8 +57,6 @@ fun AppRoot(state: AppState) {
     var managing by rememberSaveable { mutableStateOf(false) }
     var manageActions by remember { mutableStateOf<ManageActions?>(null) }
     val hapticFeedback = LocalHapticFeedback.current
-    val scrollBehavior = MiuixScrollBehavior()
-
     /**
      * 标题与操作项放在同一个 Row 中，使用底部对齐，避免大标题/小标题与
      * bottomContent 分属不同布局容器而产生的尺寸差；这样所有屏幕比例都会一致。
@@ -73,7 +72,7 @@ fun AppRoot(state: AppState) {
                 text = if (collapsed) "NotiLab · $pageTitle" else pageTitle,
                 style = if (collapsed) MiuixTheme.textStyles.body1 else MiuixTheme.textStyles.headline1,
                 color = MiuixTheme.colorScheme.onBackground,
-                modifier = Modifier.alignByBaseline(),
+                modifier = Modifier.alignBy(FirstBaseline),
             )
             if (managing && manageActions != null) {
                 val manage = manageActions
@@ -102,7 +101,7 @@ fun AppRoot(state: AppState) {
                         hapticFeedback.performHapticFeedback(HapticFeedbackType.Confirm)
                         managing = true
                     },
-                    modifier = Modifier.alignByBaseline(),
+                    modifier = Modifier.alignBy(FirstBaseline),
                 )
             }
         }
@@ -123,24 +122,19 @@ fun AppRoot(state: AppState) {
                         navigationIcon = { IconButton(onClick = { settingsSubScreen = null }) { BackIcon() } },
                     )
                 } else {
-                    TopAppBar(
-                        color = MiuixTheme.colorScheme.background,
-                        titleColor = MiuixTheme.colorScheme.onBackground,
-                        largeTitleColor = MiuixTheme.colorScheme.onBackground,
-                        title = {
-                            MainTopBarContent(
-                                pageTitle = when (tab) { 0 -> "规则"; 1 -> "记录"; else -> "设置" },
-                                collapsed = true,
-                            )
-                        },
-                        largeTitle = {
-                            MainTopBarContent(
-                                pageTitle = when (tab) { 0 -> "规则"; 1 -> "记录"; else -> "设置" },
-                                collapsed = false,
-                            )
-                        },
-                        scrollBehavior = scrollBehavior,
-                    )
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(72.dp)
+                            .background(MiuixTheme.colorScheme.background)
+                            .padding(horizontal = 20.dp),
+                        contentAlignment = Alignment.BottomStart,
+                    ) {
+                        MainTopBarContent(
+                            pageTitle = when (tab) { 0 -> "规则"; 1 -> "记录"; else -> "设置" },
+                            collapsed = true,
+                        )
+                    }
                 }
             },
             bottomBar = {
