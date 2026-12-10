@@ -21,6 +21,10 @@ object ConfigCodec {
 
     fun encode(config: AppConfig): String = json.encodeToString(config)
 
+    /**
+     * 导出为可读 JSON：带上 schema 版本、导出时间；通知记录只导出原始通知，
+     * 避免把标题/正文为 null 的动作日志混进去。
+     */
     fun encodePortable(
         config: AppConfig,
         logs: List<LogEntry> = emptyList(),

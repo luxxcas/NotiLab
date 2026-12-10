@@ -56,8 +56,9 @@ fun AppRoot(state: AppState) {
     var manageActions by remember { mutableStateOf<ManageActions?>(null) }
     val hapticFeedback = LocalHapticFeedback.current
     val scrollBehavior = MiuixScrollBehavior()
+    // 大标题与小标题的基线不同，操作文字需要随折叠进度动态下移，始终保持视觉底部对齐。
     val manageOffset by remember {
-        derivedStateOf { (-(38f + 32f * scrollBehavior.state.collapsedFraction)).dp }
+        derivedStateOf { (-(34f + 30f * scrollBehavior.state.collapsedFraction)).dp }
     }
 
     NotiLabTheme(themeMode = settings.themeMode) {
@@ -90,7 +91,7 @@ fun AppRoot(state: AppState) {
                             else -> "设置"
                         },
                         scrollBehavior = scrollBehavior,
-                        centerObstructionStart = 0.dp,
+                        centerObstructionStart = 280.dp,
                         bottomContent = {
                             Box(
                                 modifier = Modifier

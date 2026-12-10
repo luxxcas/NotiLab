@@ -37,6 +37,7 @@ class NotificationProcessor(
         val event = NotificationEventMapper.map(sbn)
         if (event.isGroupSummary || event.marker) return
 
+        // 先读取配置并计算内容摘要，后续分流只依赖通知本身，不按应用一刀切。
         val config = configRepository.snapshot()
         val now = System.currentTimeMillis()
         val content = event.searchableText()
@@ -45,8 +46,8 @@ class NotificationProcessor(
             event.category.equals("transport", true) ||
             LIVE_CONTENT.containsMatchIn(content)
 
-        // Live/progress notifications: keep the first state, then sample at most once
-        // per 30s. Semantic "key" messages from the same apps always bypass throttling.
+        // 实时/进度型通知：首条必记录，后续按同一条通知 30 秒采样一次。
+        // 带关键语义的消息（完成、失败、验证码等）直接放行，保证重要信息不丢。
         if (liveLike && !IMPORTANT_CONTENT.containsMatchIn(content)) {
             val state = liveStates.getOrPut(event.packageName + "|" + event.key) { LiveState() }
             synchronized(state) {

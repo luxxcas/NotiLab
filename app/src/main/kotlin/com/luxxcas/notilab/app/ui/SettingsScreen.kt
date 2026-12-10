@@ -65,7 +65,6 @@ import top.yukonga.miuix.kmp.preference.SwitchPreference
 import top.yukonga.miuix.kmp.theme.LocalDismissState
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.window.WindowDialog
-import java.net.HttpURLConnection
 import java.net.URL
 
 private val THEME_MODES = listOf("system", "light", "dark")
@@ -120,28 +119,22 @@ fun SettingsScreen(
         runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrDefault("未知").orEmpty()
     }
 
+    /** 检查更新：优先读发布列表第一项，避免 prerelease 导致 /latest 返回 404。 */
     fun checkUpdate() {
         scope.launch {
             val result = runCatching {
                 withContext(Dispatchers.IO) {
-                    runCatching {
-                        val request = URL("https://api.github.com/repos/luxxcas/NotiLab/releases/latest").openConnection()
-                        request.connectTimeout = 8000
-                        request.readTimeout = 8000
-                        request.setRequestProperty("User-Agent", "NotiLab-Android")
-                        request.setRequestProperty("Accept", "application/vnd.github+json")
-                        val json = JSONObject(request.getInputStream().bufferedReader().use { it.readText() })
-                        json.optString("tag_name").orEmpty() to json.optString("body").orEmpty()
-                    }.getOrElse { primaryError ->
-                        Log.e("NotiLabUpdate", "GitHub API check failed", primaryError)
-                        val request = URL("https://github.com/luxxcas/NotiLab/releases/latest").openConnection() as HttpURLConnection
-                        request.connectTimeout = 8000
-                        request.readTimeout = 8000
-                        request.instanceFollowRedirects = false
-                        val location = request.getHeaderField("Location").orEmpty()
-                        val rawTag = location.substringAfterLast('/')
-                        val tag = if (rawTag.matches(Regex("v?\\d+\\.\\d+\\.\\d+.*"))) rawTag else ""
-                        tag to ""
+                    // 所有测试版都是 prerelease，GitHub 的 /releases/latest 对纯 prerelease 返回 404。
+                    // 因此读取发布列表的第一项，它按发布时间倒序排列，就是最新版本。
+                    val request = URL("https://api.github.com/repos/luxxcas/NotiLab/releases?per_page=1").openConnection()
+                    request.connectTimeout = 8000
+                    request.readTimeout = 8000
+                    request.setRequestProperty("User-Agent", "NotiLab-Android")
+                    request.setRequestProperty("Accept", "application/vnd.github+json")
+                    val releases = org.json.JSONArray(request.getInputStream().bufferedReader().use { it.readText() })
+                    if (releases.length() == 0) "" to "" else {
+                        val latestRelease = releases.getJSONObject(0)
+                        latestRelease.optString("tag_name").orEmpty() to latestRelease.optString("body").orEmpty()
                     }
                 }
             }
@@ -331,7 +324,8 @@ fun SettingsScreen(
             endAction = {
                 IconButton(onClick = {
                     haptic()
-                    if (customDaysEditing) {
+                    // 点击 X 天后直接原地进入输入状态，右上角 ✓ 负责确认，不再多弹一层浮窗。
+                if (customDaysEditing) {
                         val days = customDaysInput.toIntOrNull()?.coerceIn(1, 3650)
                         if (days != null) {
                             retentionDraft = days
@@ -348,14 +342,14 @@ fun SettingsScreen(
                 NumberPicker(
                     value = retentionDraft,
                     onValueChange = { value ->
-                        wheelHaptic()
                         retentionDraft = value
                         state.updateSettings { current -> current.copy(logRetentionDays = value) }
                     },
                     range = 1..30,
                     label = { "$it 天" },
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth().wheelDragHaptics(settings.hapticEnabled),
                 )
+                // 点击 X 天后直接原地进入输入状态，右上角 ✓ 负责确认，不再多弹一层浮窗。
                 if (customDaysEditing) {
                     LaunchedEffect(Unit) { customDaysFocus.requestFocus() }
                     TextField(
@@ -365,9 +359,10 @@ fun SettingsScreen(
                         modifier = Modifier.fillMaxWidth().focusRequester(customDaysFocus),
                     )
                 } else {
+                    Spacer(Modifier.height(16.dp))
                     Text(
                         text = "X 天",
-                        style = MiuixTheme.textStyles.body2,
+                        style = MiuixTheme.textStyles.body1,
                         color = MiuixTheme.colorScheme.primary,
                         textAlign = TextAlign.Center,
                         modifier = Modifier

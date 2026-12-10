@@ -77,7 +77,6 @@ fun LogsScreen(
     val settings by state.settings.collectAsState()
     val context = LocalContext.current
     val haptic = rememberActionHaptics(settings.hapticEnabled)
-    val wheelHaptic = rememberWheelHaptics(settings.hapticEnabled)
     val focusManager = LocalFocusManager.current
     val formatter = remember { SimpleDateFormat("MM-dd HH:mm", Locale.getDefault()) }
     val compactDate = remember { SimpleDateFormat("yy.MM.dd", Locale.getDefault()) }
@@ -389,7 +388,7 @@ fun LogsScreen(
             onEndMonth = { endMonth = it },
             onEndDay = { endDay = it },
             haptic = haptic,
-            wheelHaptic = wheelHaptic,
+            hapticsEnabled = settings.hapticEnabled,
             onConfirm = { from, to ->
                 startMs = from; endMs = to; dateTouched = true; dateSelected = true; showDatePicker = false
             },
@@ -501,7 +500,7 @@ private fun DateRangeSheet(
     onStartYear: (Int) -> Unit, onStartMonth: (Int) -> Unit, onStartDay: (Int) -> Unit,
     onEndYear: (Int) -> Unit, onEndMonth: (Int) -> Unit, onEndDay: (Int) -> Unit,
     haptic: () -> Unit,
-    wheelHaptic: () -> Unit,
+    hapticsEnabled: Boolean,
     onConfirm: (Long, Long) -> Unit,
     onDismiss: () -> Unit,
 ) {
@@ -522,10 +521,10 @@ private fun DateRangeSheet(
     ) {
         Column(Modifier.padding(horizontal = 16.dp)) {
             Text(text = "开始", style = MiuixTheme.textStyles.footnote1, color = MiuixTheme.colorScheme.onSurfaceVariantSummary)
-            DatePickers(startYear, onStartYear, startMonth, onStartMonth, startDay, onStartDay, wheelHaptic)
+            DatePickers(startYear, onStartYear, startMonth, onStartMonth, startDay, onStartDay, hapticsEnabled)
             Spacer(Modifier.height(12.dp))
             Text(text = "结束", style = MiuixTheme.textStyles.footnote1, color = MiuixTheme.colorScheme.onSurfaceVariantSummary)
-            DatePickers(endYear, onEndYear, endMonth, onEndMonth, endDay, onEndDay, wheelHaptic)
+            DatePickers(endYear, onEndYear, endMonth, onEndMonth, endDay, onEndDay, hapticsEnabled)
             Spacer(Modifier.height(12.dp))
             Spacer(Modifier.height(64.dp))
         }
@@ -537,12 +536,12 @@ private fun DatePickers(
     year: Int, onYear: (Int) -> Unit,
     month: Int, onMonth: (Int) -> Unit,
     day: Int, onDay: (Int) -> Unit,
-    wheelHaptic: () -> Unit,
+    hapticsEnabled: Boolean,
 ) {
     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-        NumberPicker(value = year, onValueChange = { wheelHaptic(); onYear(it) }, range = 2020..2035, label = { "$it" }, visibleItemCount = 3, modifier = Modifier.weight(1.2f))
-        NumberPicker(value = month, onValueChange = { wheelHaptic(); onMonth(it) }, range = 1..12, label = { "$it" }, visibleItemCount = 3, modifier = Modifier.weight(0.8f))
-        NumberPicker(value = day, onValueChange = { wheelHaptic(); onDay(it) }, range = 1..31, label = { "$it" }, visibleItemCount = 3, modifier = Modifier.weight(0.8f))
+        NumberPicker(value = year, onValueChange = { onYear(it) }, range = 2020..2035, label = { "$it" }, visibleItemCount = 3, modifier = Modifier.weight(1.2f).wheelDragHaptics(hapticsEnabled))
+        NumberPicker(value = month, onValueChange = { onMonth(it) }, range = 1..12, label = { "$it" }, visibleItemCount = 3, modifier = Modifier.weight(0.8f).wheelDragHaptics(hapticsEnabled))
+        NumberPicker(value = day, onValueChange = { onDay(it) }, range = 1..31, label = { "$it" }, visibleItemCount = 3, modifier = Modifier.weight(0.8f).wheelDragHaptics(hapticsEnabled))
     }
 }
 

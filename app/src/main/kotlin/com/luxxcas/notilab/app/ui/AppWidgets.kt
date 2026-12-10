@@ -6,6 +6,7 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.drawable.Drawable
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -207,6 +208,30 @@ fun loadInstalledApps(context: Context): List<AppChoice> {
         }
         .distinctBy { it.packageName }
         .sortedBy { it.label }
+}
+
+/**
+ * 拨轮滑动时的独立振动：不依赖 NumberPicker 内部状态，
+ * 所以滚到 1 / 30 这种边界后继续回拉也仍然有反馈。
+ */
+@Composable
+fun Modifier.wheelDragHaptics(enabled: Boolean): Modifier {
+    val feedback = LocalHapticFeedback.current
+    return pointerInput(enabled) {
+        var travelled = 0f
+        detectDragGestures(
+            onDragStart = { travelled = 0f },
+            onDragEnd = { travelled = 0f },
+            onDragCancel = { travelled = 0f },
+        ) { _, drag ->
+            if (!enabled) return@detectDragGestures
+            travelled += kotlin.math.abs(drag.y)
+            if (travelled >= 18f) {
+                feedback.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                travelled = 0f
+            }
+        }
+    }
 }
 
 @Composable
