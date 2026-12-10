@@ -6,6 +6,7 @@ import kotlinx.serialization.Serializable
 data class LogEntry(
     val id: String,
     val at: Long,
+    val time: String = "",
     val packageName: String,
     val ruleId: String? = null,
     val ruleName: String? = null,

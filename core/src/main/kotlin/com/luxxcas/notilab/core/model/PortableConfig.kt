@@ -5,6 +5,8 @@ import kotlinx.serialization.Serializable
 /** Only rules and non-secret platform settings are shared through import/export. */
 @Serializable
 data class PortableConfig(
+    val schemaVersion: Int = 1,
+    val exportedAt: String = "",
     val rules: List<Rule> = emptyList(),
     val platforms: Map<String, PlatformForwardConfig> = emptyMap(),
     val logs: List<LogEntry> = emptyList(),

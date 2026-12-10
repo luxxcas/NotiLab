@@ -14,6 +14,7 @@ import com.luxxcas.notilab.core.model.NotificationEvent
 import com.luxxcas.notilab.core.port.ConfigRepository
 import com.luxxcas.notilab.core.port.ForwardingGateway
 import com.luxxcas.notilab.core.port.LogRepository
+import java.time.Instant
 import java.util.UUID
 
 /**
@@ -133,6 +134,7 @@ class NotificationProcessor(
             LogEntry(
                 id = UUID.randomUUID().toString(),
                 at = System.currentTimeMillis(),
+                time = Instant.ofEpochMilli(System.currentTimeMillis()).toString(),
                 packageName = event.packageName,
                 ruleId = ruleId,
                 ruleName = ruleName,

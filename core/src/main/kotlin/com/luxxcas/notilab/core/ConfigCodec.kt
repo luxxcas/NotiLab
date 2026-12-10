@@ -9,6 +9,7 @@ import com.luxxcas.notilab.core.model.PlatformForwardConfig
 import com.luxxcas.notilab.core.model.RuleAction
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
+import java.time.Instant
 
 /** Single source of truth for config wire format (import/export + persistence). */
 object ConfigCodec {
@@ -30,9 +31,10 @@ object ConfigCodec {
         includeCredentials: Boolean = false,
     ): String = json.encodeToString(
         PortableConfig(
+            exportedAt = Instant.now().toString(),
             rules = if (includeRules) config.rules else emptyList(),
             platforms = if (includePlatforms) config.forwarding.platforms else emptyMap(),
-            logs = if (includeLogs) logs else emptyList(),
+            logs = if (includeLogs) logs.filter { it.stage == "通知" } else emptyList(),
             credentials = if (includeCredentials) credentials else emptyMap(),
         ),
     )

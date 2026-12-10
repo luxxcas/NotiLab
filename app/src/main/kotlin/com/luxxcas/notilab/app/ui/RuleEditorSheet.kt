@@ -242,7 +242,7 @@ fun RuleEditorSheet(
                         onClick = { haptic(); step = index },
                         modifier = Modifier.weight(1f),
                         cornerRadius = 100.dp,
-                        minHeight = 32.dp,
+                        minHeight = 40.dp,
                         insideMargin = PaddingValues(horizontal = 10.dp, vertical = 0.dp),
                         colors = if (step == index) {
                             ButtonDefaults.buttonColorsPrimary()
@@ -290,7 +290,7 @@ fun RuleEditorSheet(
                                         onClick = { haptic(); fieldIndex = index },
                                         modifier = Modifier.weight(1f),
                                         cornerRadius = 100.dp,
-                                        minHeight = 32.dp,
+                                        minHeight = 40.dp,
                                         insideMargin = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
                                         colors = if (fieldIndex == index) {
                                             ButtonDefaults.buttonColorsPrimary()
@@ -306,7 +306,19 @@ fun RuleEditorSheet(
                                 }
                             }
                         }
-                        MiuixGroup("更多条件", insideMargin = PaddingValues(16.dp)) {
+                        MiuixGroup("更多条件", insideMargin = PaddingValues(0.dp)) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Text(
+                                    text = "区分关键词大小写",
+                                    style = MiuixTheme.textStyles.body2,
+                                    color = MiuixTheme.colorScheme.onSurface,
+                                    modifier = Modifier.weight(1f),
+                                )
+                                Switch(checked = caseSensitive, onCheckedChange = { haptic(); caseSensitive = it })
+                            }
                             OverlayDropdownMenu(title = "多个关键词", summary = LOGIC_LABELS[logicIndex], entry = logicMenu)
                             Text(
                                 text = "默认任意一个关键词命中即可，也可改为全部命中",
@@ -314,10 +326,6 @@ fun RuleEditorSheet(
                                 color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
                             )
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Text(text = "区分关键词大小写", style = MiuixTheme.textStyles.body2, modifier = Modifier.weight(1f))
-                                Switch(checked = caseSensitive, onCheckedChange = { haptic(); caseSensitive = it })
-                            }
                             OverlayDropdownMenu(
                                 title = "通知类别",
                                 summary = categorySummary,

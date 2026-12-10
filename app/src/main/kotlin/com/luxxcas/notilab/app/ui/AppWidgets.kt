@@ -210,6 +210,14 @@ fun loadInstalledApps(context: Context): List<AppChoice> {
 }
 
 @Composable
+fun rememberWheelHaptics(enabled: Boolean): () -> Unit {
+    val feedback = LocalHapticFeedback.current
+    return {
+        if (enabled) feedback.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+    }
+}
+
+@Composable
 fun rememberActionHaptics(enabled: Boolean): () -> Unit {
     val feedback = LocalHapticFeedback.current
     return {
@@ -250,7 +258,7 @@ fun AppPickerSheet(
                 onValueChange = { search = it },
                 label = "搜索应用",
                 cornerRadius = 100.dp,
-                insideMargin = DpSize(16.dp, 8.dp),
+                insideMargin = DpSize(16.dp, 12.dp),
                 colors = TextFieldDefaults.textFieldColors(
                     backgroundColor = MiuixTheme.colorScheme.surface,
                     labelColor = MiuixTheme.colorScheme.onSurfaceVariantSummary,

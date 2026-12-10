@@ -77,6 +77,7 @@ fun LogsScreen(
     val settings by state.settings.collectAsState()
     val context = LocalContext.current
     val haptic = rememberActionHaptics(settings.hapticEnabled)
+    val wheelHaptic = rememberWheelHaptics(settings.hapticEnabled)
     val focusManager = LocalFocusManager.current
     val formatter = remember { SimpleDateFormat("MM-dd HH:mm", Locale.getDefault()) }
     val compactDate = remember { SimpleDateFormat("yy.MM.dd", Locale.getDefault()) }
@@ -186,13 +187,13 @@ fun LogsScreen(
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         item {
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     TextField(
                         value = query,
                         onValueChange = { query = it },
                         label = "搜索应用或通知内容",
                         cornerRadius = 100.dp,
-                        insideMargin = DpSize(16.dp, 8.dp),
+                        insideMargin = DpSize(16.dp, 12.dp),
                         colors = TextFieldDefaults.textFieldColors(
                             backgroundColor = MiuixTheme.colorScheme.surface,
                             labelColor = MiuixTheme.colorScheme.onSurfaceVariantSummary,
@@ -477,7 +478,7 @@ private fun CapsuleAction(text: String, onClick: () -> Unit, modifier: Modifier 
         onClick = onClick,
         modifier = modifier,
         cornerRadius = 100.dp,
-        minHeight = 32.dp,
+        minHeight = 40.dp,
         insideMargin = PaddingValues(horizontal = 12.dp, vertical = 0.dp),
         colors = if (active) {
             ButtonDefaults.buttonColorsPrimary()
@@ -519,10 +520,10 @@ private fun DateRangeSheet(
     ) {
         Column(Modifier.padding(horizontal = 16.dp)) {
             Text(text = "开始", style = MiuixTheme.textStyles.footnote1, color = MiuixTheme.colorScheme.onSurfaceVariantSummary)
-            DatePickers(startYear, onStartYear, startMonth, onStartMonth, startDay, onStartDay, haptic)
+            DatePickers(startYear, onStartYear, startMonth, onStartMonth, startDay, onStartDay, wheelHaptic)
             Spacer(Modifier.height(12.dp))
             Text(text = "结束", style = MiuixTheme.textStyles.footnote1, color = MiuixTheme.colorScheme.onSurfaceVariantSummary)
-            DatePickers(endYear, onEndYear, endMonth, onEndMonth, endDay, onEndDay, haptic)
+            DatePickers(endYear, onEndYear, endMonth, onEndMonth, endDay, onEndDay, wheelHaptic)
             Spacer(Modifier.height(12.dp))
             Spacer(Modifier.height(64.dp))
         }
@@ -537,9 +538,9 @@ private fun DatePickers(
     haptic: () -> Unit,
 ) {
     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-        NumberPicker(value = year, onValueChange = { haptic(); onYear(it) }, range = 2020..2035, label = { "$it" }, visibleItemCount = 3, modifier = Modifier.weight(1.2f))
-        NumberPicker(value = month, onValueChange = { haptic(); onMonth(it) }, range = 1..12, label = { "$it" }, visibleItemCount = 3, modifier = Modifier.weight(0.8f))
-        NumberPicker(value = day, onValueChange = { haptic(); onDay(it) }, range = 1..31, label = { "$it" }, visibleItemCount = 3, modifier = Modifier.weight(0.8f))
+        NumberPicker(value = year, onValueChange = { wheelHaptic(); onYear(it) }, range = 2020..2035, label = { "$it" }, visibleItemCount = 3, modifier = Modifier.weight(1.2f))
+        NumberPicker(value = month, onValueChange = { wheelHaptic(); onMonth(it) }, range = 1..12, label = { "$it" }, visibleItemCount = 3, modifier = Modifier.weight(0.8f))
+        NumberPicker(value = day, onValueChange = { wheelHaptic(); onDay(it) }, range = 1..31, label = { "$it" }, visibleItemCount = 3, modifier = Modifier.weight(0.8f))
     }
 }
 

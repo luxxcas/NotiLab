@@ -70,7 +70,7 @@ fun RulesScreen(
         ) {
             item {
                 Text(
-                    text = "创建规则，监听应用→命中什么→执行动作",
+                    text = "创建规则，监听应用 → 命中什么 → 执行动作",
                     style = MiuixTheme.textStyles.footnote1,
                     color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                     modifier = Modifier.padding(horizontal = 4.dp),

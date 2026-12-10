@@ -89,6 +89,7 @@ fun SettingsScreen(
     val listenerConnected by state.listenerConnected.collectAsState()
     val forwarding by state.forwarding.collectAsState()
     val haptic = rememberActionHaptics(settings.hapticEnabled)
+    val wheelHaptic = rememberWheelHaptics(settings.hapticEnabled)
 
     var lifecycleTick by remember { mutableIntStateOf(0) }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { lifecycleTick++ }
@@ -152,10 +153,7 @@ fun SettingsScreen(
             if (incoming.isNotBlank() && incoming != current) {
                 updateDialog = latest to notes.ifBlank { "请前往发布页查看更新内容" }
             } else if (incoming.isBlank()) {
-                context.startActivity(
-                    Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/luxxcas/NotiLab/releases/latest"))
-                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
-                )
+                dialog = "检查更新" to "网络无法连接GitHub"
             } else {
                 dialog = "检查更新" to "已是最新版本"
             }
@@ -349,7 +347,7 @@ fun SettingsScreen(
                 NumberPicker(
                     value = retentionDraft,
                     onValueChange = { value ->
-                        haptic()
+                        wheelHaptic()
                         retentionDraft = value
                         state.updateSettings { current -> current.copy(logRetentionDays = value) }
                     },
@@ -367,7 +365,7 @@ fun SettingsScreen(
                     )
                 } else {
                     Text(
-                        text = "X天（自定义）",
+                        text = "X 天",
                         style = MiuixTheme.textStyles.body2,
                         color = MiuixTheme.colorScheme.primary,
                         textAlign = TextAlign.Center,
@@ -412,6 +410,7 @@ fun SettingsScreen(
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
                 )
             }
+            Spacer(Modifier.height(12.dp))
             TextButton(
                 text = "知道了",
                 onClick = { dismiss?.invoke(); dialog = null },
@@ -422,6 +421,7 @@ fun SettingsScreen(
     updateDialog?.let { (version, notes) ->
         WindowDialog(show = true, title = "发现新版本 $version", summary = notes, onDismissRequest = { updateDialog = null }) {
             val dismiss = LocalDismissState.current
+            Spacer(Modifier.height(12.dp))
             TextButton(
                 text = "前往下载",
                 onClick = {
@@ -456,8 +456,8 @@ private fun PlatformListScreen(
         contentPadding = PaddingValues(
             top = contentPadding.calculateTopPadding() + 12.dp,
             bottom = contentPadding.calculateBottomPadding() + 64.dp,
-            start = 16.dp,
-            end = 16.dp,
+            start = 12.dp,
+            end = 12.dp,
         ),
     ) {
         item {
@@ -518,8 +518,8 @@ private fun PlatformConfigSheet(
         },
         onDismissRequest = onDismiss,
     ) {
-        Column(Modifier.padding(horizontal = 16.dp)) {
-            MiuixGroup(info.name, insideMargin = PaddingValues(16.dp)) {
+        Column(Modifier.padding(horizontal = 12.dp)) {
+            MiuixGroup(info.name, insideMargin = PaddingValues(12.dp)) {
                 SwitchPreference(
                     checked = config.enabled,
                     onCheckedChange = { checked -> haptic(); state.updatePlatform(info.id) { it.copy(enabled = checked) } },

@@ -2,6 +2,7 @@ package com.luxxcas.notilab.app.ui
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -55,6 +56,9 @@ fun AppRoot(state: AppState) {
     var manageActions by remember { mutableStateOf<ManageActions?>(null) }
     val hapticFeedback = LocalHapticFeedback.current
     val scrollBehavior = MiuixScrollBehavior()
+    val manageOffset by remember {
+        derivedStateOf { (-(38f + 32f * scrollBehavior.state.collapsedFraction)).dp }
+    }
 
     NotiLabTheme(themeMode = settings.themeMode) {
         Scaffold(
@@ -86,12 +90,13 @@ fun AppRoot(state: AppState) {
                             else -> "设置"
                         },
                         scrollBehavior = scrollBehavior,
+                        centerObstructionStart = 0.dp,
                         bottomContent = {
                             Box(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .padding(end = 20.dp, bottom = 8.dp)
-                                    .offset(y = (-38).dp),
+                                    .offset(y = manageOffset),
                                 contentAlignment = Alignment.CenterEnd,
                             ) {
                                 if (managing && manageActions != null) {
