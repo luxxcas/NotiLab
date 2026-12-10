@@ -96,7 +96,7 @@ fun BackIcon() {
 @Composable
 fun DeleteIcon() {
     Image(
-        painter = rememberSymbolPainter(MiuixIcons.Symbol.Close1),
+        painter = rememberSymbolPainter(MiuixIcons.Symbol.Delete),
         contentDescription = "删除",
     )
 }

@@ -46,7 +46,7 @@ import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.preference.SwitchPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
-private val MATCH_LABELS = listOf("标题", "正文", "标题或正文")
+private val MATCH_LABELS = listOf("标题", "正文", "标题/正文")
 private val MATCH_FIELDS = listOf(MatchField.TITLE, MatchField.TEXT, MatchField.ALL)
 private val LOGIC_LABELS = listOf("全部满足", "任一满足")
 private val CATEGORY_OPTIONS = listOf(
