@@ -389,6 +389,7 @@ fun LogsScreen(
             onEndMonth = { endMonth = it },
             onEndDay = { endDay = it },
             haptic = haptic,
+            wheelHaptic = wheelHaptic,
             onConfirm = { from, to ->
                 startMs = from; endMs = to; dateTouched = true; dateSelected = true; showDatePicker = false
             },
@@ -500,6 +501,7 @@ private fun DateRangeSheet(
     onStartYear: (Int) -> Unit, onStartMonth: (Int) -> Unit, onStartDay: (Int) -> Unit,
     onEndYear: (Int) -> Unit, onEndMonth: (Int) -> Unit, onEndDay: (Int) -> Unit,
     haptic: () -> Unit,
+    wheelHaptic: () -> Unit,
     onConfirm: (Long, Long) -> Unit,
     onDismiss: () -> Unit,
 ) {
