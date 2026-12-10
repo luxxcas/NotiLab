@@ -1,3 +1,6 @@
+/**
+ * 模板渲染：把通知字段与占位符替换为规则指定的新文案。
+ */
 package com.luxxcas.notilab.core.engine
 
 import com.luxxcas.notilab.core.model.NotificationEvent

@@ -1,3 +1,6 @@
+/**
+ * 规则引擎单元测试：覆盖条件组合、优先级与动作结果。
+ */
 package com.luxxcas.notilab.core
 
 import com.luxxcas.notilab.core.engine.RuleEngine

@@ -1,3 +1,6 @@
+/**
+ * 可导出配置模型：包含 schema 版本、导出时间与可选的记录、凭证容器。
+ */
 package com.luxxcas.notilab.core.model
 
 import kotlinx.serialization.Serializable

@@ -1,3 +1,6 @@
+/**
+ * 规则编辑浮窗：按应用范围、命中条件、执行动作三步配置规则。
+ */
 package com.luxxcas.notilab.app.ui
 
 import androidx.compose.foundation.layout.Arrangement

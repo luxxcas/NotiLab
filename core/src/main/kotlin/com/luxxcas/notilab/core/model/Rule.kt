@@ -1,3 +1,6 @@
+/**
+ * 规则模型：条件与动作均为 sealed 类型，新增分支由编译器提示补齐。
+ */
 package com.luxxcas.notilab.core.model
 
 import kotlinx.serialization.Serializable

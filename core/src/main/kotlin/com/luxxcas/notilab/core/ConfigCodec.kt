@@ -1,3 +1,6 @@
+/**
+ * 配置编解码：统一导入导出与持久化的 JSON wire format。
+ */
 package com.luxxcas.notilab.core
 
 import com.luxxcas.notilab.core.model.AppConfig

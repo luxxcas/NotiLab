@@ -1,3 +1,6 @@
+/**
+ * 设置页：权限、主题、转发平台、导入导出、隐私与检查更新。
+ */
 package com.luxxcas.notilab.app.ui
 
 import android.Manifest

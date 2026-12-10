@@ -1,3 +1,6 @@
+/**
+ * 通用 UI 组件：应用选择器、文本操作项、胶囊按钮与振动辅助。
+ */
 package com.luxxcas.notilab.app.ui
 
 import android.content.Context

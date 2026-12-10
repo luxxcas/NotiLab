@@ -1,3 +1,6 @@
+/**
+ * 通知使用权健康状态：暴露服务是否已连接供设置页显示。
+ */
 package com.luxxcas.notilab.core.port
 
 import kotlinx.coroutines.flow.MutableStateFlow

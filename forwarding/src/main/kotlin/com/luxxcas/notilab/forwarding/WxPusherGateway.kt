@@ -1,3 +1,6 @@
+/**
+ * WxPusher 网关：处理 APP_TOKEN、TopicId/UID 与内容格式映射。
+ */
 package com.luxxcas.notilab.forwarding
 
 import com.luxxcas.notilab.core.engine.TemplateRenderer

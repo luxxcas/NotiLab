@@ -1,3 +1,6 @@
+/**
+ * Activity 入口：承载 Compose 根布局。
+ */
 package com.luxxcas.notilab.ui
 
 import android.Manifest

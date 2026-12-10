@@ -1,3 +1,6 @@
+/**
+ * Application 入口：初始化依赖容器并注册通知监听器健康检查。
+ */
 package com.luxxcas.notilab.app
 
 import android.app.Application

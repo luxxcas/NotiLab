@@ -1,3 +1,6 @@
+/**
+ * 通知渠道管理：按规则创建独立渠道，且只创建一次避免重置用户声音。
+ */
 package com.luxxcas.notilab.notification
 
 import android.app.Notification

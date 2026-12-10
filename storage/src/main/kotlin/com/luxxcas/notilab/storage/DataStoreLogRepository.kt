@@ -1,3 +1,6 @@
+/**
+ * 记录仓库：用 DataStore 保存通知与处理阶段记录，支持清理和批量删除。
+ */
 package com.luxxcas.notilab.storage
 
 import android.content.Context

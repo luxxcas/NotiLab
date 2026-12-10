@@ -1,3 +1,6 @@
+/**
+ * 通知记录页：筛选、聚合展示、批量管理与日期范围选择。
+ */
 package com.luxxcas.notilab.app.ui
 
 import androidx.compose.animation.animateContentSize

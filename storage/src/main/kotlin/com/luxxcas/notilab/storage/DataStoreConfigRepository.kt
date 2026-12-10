@@ -1,3 +1,6 @@
+/**
+ * 配置仓库：用 DataStore 持久化配置，并在内存中提供只读快照。
+ */
 package com.luxxcas.notilab.storage
 
 import android.content.Context

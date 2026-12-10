@@ -1,3 +1,6 @@
+/**
+ * 转发网关：把命中事件扇出到规则勾选的多个平台并汇总结果。
+ */
 package com.luxxcas.notilab.forwarding
 
 import com.luxxcas.notilab.core.model.ForwardPlatforms
@@ -12,7 +15,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-/** Fans a rule out to every platform the user selected in that rule. */
+/** 将一次命中扇出到规则中勾选的每个转发平台，并汇总每个平台的结果。 */
 class MultiPlatformGateway(
     private val credential: CredentialProvider,
 ) : ForwardingGateway {

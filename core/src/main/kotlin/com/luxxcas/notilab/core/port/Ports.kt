@@ -1,3 +1,6 @@
+/**
+ * 端口接口：定义仓库、转发网关与健康监听到上层之间的边界。
+ */
 package com.luxxcas.notilab.core.port
 
 import com.luxxcas.notilab.core.model.AppConfig

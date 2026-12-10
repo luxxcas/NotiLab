@@ -1,3 +1,6 @@
+/**
+ * 规则引擎：按安全白名单、来源应用、关键词、类别和优先级求值得出动作。
+ */
 package com.luxxcas.notilab.core.engine
 
 import com.luxxcas.notilab.core.model.AppConfig
@@ -30,6 +33,7 @@ data class Evaluation(
  * any failure yields "do nothing", so the original notification survives.
  */
 class RuleEngine {
+    /** 对一条通知求值；返回是否命中、要执行的动作以及面向用户的原因说明。 */
     fun evaluate(event: NotificationEvent, config: AppConfig, selfPackage: String): Evaluation =
         runCatching { decide(event, config, selfPackage) }
             .getOrElse { Evaluation.skipped("engine-error:${it.javaClass.simpleName}") }

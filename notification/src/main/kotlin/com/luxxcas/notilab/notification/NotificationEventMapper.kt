@@ -1,3 +1,6 @@
+/**
+ * 通知映射器：把 StatusBarNotification 转成平台无关的纯数据事件。
+ */
 package com.luxxcas.notilab.notification
 
 import android.app.Notification

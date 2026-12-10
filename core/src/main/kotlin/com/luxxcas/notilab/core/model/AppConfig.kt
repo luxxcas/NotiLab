@@ -1,3 +1,6 @@
+/**
+ * 应用配置模型：规则、转发设置与全局偏好的顶层数据结构。
+ */
 package com.luxxcas.notilab.core.model
 
 import kotlinx.serialization.Serializable

@@ -1,3 +1,6 @@
+/**
+ * 应用依赖装配入口：集中创建仓库、规则引擎、通知处理器和转发网关。
+ */
 package com.luxxcas.notilab.app
 
 import android.content.Context
@@ -14,7 +17,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 
-/** Manual composition root: explicit dependencies, no DI framework. */
+/** 手工装配根：显式创建依赖，不引入 Hilt 等 DI 框架。 */
 class AppContainer(context: Context) : NotificationProcessorProvider {
     private val appContext = context.applicationContext
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)

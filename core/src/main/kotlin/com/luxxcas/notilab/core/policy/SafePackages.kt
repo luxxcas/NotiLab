@@ -1,3 +1,6 @@
+/**
+ * 安全白名单：电话、短信、闹钟等关键系统通知永不改写。
+ */
 package com.luxxcas.notilab.core.policy
 
 /**

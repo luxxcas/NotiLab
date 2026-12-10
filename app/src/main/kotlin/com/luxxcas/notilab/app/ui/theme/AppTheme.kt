@@ -1,3 +1,6 @@
+/**
+ * 主题定义：基于 Miuix 的 HyperOS 明暗色板与文字对比度。
+ */
 package com.luxxcas.notilab.app.ui.theme
 
 import androidx.compose.runtime.Composable

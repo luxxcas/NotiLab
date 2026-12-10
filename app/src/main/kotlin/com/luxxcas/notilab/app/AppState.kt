@@ -1,3 +1,6 @@
+/**
+ * 应用级状态容器：持有设置、规则、记录等 StateFlow，供 Compose 页面读写。
+ */
 package com.luxxcas.notilab.app
 
 import com.luxxcas.notilab.core.ConfigCodec
@@ -19,7 +22,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import java.util.UUID
 
-/** Plain state holder owned by the Application; survives Activity recreation. */
+/** 由 Application 持有的普通状态容器，Activity 重建后状态不丢失。 */
 class AppState(
     private val configRepository: ConfigRepository,
     private val logRepository: LogRepository,

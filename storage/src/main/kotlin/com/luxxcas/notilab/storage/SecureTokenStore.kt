@@ -1,10 +1,13 @@
+/**
+ * 安全凭证存储：平台密钥使用 EncryptedSharedPreferences，不进入导出文件。
+ */
 package com.luxxcas.notilab.storage
 
 import android.content.Context
 import androidx.security.crypto.EncryptedSharedPreferences
 import androidx.security.crypto.MasterKey
 
-/** APP_TOKEN never enters AppConfig, exports, logs or the repository. */
+/** 平台密钥永不进入 AppConfig、导出文件或日志，只保存在加密存储。 */
 class SecureTokenStore(context: Context) {
     private val prefs = EncryptedSharedPreferences.create(
         context.applicationContext,

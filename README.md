@@ -28,6 +28,12 @@ Android 13 – Android 17。
 
 编译与发布统一在 GitHub Actions 完成：推送到 `main` 自动构建 Debug 包；推送 `v*` 标签发布 Release 包。详见 [`docs/architecture.md`](docs/architecture.md)。
 
+## 接手开发
+
+后续 AI / 开发者请先阅读 [`AGENTS.md`](AGENTS.md) 和 [`docs/handoff.md`](docs/handoff.md)，其中包含模块职责、关键链路、已知取舍、构建发布流程和改动前检查项。
+
+目前所有版本均为测试版，检查更新只查询最新正式版，因此会提示“暂无正式版，当前已是最新测试版”。
+
 ## 许可
 
 Apache 2.0

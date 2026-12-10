@@ -1,3 +1,6 @@
+/**
+ * 规则列表页：展示规则开关，并支持新建、编辑与批量管理。
+ */
 package com.luxxcas.notilab.app.ui
 
 import androidx.compose.foundation.Image

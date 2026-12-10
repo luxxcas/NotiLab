@@ -1,3 +1,6 @@
+/**
+ * 应用主壳：负责三大页签、顶栏操作态、编辑浮窗与首次隐私说明。
+ */
 package com.luxxcas.notilab.app.ui
 
 import androidx.compose.runtime.Composable

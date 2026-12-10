@@ -1,3 +1,6 @@
+/**
+ * 通知记录模型：保存原始通知时间、标题正文以及规则处理阶段。
+ */
 package com.luxxcas.notilab.core.model
 
 import kotlinx.serialization.Serializable

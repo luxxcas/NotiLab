@@ -1,3 +1,6 @@
+/**
+ * 平台适配器集合：不同平台的请求格式、地址与消息渲染规则。
+ */
 package com.luxxcas.notilab.forwarding
 
 import com.luxxcas.notilab.core.engine.TemplateRenderer

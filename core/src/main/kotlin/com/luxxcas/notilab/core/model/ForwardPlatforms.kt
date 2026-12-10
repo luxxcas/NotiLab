@@ -1,3 +1,6 @@
+/**
+ * 转发平台目录：各平台的稳定 id、凭证字段与 UI 展示元数据。
+ */
 package com.luxxcas.notilab.core.model
 
 /** Static UI metadata for supported forwarding platforms. */

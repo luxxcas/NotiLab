@@ -1,3 +1,6 @@
+/**
+ * 通知快速处理器：负责节流、规则命中、取消重发、失败降级与原始记录。
+ */
 package com.luxxcas.notilab.notification
 
 import android.app.Notification
@@ -18,8 +21,8 @@ import java.time.Instant
 import java.util.UUID
 
 /**
- * Synchronous "fast path": only in-memory decisions plus the cancel/repost pair.
- * All logging and persistence go through the repositories asynchronously.
+ * 通知快速处理路径：只在同步段做内存判断和取消/重发，日志与持久化交给仓库异步完成。
+ * 任意改写失败都会尝试恢复原通知，宁可放过也不吞掉用户的通知。
  */
 class NotificationProcessor(
     private val context: Context,
@@ -33,6 +36,10 @@ class NotificationProcessor(
         context.getSystemService(NotificationManager::class.java)
             ?: error("NotificationManager unavailable")
 
+    /**
+     * 通知主入口：先节流并记录原始通知，再执行规则判断与改写。
+     * 这里必须保持轻量，所有磁盘和网络动作都由仓库/网关异步完成。
+     */
     fun onNotificationPosted(sbn: StatusBarNotification, listener: NotificationListenerService) {
         val event = NotificationEventMapper.map(sbn)
         if (event.isGroupSummary || event.marker) return
@@ -139,6 +146,7 @@ class NotificationProcessor(
         }
     }
 
+    /** 按规则勾选的平台异步转发；转发使用改写后的文案，但仍保留原始事件身份。 */
     private fun dispatchForward(event: NotificationEvent, evaluation: Evaluation, config: AppConfig) {
         val gateway = forwardingGateway ?: return
         if (!evaluation.forwardPlaceholder || !config.forwarding.enabled) return
@@ -157,6 +165,7 @@ class NotificationProcessor(
         }
     }
 
+    /** 保存原始通知，时间戳优先使用系统回调携带的 postedAt，确保记录不被改写影响。 */
     private fun recordNotification(event: NotificationEvent, matched: Boolean, ruleId: String?, ruleName: String?) {
         logRepository.append(
             LogEntry(
@@ -175,6 +184,7 @@ class NotificationProcessor(
         )
     }
 
+    /** 保存规则处理阶段记录，例如命中、影子模式、替换成功或失败降级。 */
     private fun record(evaluation: Evaluation, packageName: String, stage: String, detail: String) {
         logRepository.append(
             LogEntry(

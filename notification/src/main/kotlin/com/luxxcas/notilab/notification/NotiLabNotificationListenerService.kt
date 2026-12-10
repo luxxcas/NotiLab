@@ -1,3 +1,6 @@
+/**
+ * 通知监听服务：接收系统通知回调并委托给快速处理器。
+ */
 package com.luxxcas.notilab.notification
 
 import android.service.notification.NotificationListenerService

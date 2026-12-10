@@ -1,3 +1,6 @@
+/**
+ * 平台无关通知事件：只保留规则判断和转发所需的纯数据。
+ */
 package com.luxxcas.notilab.core.model
 
 /**
