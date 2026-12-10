@@ -293,19 +293,21 @@ fun LogsScreen(
                             )) {
                                 AppIcon(icon, 40.dp)
                                 if (view.count > 1) {
-                                    Text(
-                                        text = view.count.toString(),
-                                        style = MiuixTheme.textStyles.footnote1,
-                                        color = MiuixTheme.colorScheme.onPrimary,
-                                        textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                                    Box(
                                         modifier = Modifier
                                             .size(22.dp)
                                             .clip(CircleShape)
                                             .background(MiuixTheme.colorScheme.primary)
                                             .offset(x = 10.dp, y = (-10).dp)
-                                            .align(Alignment.TopEnd)
-                                            .wrapContentHeight(Alignment.CenterVertically),
-                                    )
+                                            .align(Alignment.TopEnd),
+                                        contentAlignment = Alignment.Center,
+                                    ) {
+                                        Text(
+                                            text = view.count.toString(),
+                                            style = MiuixTheme.textStyles.footnote1,
+                                            color = MiuixTheme.colorScheme.onPrimary,
+                                        )
+                                    }
                                 }
                             }
                         }
