@@ -8,7 +8,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.text.style.TextAlign
@@ -34,7 +33,6 @@ import com.luxxcas.notilab.app.AppState
 import com.luxxcas.notilab.core.model.ForwardPlatforms
 import com.luxxcas.notilab.app.ui.theme.NotiLabTheme
 import top.yukonga.miuix.kmp.basic.IconButton
-import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.basic.NavigationBar
 import top.yukonga.miuix.kmp.basic.NavigationBarDefaults
 import top.yukonga.miuix.kmp.basic.NavigationBarItem
@@ -56,8 +54,6 @@ fun AppRoot(state: AppState) {
     var managing by rememberSaveable { mutableStateOf(false) }
     var manageActions by remember { mutableStateOf<ManageActions?>(null) }
     val hapticFeedback = LocalHapticFeedback.current
-    val scrollBehavior = MiuixScrollBehavior()
-
     /**
      * 标题与操作项放在同一个 Row 中，使用底部对齐，避免大标题/小标题与
      * bottomContent 分属不同布局容器而产生的尺寸差；这样所有屏幕比例都会一致。
@@ -174,11 +170,7 @@ fun AppRoot(state: AppState) {
                 }
             },
         ) { padding ->
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .nestedScroll(scrollBehavior.nestedScrollConnection),
-            ) {
+            Box(modifier = Modifier.fillMaxSize()) {
                 val currentEditor = editing
                 when (tab) {
                     0 -> RulesScreen(
