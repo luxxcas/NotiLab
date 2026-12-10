@@ -29,6 +29,7 @@ import top.yukonga.miuix.kmp.basic.Switch
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.basic.TextField
+import top.yukonga.miuix.kmp.basic.TextFieldDefaults
 import top.yukonga.miuix.kmp.overlay.OverlayBottomSheet
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.ColumnScope
@@ -250,6 +251,10 @@ fun AppPickerSheet(
                 label = "搜索应用",
                 cornerRadius = 100.dp,
                 insideMargin = DpSize(16.dp, 8.dp),
+                colors = TextFieldDefaults.textFieldColors(
+                    backgroundColor = MiuixTheme.colorScheme.surface,
+                    labelColor = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                ),
                 modifier = Modifier.fillMaxWidth(),
             )
             Spacer(Modifier.height(16.dp))

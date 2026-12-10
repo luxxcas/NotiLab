@@ -5,6 +5,7 @@ import android.content.ComponentName
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
+import android.util.Log
 import android.os.Build
 import android.provider.Settings
 import android.service.notification.NotificationListenerService
@@ -130,7 +131,8 @@ fun SettingsScreen(
                         request.setRequestProperty("Accept", "application/vnd.github+json")
                         val json = JSONObject(request.getInputStream().bufferedReader().use { it.readText() })
                         json.optString("tag_name").orEmpty() to json.optString("body").orEmpty()
-                    }.getOrElse {
+                    }.getOrElse { primaryError ->
+                        Log.e("NotiLabUpdate", "GitHub API check failed", primaryError)
                         val request = URL("https://github.com/luxxcas/NotiLab/releases/latest").openConnection() as HttpURLConnection
                         request.connectTimeout = 8000
                         request.readTimeout = 8000
@@ -141,7 +143,10 @@ fun SettingsScreen(
                     }
                 }
             }
-            val (latest, notes) = result.getOrElse { "" to "检查失败，请稍后重试" }
+            val (latest, notes) = result.getOrElse { error ->
+                Log.e("NotiLabUpdate", "release page check failed", error)
+                "" to "检查失败，请稍后重试"
+            }
             val current = versionName.trim().removePrefix("v")
             val incoming = latest.trim().removePrefix("v")
             if (incoming.isNotBlank() && incoming != current) {

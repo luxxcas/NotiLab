@@ -57,6 +57,7 @@ import top.yukonga.miuix.kmp.basic.NumberPicker
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.basic.TextField
+import top.yukonga.miuix.kmp.basic.TextFieldDefaults
 import top.yukonga.miuix.kmp.overlay.OverlayBottomSheet
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import java.text.SimpleDateFormat
@@ -192,6 +193,10 @@ fun LogsScreen(
                         label = "搜索应用或通知内容",
                         cornerRadius = 100.dp,
                         insideMargin = DpSize(16.dp, 8.dp),
+                        colors = TextFieldDefaults.textFieldColors(
+                            backgroundColor = MiuixTheme.colorScheme.surface,
+                            labelColor = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                        ),
                         modifier = Modifier.fillMaxWidth(),
                     )
                     Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
