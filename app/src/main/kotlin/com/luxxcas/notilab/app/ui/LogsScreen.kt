@@ -46,6 +46,7 @@ import com.luxxcas.notilab.core.model.LogEntry
 import com.luxxcas.notilab.core.model.Rule
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import top.yukonga.miuix.kmp.basic.Badge
 import top.yukonga.miuix.kmp.basic.Button
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Card
@@ -294,20 +295,14 @@ fun LogsScreen(
                             )) {
                                 AppIcon(icon, 40.dp)
                                 if (view.count > 1) {
-                                    Box(
+                                    Badge(
                                         modifier = Modifier
-                                            .size(22.dp)
-                                            .clip(CircleShape)
-                                            .background(MiuixTheme.colorScheme.primary)
-                                            .offset(x = 10.dp, y = (-10).dp)
+                                            .offset(x = 8.dp, y = (-8).dp)
                                             .align(Alignment.TopEnd),
-                                        contentAlignment = Alignment.Center,
+                                        containerColor = MiuixTheme.colorScheme.primary,
+                                        contentColor = Color.White,
                                     ) {
-                                        Text(
-                                            text = view.count.toString(),
-                                            style = MiuixTheme.textStyles.footnote1,
-                                            color = Color.White,
-                                        )
+                                        Text(text = view.count.toString())
                                     }
                                 }
                             }
