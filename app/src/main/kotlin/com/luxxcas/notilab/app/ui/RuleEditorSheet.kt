@@ -51,6 +51,7 @@ import top.yukonga.miuix.kmp.glass.GlassTabRow
 import top.yukonga.miuix.kmp.glass.GlassTopAppBar
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.Back
+import top.yukonga.miuix.kmp.icon.symbol.LikeSelected
 import top.yukonga.miuix.kmp.icon.symbol.Ok
 import top.yukonga.miuix.kmp.icon.symbol.Replace
 import top.yukonga.miuix.kmp.icon.symbol.ThirdPartyAppsData
@@ -257,7 +258,7 @@ fun RuleEditorScreen(
                         haptic()
                         state.saveRule(draft())
                         onBack()
-                    }) { GlassSymbol(MiuixIcons.Symbol.Ok, "保存") }
+                    }) { GlassSymbol(MiuixIcons.Symbol.LikeSelected, "保存") }
                 },
                 bottomContent = {
                     GlassTabRow(
@@ -293,7 +294,8 @@ fun RuleEditorScreen(
                         TextField(
                             value = name,
                             onValueChange = { name = it },
-                            label = "规则名称",
+                            label = "名称",
+                            colors = appTextFieldColors(),
                             insideMargin = DpSize(16.dp, 14.dp),
                             modifier = Modifier.fillMaxWidth(),
                         )
@@ -315,7 +317,8 @@ fun RuleEditorScreen(
                         TextField(
                             value = keywordInput,
                             onValueChange = { keywordInput = it },
-                            label = "多个关键词用逗号分隔",
+                            label = "关键词",
+                            colors = appTextFieldColors(),
                             insideMargin = DpSize(16.dp, 14.dp),
                             modifier = Modifier.fillMaxWidth(),
                         )
@@ -394,7 +397,8 @@ fun RuleEditorScreen(
                             TextField(
                                 value = titleTemplate,
                                 onValueChange = { titleTemplate = it },
-                                label = "新标题（*title*=原标题）",
+                                label = "新标题",
+                                colors = appTextFieldColors(),
                                 insideMargin = DpSize(16.dp, 14.dp),
                                 modifier = Modifier.fillMaxWidth(),
                             )
@@ -402,7 +406,8 @@ fun RuleEditorScreen(
                             TextField(
                                 value = bodyTemplate,
                                 onValueChange = { bodyTemplate = it },
-                                label = "新正文（*text*=原正文）",
+                                label = "新正文",
+                                colors = appTextFieldColors(),
                                 insideMargin = DpSize(16.dp, 14.dp),
                                 modifier = Modifier.fillMaxWidth(),
                             )

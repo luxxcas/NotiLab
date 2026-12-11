@@ -50,6 +50,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
+import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.ScrollBehavior
 import top.yukonga.miuix.kmp.basic.NumberPicker
 import top.yukonga.miuix.kmp.basic.Text
@@ -66,6 +67,8 @@ import top.yukonga.miuix.kmp.glass.GlassIconButton
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.Download
 import top.yukonga.miuix.kmp.icon.symbol.Close1
+import top.yukonga.miuix.kmp.icon.symbol.Close3
+import top.yukonga.miuix.kmp.icon.symbol.LikeSelected
 import top.yukonga.miuix.kmp.icon.symbol.HighlighterPen
 import top.yukonga.miuix.kmp.icon.symbol.Import
 import top.yukonga.miuix.kmp.icon.symbol.EyeProtection
@@ -124,10 +127,8 @@ fun SettingsScreen(
     var pendingImportPlatforms by remember { mutableStateOf(true) }
     var pendingImportCredentials by remember { mutableStateOf(false) }
     var pendingExportCredentials by remember { mutableStateOf(false) }
-    var customDaysEditing by remember { mutableStateOf(false) }
-    val customDaysFocus = remember { FocusRequester() }
     var retentionDraft by remember(settings.logRetentionDays) { mutableIntStateOf(settings.logRetentionDays) }
-    var customDaysInput by remember { mutableStateOf("") }
+    var customDaysInput by remember(settings.logRetentionDays) { mutableStateOf(settings.logRetentionDays.toString()) }
 
     val versionName = remember {
         runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrDefault("未知").orEmpty()
@@ -350,23 +351,21 @@ fun SettingsScreen(
 
     GlassBottomSheet(
         show = showRetentionPicker,
-        onDismissRequest = { showRetentionPicker = false; customDaysEditing = false },
+        onDismissRequest = { showRetentionPicker = false },
         backdrop = backdrop,
+        insideMargin = DpSize(0.dp, 0.dp),
         title = "通知记录保存时间",
-        startAction = { GlassIconButton(onClick = { haptic(); showRetentionPicker = false }) { GlassSymbol(MiuixIcons.Symbol.Close1, "关闭") } },
+        startAction = { IconButton(onClick = { haptic(); showRetentionPicker = false }) { GlassSymbol(MiuixIcons.Symbol.Close3, "关闭") } },
         endAction = {
-            GlassIconButton(onClick = {
+            IconButton(onClick = {
                 haptic()
-                if (customDaysEditing) {
-                    val days = customDaysInput.toIntOrNull()?.coerceIn(1, 3650)
-                    if (days != null) {
-                        retentionDraft = days
-                        state.updateSettings { current -> current.copy(logRetentionDays = days) }
-                    }
-                    customDaysEditing = false
+                val days = customDaysInput.toIntOrNull()?.coerceIn(1, 3650)
+                if (days != null) {
+                    retentionDraft = days
+                    state.updateSettings { current -> current.copy(logRetentionDays = days) }
                 }
                 showRetentionPicker = false
-            }) { GlassSymbol(MiuixIcons.Symbol.Ok, "确定") }
+            }) { GlassSymbol(MiuixIcons.Symbol.LikeSelected, "确定") }
         },
     ) { padding ->
         Column(
@@ -374,7 +373,7 @@ fun SettingsScreen(
             verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(12.dp),
         ) {
             GlassCard {
-                NumberPicker(
+                NumberPickerWithHaptics(
                     value = retentionDraft,
                     onValueChange = { value ->
                         retentionDraft = value
@@ -382,29 +381,19 @@ fun SettingsScreen(
                     },
                     range = 1..30,
                     label = { "$it 天" },
+                    enabled = settings.hapticEnabled,
                     modifier = Modifier.fillMaxWidth(),
                 )
             }
-            if (customDaysEditing) {
-                LaunchedEffect(Unit) { customDaysFocus.requestFocus() }
-                TextField(
-                    value = customDaysInput,
-                    onValueChange = { customDaysInput = it },
-                    label = "自定义天数（1-3650）",
-                    insideMargin = DpSize(16.dp, 14.dp),
-                    modifier = Modifier.fillMaxWidth().focusRequester(customDaysFocus),
-                )
-            } else {
-                TextButton(
-                    text = "X 天（自定义）",
-                    onClick = {
-                        haptic()
-                        customDaysInput = settings.logRetentionDays.toString()
-                        customDaysEditing = true
-                    },
-                    modifier = Modifier.fillMaxWidth(),
-                )
-            }
+            TextField(
+                value = customDaysInput,
+                onValueChange = { customDaysInput = it },
+                label = "天数",
+                useLabelAsPlaceholder = false,
+                colors = appTextFieldColors(),
+                insideMargin = DpSize(16.dp, 14.dp),
+                modifier = Modifier.fillMaxWidth(),
+            )
             Spacer(Modifier.height(64.dp))
         }
     }
@@ -465,6 +454,6 @@ fun SettingsScreen(
 }
 
 private const val PRIVACY_SUMMARY =
-    "NotiLab 只在本机读取通知，并按规则改写或转发。规则、记录和平台配置都保存在本机，不会自动上传。\n\n" +
-        "本地改写无需联网；通知转发需要网络。通知使用权可在系统设置中随时关闭。\n\n" +
-        "导出平台配置会包含平台凭证。导出的文件请勿发送给他人，以免凭证泄露。"
+    "NotiLab 只在本机读取通知，并按规则改写或转发。规则、记录和平台配置保存在本机，不会自动上传。\n\n" +
+        "本地改写无需联网。如果担心隐私，可以关闭本应用的联网权限继续使用本地功能；但关闭联网后无法转发通知。通知使用权也可在系统设置中随时关闭。\n\n" +
+        "导出平台配置会包含平台凭证。请不要把导出的文件分享给陌生人，以免凭证泄露。"

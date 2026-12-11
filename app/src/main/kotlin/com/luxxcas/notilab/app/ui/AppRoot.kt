@@ -38,16 +38,13 @@ import top.yukonga.miuix.kmp.glass.GlassNavigationBar
 import top.yukonga.miuix.kmp.glass.GlassNavigationItem
 import top.yukonga.miuix.kmp.glass.GlassTopAppBar
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.symbol.Add
-import top.yukonga.miuix.kmp.icon.symbol.Close1
+import top.yukonga.miuix.kmp.icon.symbol.Card1SelectedPlus
+import top.yukonga.miuix.kmp.icon.symbol.Close3
 import top.yukonga.miuix.kmp.icon.symbol.Delete
-import top.yukonga.miuix.kmp.icon.symbol.Edit
-import top.yukonga.miuix.kmp.icon.symbol.ListView
-import top.yukonga.miuix.kmp.icon.symbol.SelectAll
+import top.yukonga.miuix.kmp.icon.symbol.Filter
+import top.yukonga.miuix.kmp.icon.symbol.NotesFill
 import top.yukonga.miuix.kmp.icon.symbol.Settings
-import top.yukonga.miuix.kmp.icon.symbol.SimilarFilter
 import top.yukonga.miuix.kmp.icon.symbol.Tasks
-import top.yukonga.miuix.kmp.symbol.SymbolWeights
 import top.yukonga.miuix.kmp.symbol.toImageVector
 import top.yukonga.miuix.kmp.nav.core.NavDisplay
 import top.yukonga.miuix.kmp.nav.core.NavKey
@@ -65,8 +62,8 @@ sealed interface Route : NavKey {
 private val TAB_TITLES = listOf("规则", "记录", "设置")
 private val TAB_SUMMARIES = listOf("命中条件并执行动作", "本机通知记录", "权限、外观与数据")
 private val TAB_ICONS = listOf(
-    MiuixIcons.Symbol.Edit,
-    MiuixIcons.Symbol.ListView,
+    MiuixIcons.Symbol.Tasks,
+    MiuixIcons.Symbol.NotesFill,
     MiuixIcons.Symbol.Settings,
 )
 
@@ -160,7 +157,7 @@ private fun HomeScreen(
                     if (managing && manageActions != null) {
                         val actions = manageActions
                         GlassIconButton(onClick = { haptic(); actions?.onSelectAll?.invoke() }) {
-                            GlassSymbol(MiuixIcons.Symbol.SelectAll, "全选")
+                            GlassSymbol(MiuixIcons.Symbol.Tasks, "全选")
                         }
                         Spacer(Modifier.width(8.dp))
                         GlassIconButton(onClick = { haptic(); actions?.onDelete?.invoke() }) {
@@ -168,7 +165,7 @@ private fun HomeScreen(
                         }
                         Spacer(Modifier.width(8.dp))
                         GlassIconButton(onClick = { haptic(); actions?.onCancel?.invoke() }) {
-                            GlassSymbol(MiuixIcons.Symbol.Close1, "取消管理")
+                            GlassSymbol(MiuixIcons.Symbol.Close3, "取消管理")
                         }
                     } else {
                         if (tab == 0 || tab == 1) {
@@ -179,10 +176,10 @@ private fun HomeScreen(
                         }
                         when (tab) {
                             0 -> GlassIconButton(onClick = { haptic(); onCreateRule() }) {
-                                GlassSymbol(MiuixIcons.Symbol.Add, "新建规则")
+                                GlassSymbol(MiuixIcons.Symbol.Card1SelectedPlus, "新建规则")
                             }
                             1 -> GlassIconButton(onClick = { haptic(); showLogFilter = true }) {
-                                GlassSymbol(MiuixIcons.Symbol.SimilarFilter, "筛选记录")
+                                GlassSymbol(MiuixIcons.Symbol.Filter, "筛选记录")
                             }
                         }
                     }
@@ -193,7 +190,7 @@ private fun HomeScreen(
             GlassNavigationBar(
                 items = TAB_ICONS.mapIndexed { index, icon ->
                     GlassNavigationItem(
-                        icon = icon.toImageVector(weight = SymbolWeights.Demibold),
+                        icon = icon.toImageVector(),
                         label = TAB_TITLES[index],
                     )
                 },
@@ -253,7 +250,7 @@ private fun HomeScreen(
         title = "隐私说明",
     ) {
         Text(
-            text = "NotiLab 只在本机读取通知，并按规则改写或转发。规则、记录和平台配置都保存在本机，不会自动上传。\n\n本地改写无需联网；通知转发需要网络。通知使用权可在系统设置中随时关闭。\n\n导出平台配置会包含平台凭证。导出的文件请勿发送给他人，以免凭证泄露。",
+            text = "NotiLab 只在本机读取通知，并按规则改写或转发。规则、记录和平台配置保存在本机，不会自动上传。\n\n本地改写无需联网。如果担心隐私，可以关闭本应用的联网权限继续使用本地功能；但关闭联网后无法转发通知。通知使用权也可在系统设置中随时关闭。\n\n导出平台配置会包含平台凭证。请不要把导出的文件分享给陌生人，以免凭证泄露。",
             style = MiuixTheme.textStyles.body2,
             textAlign = TextAlign.Start,
         )

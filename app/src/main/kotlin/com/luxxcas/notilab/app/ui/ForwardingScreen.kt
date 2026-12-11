@@ -31,6 +31,7 @@ import com.luxxcas.notilab.app.AppState
 import com.luxxcas.notilab.core.model.ForwardPlatformInfo
 import com.luxxcas.notilab.core.model.ForwardPlatforms
 import com.luxxcas.notilab.core.model.PlatformForwardConfig
+import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.basic.Text
@@ -49,6 +50,8 @@ import top.yukonga.miuix.kmp.glass.GlassTopAppBar
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.Back
 import top.yukonga.miuix.kmp.icon.symbol.Close1
+import top.yukonga.miuix.kmp.icon.symbol.Close3
+import top.yukonga.miuix.kmp.icon.symbol.LikeSelected
 import top.yukonga.miuix.kmp.icon.symbol.Ok
 import top.yukonga.miuix.kmp.icon.symbol.Send
 import top.yukonga.miuix.kmp.preference.ArrowPreference
@@ -174,14 +177,15 @@ private fun PlatformConfigSheet(
         show = show,
         onDismissRequest = onDismiss,
         backdrop = backdrop,
+        insideMargin = DpSize(0.dp, 0.dp),
         title = info.name,
-        startAction = { GlassIconButton(onClick = { haptic(); onDismiss() }) { GlassSymbol(MiuixIcons.Symbol.Close1, "关闭") } },
+        startAction = { IconButton(onClick = { haptic(); onDismiss() }) { GlassSymbol(MiuixIcons.Symbol.Close3, "关闭") } },
         endAction = {
-            GlassIconButton(onClick = {
+            IconButton(onClick = {
                 haptic()
                 savePlatform(state, info, config, credentialInput, secretInput, targetInput)
                 onDismiss()
-            }) { GlassSymbol(MiuixIcons.Symbol.Ok, "保存") }
+            }) { GlassSymbol(MiuixIcons.Symbol.LikeSelected, "保存") }
         },
     ) { padding ->
         Column(
@@ -199,7 +203,8 @@ private fun PlatformConfigSheet(
             TextField(
                 value = credentialInput,
                 onValueChange = { credentialInput = it },
-                label = info.credentialLabel,
+                label = if (info.credentialLabel.length > 8) "凭证" else info.credentialLabel,
+                colors = appTextFieldColors(),
                 insideMargin = DpSize(16.dp, 14.dp),
                 modifier = Modifier.fillMaxWidth(),
             )
@@ -213,7 +218,8 @@ private fun PlatformConfigSheet(
                 TextField(
                     value = secretInput,
                     onValueChange = { secretInput = it },
-                    label = "加签密钥（可选）",
+                    label = "密钥",
+                    colors = appTextFieldColors(),
                     insideMargin = DpSize(16.dp, 14.dp),
                     modifier = Modifier.fillMaxWidth(),
                 )
@@ -223,6 +229,7 @@ private fun PlatformConfigSheet(
                     value = targetInput,
                     onValueChange = { targetInput = it },
                     label = label,
+                    colors = appTextFieldColors(),
                     insideMargin = DpSize(16.dp, 14.dp),
                     modifier = Modifier.fillMaxWidth(),
                 )

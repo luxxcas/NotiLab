@@ -20,9 +20,12 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.hapticfeedback.HapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalFocusManager
@@ -48,6 +51,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -68,6 +72,8 @@ import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.Back
 import top.yukonga.miuix.kmp.icon.symbol.Close1
+import top.yukonga.miuix.kmp.icon.symbol.Close3
+import top.yukonga.miuix.kmp.icon.symbol.LikeSelected
 import top.yukonga.miuix.kmp.icon.symbol.Ok
 import top.yukonga.miuix.kmp.icon.symbol.Search
 import top.yukonga.miuix.kmp.icon.symbol.SelectAll
@@ -221,6 +227,47 @@ fun loadInstalledApps(context: Context): List<AppChoice> {
         .sortedBy { it.label }
 }
 
+/** 屏蔽 NumberPicker 自带的 TextHandleMove 振动，避免与外层的短促反馈重复或边界丢振。 */
+private object SilentHapticFeedback : HapticFeedback {
+    override fun performHapticFeedback(hapticFeedbackType: HapticFeedbackType) = Unit
+}
+
+@Composable
+fun NumberPickerWithHaptics(
+    value: Int,
+    onValueChange: (Int) -> Unit,
+    range: IntRange,
+    label: (Int) -> String,
+    enabled: Boolean,
+    modifier: Modifier = Modifier,
+    visibleItemCount: Int = 3,
+) {
+    val feedback = LocalHapticFeedback.current
+    var previousValue by remember { mutableIntStateOf(value) }
+    LaunchedEffect(value) {
+        if (value != previousValue) {
+            previousValue = value
+            if (enabled) feedback.performHapticFeedback(HapticFeedbackType.SegmentTick)
+        }
+    }
+    CompositionLocalProvider(LocalHapticFeedback provides SilentHapticFeedback) {
+        NumberPicker(
+            value = value,
+            onValueChange = onValueChange,
+            range = range,
+            label = label,
+            visibleItemCount = visibleItemCount,
+            modifier = modifier,
+        )
+    }
+}
+
+@Composable
+fun appTextFieldColors() = TextFieldDefaults.textFieldColors(
+    backgroundColor = Color.White,
+    labelColor = MiuixTheme.colorScheme.onSurface,
+)
+
 @Composable
 fun rememberActionHaptics(enabled: Boolean): () -> Unit {
     val feedback = LocalHapticFeedback.current
@@ -252,9 +299,10 @@ fun AppPickerSheet(
         show = show,
         onDismissRequest = onDismiss,
         backdrop = backdrop,
+        insideMargin = DpSize(0.dp, 0.dp),
         title = title,
-        startAction = { GlassIconButton(onClick = { haptic(); onDismiss() }) { GlassSymbol(MiuixIcons.Symbol.Close1, "关闭") } },
-        endAction = { GlassIconButton(onClick = { haptic(); onConfirm(draft) }) { GlassSymbol(MiuixIcons.Symbol.Ok, "确定") } },
+        startAction = { GlassIconButton(onClick = { haptic(); onDismiss() }) { GlassSymbol(MiuixIcons.Symbol.Close3, "关闭") } },
+        endAction = { GlassIconButton(onClick = { haptic(); onConfirm(draft) }) { GlassSymbol(MiuixIcons.Symbol.LikeSelected, "确定") } },
     ) { padding ->
         Column(modifier = Modifier.padding(padding).padding(horizontal = 16.dp)) {
             InputField(
@@ -264,6 +312,7 @@ fun AppPickerSheet(
                 expanded = false,
                 onExpandedChange = {},
                 label = "搜索应用",
+                color = MiuixTheme.colorScheme.surfaceContainerHighest,
                 modifier = Modifier.fillMaxWidth(),
             )
             Spacer(Modifier.height(12.dp))

@@ -31,6 +31,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
@@ -42,9 +43,12 @@ import com.luxxcas.notilab.core.model.Rule
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import top.yukonga.miuix.kmp.basic.Badge
+import top.yukonga.miuix.kmp.basic.Button
+import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.Checkbox
 import top.yukonga.miuix.kmp.basic.HorizontalDivider
+import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.InputField
 import top.yukonga.miuix.kmp.basic.NumberPicker
 import top.yukonga.miuix.kmp.basic.ScrollBehavior
@@ -56,8 +60,10 @@ import top.yukonga.miuix.kmp.glass.GlassCard
 import top.yukonga.miuix.kmp.glass.GlassIconButton
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.Close1
+import top.yukonga.miuix.kmp.icon.symbol.Close3
 import top.yukonga.miuix.kmp.icon.symbol.Date
 import top.yukonga.miuix.kmp.icon.symbol.Filter
+import top.yukonga.miuix.kmp.icon.symbol.LikeSelected
 import top.yukonga.miuix.kmp.icon.symbol.ListView
 import top.yukonga.miuix.kmp.icon.symbol.Ok
 import top.yukonga.miuix.kmp.icon.symbol.Search
@@ -205,6 +211,7 @@ fun LogsScreen(
                 expanded = false,
                 onExpandedChange = {},
                 label = "搜索应用或通知内容",
+                color = MiuixTheme.colorScheme.surfaceContainerHighest,
                 modifier = Modifier.fillMaxWidth(),
             )
         }
@@ -242,9 +249,9 @@ fun LogsScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .weight(1f)
-                        .then(if (expanded) Modifier.heightIn(min = 96.dp) else Modifier.height(96.dp))
+                        .then(if (expanded) Modifier.heightIn(min = 100.dp) else Modifier.height(100.dp))
                         .animateContentSize(),
-                    insideMargin = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
+                    insideMargin = PaddingValues(horizontal = 12.dp, vertical = 12.dp),
                     onClick = {
                         haptic()
                         if (grouped) {
@@ -260,13 +267,13 @@ fun LogsScreen(
                         verticalAlignment = androidx.compose.ui.Alignment.Top,
                     ) {
                         appIcons[entry.packageName]?.let { icon ->
-                            Box(modifier = Modifier.size(52.dp)) {
-                                AppIcon(icon, 52.dp)
+                            Box(modifier = Modifier.size(44.dp)) {
+                                AppIcon(icon, 44.dp)
                                 if (grouped) {
                                     Badge(
                                         modifier = Modifier
                                             .align(androidx.compose.ui.Alignment.TopEnd)
-                                            .offset(x = 6.dp, y = (-6).dp),
+                                            .offset(x = 2.dp, y = (-2).dp),
                                         containerColor = MiuixTheme.colorScheme.primary,
                                         contentColor = Color.White,
                                     ) { Text(text = view.count.toString()) }
@@ -319,9 +326,10 @@ fun LogsScreen(
         show = showFilter,
         onDismissRequest = { onShowFilterChange(false) },
         backdrop = backdrop,
+        insideMargin = DpSize(0.dp, 0.dp),
         title = "筛选记录",
-        startAction = { GlassIconButton(onClick = { haptic(); onShowFilterChange(false) }) { GlassSymbol(MiuixIcons.Symbol.Close1, "关闭") } },
-        endAction = { GlassIconButton(onClick = { haptic(); onShowFilterChange(false) }) { GlassSymbol(MiuixIcons.Symbol.Ok, "完成") } },
+        startAction = { IconButton(onClick = { haptic(); onShowFilterChange(false) }) { GlassSymbol(MiuixIcons.Symbol.Close3, "关闭") } },
+        endAction = { IconButton(onClick = { haptic(); onShowFilterChange(false) }) { GlassSymbol(MiuixIcons.Symbol.LikeSelected, "完成") } },
     ) { padding ->
         Column(Modifier.padding(padding).padding(horizontal = 16.dp)) {
             GlassCard {
@@ -349,7 +357,13 @@ fun LogsScreen(
                     checked = aggregated,
                     onCheckedChange = { haptic(); aggregated = it },
                 )
-                TextButton(text = "重置筛选", onClick = { resetFilters() }, modifier = Modifier.fillMaxWidth())
+            }
+            Button(
+                onClick = { haptic(); resetFilters() },
+                colors = ButtonDefaults.buttonColorsPrimary(),
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Text(text = "重置筛选", style = MiuixTheme.textStyles.button)
             }
             Spacer(Modifier.height(64.dp))
         }
@@ -437,11 +451,12 @@ private fun RulePickerSheet(
         show = show,
         onDismissRequest = onDismiss,
         backdrop = backdrop,
+        insideMargin = DpSize(0.dp, 0.dp),
         title = "命中规则",
-        startAction = { GlassIconButton(onClick = { haptic(); onDismiss() }) { GlassSymbol(MiuixIcons.Symbol.Close1, "关闭") } },
+        startAction = { GlassIconButton(onClick = { haptic(); onDismiss() }) { GlassSymbol(MiuixIcons.Symbol.Close3, "关闭") } },
         endAction = {
             GlassIconButton(onClick = { haptic(); onSelectAll(draft, true); onDismiss() }) {
-                GlassSymbol(MiuixIcons.Symbol.Ok, "确定")
+                GlassSymbol(MiuixIcons.Symbol.LikeSelected, "确定")
             }
         },
     ) { padding ->
@@ -495,16 +510,17 @@ private fun DateRangeSheet(
         show = show,
         onDismissRequest = onDismiss,
         backdrop = backdrop,
+        insideMargin = DpSize(0.dp, 0.dp),
         title = "日期范围",
-        startAction = { GlassIconButton(onClick = { haptic(); onDismiss() }) { GlassSymbol(MiuixIcons.Symbol.Close1, "关闭") } },
+        startAction = { IconButton(onClick = { haptic(); onDismiss() }) { GlassSymbol(MiuixIcons.Symbol.Close3, "关闭") } },
         endAction = {
-            GlassIconButton(onClick = {
+            IconButton(onClick = {
                 haptic()
                 onConfirm(
                     dateMillis(startYear, startMonth, startDay, true),
                     dateMillis(endYear, endMonth, endDay, false),
                 )
-            }) { GlassSymbol(MiuixIcons.Symbol.Ok, "确定") }
+            }) { GlassSymbol(MiuixIcons.Symbol.LikeSelected, "确定") }
         },
     ) { padding ->
         Column(Modifier.padding(padding).padding(horizontal = 16.dp)) {
@@ -527,9 +543,9 @@ private fun DatePickers(
     hapticsEnabled: Boolean,
 ) {
     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-        NumberPicker(value = year, onValueChange = onYear, range = 2020..2035, label = { "$it" }, modifier = Modifier.weight(1.2f))
-        NumberPicker(value = month, onValueChange = onMonth, range = 1..12, label = { "$it" }, modifier = Modifier.weight(0.8f))
-        NumberPicker(value = day, onValueChange = onDay, range = 1..31, label = { "$it" }, modifier = Modifier.weight(0.8f))
+        NumberPickerWithHaptics(value = year, onValueChange = onYear, range = 2020..2035, label = { "$it" }, enabled = hapticsEnabled, modifier = Modifier.weight(1.2f))
+        NumberPickerWithHaptics(value = month, onValueChange = onMonth, range = 1..12, label = { "$it" }, enabled = hapticsEnabled, modifier = Modifier.weight(0.8f))
+        NumberPickerWithHaptics(value = day, onValueChange = onDay, range = 1..31, label = { "$it" }, enabled = hapticsEnabled, modifier = Modifier.weight(0.8f))
     }
 }
 

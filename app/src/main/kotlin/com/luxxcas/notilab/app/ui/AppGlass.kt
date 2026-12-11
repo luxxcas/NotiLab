@@ -53,7 +53,7 @@ fun GlassSymbol(
     contentDescription: String? = null,
     modifier: Modifier = Modifier,
     tint: Color? = null,
-    weight: Float = SymbolWeights.Demibold,
+    weight: Float = SymbolWeights.Regular,
 ) {
     Image(
         painter = rememberSymbolPainter(symbol, weight = weight),
