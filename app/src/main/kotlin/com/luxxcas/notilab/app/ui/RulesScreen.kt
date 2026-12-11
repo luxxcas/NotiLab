@@ -92,13 +92,6 @@ fun RulesScreen(
                             is Condition.AnyOf -> "任一条件"
                         }
                         val summary = if (rule.priority == 0) "$target · $condition" else "$target · $condition · 优先 ${rule.priority}"
-                        val icon = @Composable {
-                            GlassSymbol(
-                                symbol = MiuixIcons.Symbol.Filter,
-                                modifier = Modifier.size(20.dp),
-                                tint = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                            )
-                        }
                         if (managing) {
                             CheckboxPreference(
                                 title = rule.name,
@@ -108,14 +101,12 @@ fun RulesScreen(
                                     haptic()
                                     selectedIds = if (rule.id in selectedIds) selectedIds - rule.id else selectedIds + rule.id
                                 },
-                                startAction = icon,
                             )
                         } else {
                             ArrowPreference(
                                 title = rule.name,
                                 summary = summary,
                                 onClick = { haptic(); onEdit(rule.id) },
-                                startAction = icon,
                                 endActions = {
                                     Switch(
                                         checked = rule.enabled,

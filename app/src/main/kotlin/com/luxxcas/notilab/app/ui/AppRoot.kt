@@ -42,6 +42,7 @@ import top.yukonga.miuix.kmp.icon.symbol.SelectAll
 import top.yukonga.miuix.kmp.icon.symbol.Settings
 import top.yukonga.miuix.kmp.icon.symbol.SimilarFilter
 import top.yukonga.miuix.kmp.icon.symbol.Tasks
+import top.yukonga.miuix.kmp.symbol.SymbolWeights
 import top.yukonga.miuix.kmp.symbol.toImageVector
 import top.yukonga.miuix.kmp.nav.core.NavDisplay
 import top.yukonga.miuix.kmp.nav.core.NavKey
@@ -165,7 +166,10 @@ private fun HomeScreen(
         bottomBar = {
             GlassNavigationBar(
                 items = TAB_ICONS.mapIndexed { index, icon ->
-                    GlassNavigationItem(icon = icon.toImageVector(), label = TAB_TITLES[index])
+                    GlassNavigationItem(
+                        icon = icon.toImageVector(weight = SymbolWeights.Normal),
+                        label = TAB_TITLES[index],
+                    )
                 },
                 selectedIndex = tab,
                 onSelect = { index ->
@@ -177,7 +181,7 @@ private fun HomeScreen(
                     scrollBehavior.state.contentOffset = 0f
                 },
                 backdrop = backdrop,
-                modifier = Modifier.padding(horizontal = 16.dp),
+                modifier = Modifier.padding(horizontal = 24.dp),
             )
         },
     ) { padding ->
@@ -221,7 +225,7 @@ private fun HomeScreen(
         title = "隐私说明",
     ) {
         Text(
-            text = "通知仅在本机处理；规则、记录与平台配置均保存在本机。关闭联网仍可使用本地功能，但无法转发。平台密钥请自行保管。",
+            text = "NotiLab 只在本机读取通知，按你设置的规则改写或转发。规则、记录和配置都保存在本机，不会上传。\n\n不联网也能使用本地改写；通知转发需要网络。通知使用权可随时在系统设置中关闭。平台凭证只保存在本机，请妥善保管。",
             style = MiuixTheme.textStyles.body2,
             textAlign = TextAlign.Start,
         )

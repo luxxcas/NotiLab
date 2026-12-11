@@ -97,13 +97,6 @@ fun ForwardingScreen(state: AppState, onBack: () -> Unit) {
                         ArrowPreference(
                             title = info.name,
                             summary = if (configured) "已配置" else "点击配置",
-                            startAction = {
-                                GlassSymbol(
-                                    MiuixIcons.Symbol.Send,
-                                    modifier = Modifier.size(20.dp),
-                                    tint = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                                )
-                            },
                             onClick = { selectedPlatform = info },
                         )
                     }
@@ -184,7 +177,6 @@ private fun PlatformConfigSheet(
                     onCheckedChange = { checked -> haptic(); state.updatePlatform(info.id) { it.copy(enabled = checked) } },
                     title = "启用此平台",
                     summary = "关闭后规则不再发送",
-                    startAction = { GlassSymbol(MiuixIcons.Symbol.Send, modifier = Modifier.size(20.dp)) },
                 )
                 TextField(
                     value = credentialInput,

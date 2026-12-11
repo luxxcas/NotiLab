@@ -154,13 +154,13 @@ fun LogsScreen(
         entry.stage == "通知" && textHit && appHit && ruleHit && timeHit
     }
 
-    data class LogView(val entry: LogEntry, val count: Int, val showGroupHeader: Boolean = false)
+    data class LogView(val entry: LogEntry, val count: Int)
 
     val views = if (aggregated) {
         visible.groupBy { it.packageName }
             .flatMap { (_, items) ->
                 if (items.first().packageName in expandedPackages) {
-                    items.mapIndexed { index, entry -> LogView(entry, items.size, index == 0) }
+                    items.map { LogView(it, items.size) }
                 } else {
                     listOf(LogView(items.first(), items.size))
                 }
@@ -236,36 +236,31 @@ fun LogsScreen(
                     )
                 }
                 val expanded = entry.id in expandedIds
+                val grouped = aggregated && view.count > 1 && entry.packageName !in expandedPackages
                 Card(
-                    modifier = Modifier.fillMaxWidth().weight(1f).animateContentSize(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .weight(1f)
+                        .then(if (expanded) Modifier.heightIn(min = 96.dp) else Modifier.height(96.dp))
+                        .animateContentSize(),
+                    insideMargin = PaddingValues(12.dp),
                     onClick = {
                         haptic()
-                        if (aggregated && view.count > 1 && entry.packageName !in expandedPackages) {
+                        if (grouped) {
                             expandedPackages = expandedPackages + entry.packageName
                         } else {
                             expandedIds = if (expanded) expandedIds - entry.id else expandedIds + entry.id
                         }
                     },
                 ) {
-                    if (view.showGroupHeader) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                        ) {
-                            Text(text = appLabels[entry.packageName].orEmpty(), style = MiuixTheme.textStyles.body2)
-                            TextButton(text = "收起", onClick = { expandedPackages = expandedPackages - entry.packageName })
-                        }
-                        Spacer(Modifier.height(8.dp))
-                    }
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
                         appIcons[entry.packageName]?.let { icon ->
-                            Box {
+                            Box(modifier = Modifier.size(40.dp)) {
                                 AppIcon(icon, 40.dp)
-                                if (view.count > 1 && entry.packageName !in expandedPackages) {
+                                if (grouped) {
                                     Badge(
                                         modifier = Modifier.align(androidx.compose.ui.Alignment.TopEnd),
                                         containerColor = MiuixTheme.colorScheme.primary,
@@ -277,7 +272,11 @@ fun LogsScreen(
                         Column(Modifier.weight(1f)) {
                             Row(verticalAlignment = androidx.compose.ui.Alignment.Top) {
                                 Text(
-                                    text = entry.title.orEmpty().ifBlank { appLabels[entry.packageName].orEmpty() },
+                                    text = if (grouped) {
+                                        appLabels[entry.packageName].orEmpty()
+                                    } else {
+                                        entry.title.orEmpty().ifBlank { appLabels[entry.packageName].orEmpty() }
+                                    },
                                     style = MiuixTheme.textStyles.headline1,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis,
@@ -290,17 +289,19 @@ fun LogsScreen(
                                     color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                                 )
                             }
-                            val body = entry.text
-                            if (!body.isNullOrBlank()) {
-                                Spacer(Modifier.height(4.dp))
-                                SelectionContainer {
-                                    Text(
-                                        text = body,
-                                        style = MiuixTheme.textStyles.body2,
-                                        maxLines = if (expanded) Int.MAX_VALUE else 2,
-                                        overflow = TextOverflow.Ellipsis,
-                                    )
-                                }
+                            Spacer(Modifier.height(4.dp))
+                            val body = if (grouped) {
+                                "共 ${view.count} 条 · ${entry.title.orEmpty()}"
+                            } else {
+                                entry.text.orEmpty()
+                            }
+                            SelectionContainer {
+                                Text(
+                                    text = body.ifBlank { "无正文" },
+                                    style = MiuixTheme.textStyles.body2,
+                                    maxLines = if (expanded) Int.MAX_VALUE else 2,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
                             }
                         }
                     }
@@ -322,21 +323,18 @@ fun LogsScreen(
                 ArrowPreference(
                     title = "按应用",
                     summary = appSummary,
-                    startAction = { GlassSymbol(MiuixIcons.Symbol.Filter, modifier = Modifier.size(20.dp)) },
                     onClick = { haptic(); showAppFilter = true },
                 )
                 HorizontalDivider()
                 ArrowPreference(
                     title = "命中规则",
                     summary = if (selectedRules.isEmpty()) "全部规则" else "已选 ${selectedRules.size} 条",
-                    startAction = { GlassSymbol(MiuixIcons.Symbol.ListView, modifier = Modifier.size(20.dp)) },
                     onClick = { haptic(); showRuleFilter = true },
                 )
                 HorizontalDivider()
                 ArrowPreference(
                     title = "日期范围",
                     summary = if (dateSelected) "已指定" else "全部记录",
-                    startAction = { GlassSymbol(MiuixIcons.Symbol.Date, modifier = Modifier.size(20.dp)) },
                     onClick = { haptic(); showDatePicker = true },
                 )
             }

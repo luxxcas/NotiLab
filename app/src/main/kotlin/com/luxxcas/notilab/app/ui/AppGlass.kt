@@ -14,12 +14,15 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.runtime.Composable
 import top.yukonga.miuix.kmp.blur.LayerBackdrop
 import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.glass.GlassDialogButton
 import top.yukonga.miuix.kmp.glass.GlassDialogButtonRole
 import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.symbol.SymbolWeights
 import top.yukonga.miuix.kmp.symbol.VariableSymbol
 import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -28,13 +31,18 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 @Composable
 fun Modifier.glassAmbient(backdrop: LayerBackdrop): Modifier {
     val background = MiuixTheme.colorScheme.background
+    val base = if (background.luminance() < 0.5f) {
+        lerp(background, Color.Black, 0.28f)
+    } else {
+        lerp(background, MiuixTheme.colorScheme.onBackground, 0.07f)
+    }
     val primary = MiuixTheme.colorScheme.primary
     val tertiary = MiuixTheme.colorScheme.secondaryContainer
     return this
         .layerBackdrop(backdrop)
-        .background(background)
+        .background(base)
         .drawBehind {
-            drawRect(background)
+            drawRect(base)
             drawCircle(
                 brush = Brush.radialGradient(
                     colors = listOf(primary.copy(alpha = 0.10f), Color.Transparent),
@@ -62,9 +70,10 @@ fun GlassSymbol(
     contentDescription: String? = null,
     modifier: Modifier = Modifier,
     tint: Color? = null,
+    weight: Float = SymbolWeights.Normal,
 ) {
     Image(
-        painter = rememberSymbolPainter(symbol),
+        painter = rememberSymbolPainter(symbol, weight = weight),
         contentDescription = contentDescription,
         modifier = modifier,
         colorFilter = tint?.let { ColorFilter.tint(it) },

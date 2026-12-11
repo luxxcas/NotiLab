@@ -281,13 +281,6 @@ fun RuleEditorScreen(
                             ArrowPreference(
                                 title = "来源应用",
                                 summary = appSummary,
-                                startAction = {
-                                    GlassSymbol(
-                                        MiuixIcons.Symbol.ThirdPartyAppsData,
-                                        modifier = Modifier.size(20.dp),
-                                        tint = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                                    )
-                                },
                                 onClick = { haptic(); showAppPicker = true },
                             )
                         }
@@ -353,13 +346,6 @@ fun RuleEditorScreen(
                             ArrowPreference(
                                 title = "更改提示方式",
                                 summary = "声音、弹窗、振动、锁屏显示",
-                                startAction = {
-                                    GlassSymbol(
-                                        MiuixIcons.Symbol.VolumeUp,
-                                        modifier = Modifier.size(20.dp),
-                                        tint = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                                    )
-                                },
                                 enabled = !forwardOnly,
                                 onClick = {
                                     haptic()
@@ -376,13 +362,6 @@ fun RuleEditorScreen(
                                 onCheckedChange = { haptic(); rewrite = it },
                                 title = "替换通知内容",
                                 summary = "用自定义模板替换标题或正文",
-                                startAction = {
-                                    GlassSymbol(
-                                        MiuixIcons.Symbol.Replace,
-                                        modifier = Modifier.size(20.dp),
-                                        tint = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                                    )
-                                },
                                 enabled = !forwardOnly,
                             )
                             if (rewrite && !forwardOnly) {
