@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -37,11 +38,19 @@ import top.yukonga.miuix.kmp.basic.Button
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.DropdownEntry
 import top.yukonga.miuix.kmp.basic.DropdownItem
-import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.Scaffold
-import top.yukonga.miuix.kmp.basic.SmallTopAppBar
-import top.yukonga.miuix.kmp.basic.TabRow
 import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.blur.LayerBackdrop
+import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
+import top.yukonga.miuix.kmp.glass.GlassIconButton
+import top.yukonga.miuix.kmp.glass.GlassTabRow
+import top.yukonga.miuix.kmp.glass.GlassTopAppBar
+import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.symbol.Back
+import top.yukonga.miuix.kmp.icon.symbol.Ok
+import top.yukonga.miuix.kmp.icon.symbol.Replace
+import top.yukonga.miuix.kmp.icon.symbol.ThirdPartyAppsData
+import top.yukonga.miuix.kmp.icon.symbol.VolumeUp
 import top.yukonga.miuix.kmp.basic.TextField
 import top.yukonga.miuix.kmp.menu.OverlayDropdownMenu
 import top.yukonga.miuix.kmp.preference.ArrowPreference
@@ -104,6 +113,7 @@ private fun decomposeComposite(items: List<Condition>, any: Boolean): FormState 
 fun RuleEditorScreen(
     state: AppState,
     ruleId: String,
+    backdrop: LayerBackdrop,
     onBack: () -> Unit,
 ) {
     val context = LocalContext.current
@@ -225,40 +235,43 @@ fun RuleEditorScreen(
     Scaffold(
         containerColor = MiuixTheme.colorScheme.background,
         topBar = {
-            SmallTopAppBar(
+            GlassTopAppBar(
                 title = if (ruleId == "new") "新建规则" else "编辑规则",
-                navigationIcon = { IconButton(onClick = onBack) { BackIcon() } },
+                subtitle = "按三步完成配置",
+                backdrop = backdrop,
+                progressiveBlur = true,
+                navigationIcon = {
+                    GlassIconButton(onClick = onBack) { GlassSymbol(MiuixIcons.Symbol.Back, "返回") }
+                },
                 actions = {
-                    IconButton(onClick = {
+                    GlassIconButton(onClick = {
                         haptic()
                         state.saveRule(draft())
                         onBack()
-                    }) { SheetCheckIcon() }
+                    }) { GlassSymbol(MiuixIcons.Symbol.Ok, "保存") }
+                },
+                bottomContent = {
+                    GlassTabRow(
+                        tabs = STEPS,
+                        selectedIndex = step,
+                        onSelect = { haptic(); step = it },
+                        backdrop = backdrop,
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                    )
                 },
             )
         },
     ) { padding ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(top = padding.calculateTopPadding()),
+        LazyColumn(
+            modifier = Modifier.fillMaxSize().glassAmbient(backdrop),
+            contentPadding = PaddingValues(
+                start = 16.dp,
+                end = 16.dp,
+                top = padding.calculateTopPadding() + 8.dp,
+                bottom = padding.calculateBottomPadding() + 64.dp,
+            ),
+            verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(12.dp),
         ) {
-            TabRow(
-                tabs = STEPS,
-                selectedTabIndex = step,
-                onTabSelected = { haptic(); step = it },
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-            )
-            LazyColumn(
-                modifier = Modifier.fillMaxWidth().weight(1f),
-                contentPadding = PaddingValues(
-                    start = 16.dp,
-                    end = 16.dp,
-                    top = 4.dp,
-                    bottom = padding.calculateBottomPadding() + 64.dp,
-                ),
-                verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(12.dp),
-            ) {
                 when (step) {
                     0 -> item {
                         MiuixGroup("基本信息", insideMargin = PaddingValues(16.dp)) {
@@ -268,6 +281,13 @@ fun RuleEditorScreen(
                             ArrowPreference(
                                 title = "来源应用",
                                 summary = appSummary,
+                                startAction = {
+                                    GlassSymbol(
+                                        MiuixIcons.Symbol.ThirdPartyAppsData,
+                                        modifier = Modifier.size(20.dp),
+                                        tint = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                                    )
+                                },
                                 onClick = { haptic(); showAppPicker = true },
                             )
                         }
@@ -333,6 +353,13 @@ fun RuleEditorScreen(
                             ArrowPreference(
                                 title = "更改提示方式",
                                 summary = "声音、弹窗、振动、锁屏显示",
+                                startAction = {
+                                    GlassSymbol(
+                                        MiuixIcons.Symbol.VolumeUp,
+                                        modifier = Modifier.size(20.dp),
+                                        tint = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                                    )
+                                },
                                 enabled = !forwardOnly,
                                 onClick = {
                                     haptic()
@@ -349,6 +376,13 @@ fun RuleEditorScreen(
                                 onCheckedChange = { haptic(); rewrite = it },
                                 title = "替换通知内容",
                                 summary = "用自定义模板替换标题或正文",
+                                startAction = {
+                                    GlassSymbol(
+                                        MiuixIcons.Symbol.Replace,
+                                        modifier = Modifier.size(20.dp),
+                                        tint = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                                    )
+                                },
                                 enabled = !forwardOnly,
                             )
                             if (rewrite && !forwardOnly) {
@@ -404,10 +438,10 @@ fun RuleEditorScreen(
                     }
                 }
             }
-        }
 
         AppPickerSheet(
             show = showAppPicker,
+            backdrop = backdrop,
             title = "选择应用",
             selected = sources,
             apps = apps,

@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -48,19 +49,36 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
-import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.ScrollBehavior
 import top.yukonga.miuix.kmp.basic.NumberPicker
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.basic.TextField
-import top.yukonga.miuix.kmp.overlay.OverlayBottomSheet
+import top.yukonga.miuix.kmp.blur.LayerBackdrop
+import top.yukonga.miuix.kmp.glass.GlassBottomSheet
+import top.yukonga.miuix.kmp.glass.GlassCard
+import top.yukonga.miuix.kmp.glass.GlassDialog
+import top.yukonga.miuix.kmp.glass.GlassDialogButton
+import top.yukonga.miuix.kmp.glass.GlassDialogButtonRole
+import top.yukonga.miuix.kmp.glass.GlassDropdownPreference
+import top.yukonga.miuix.kmp.glass.GlassIconButton
+import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.symbol.BackupData
+import top.yukonga.miuix.kmp.icon.symbol.Close1
+import top.yukonga.miuix.kmp.icon.symbol.Date
+import top.yukonga.miuix.kmp.icon.symbol.EyeProtection
+import top.yukonga.miuix.kmp.icon.symbol.Forward
+import top.yukonga.miuix.kmp.icon.symbol.Info
+import top.yukonga.miuix.kmp.icon.symbol.Link
+import top.yukonga.miuix.kmp.icon.symbol.Ok
+import top.yukonga.miuix.kmp.icon.symbol.Notifications
+import top.yukonga.miuix.kmp.icon.symbol.Refresh
+import top.yukonga.miuix.kmp.icon.symbol.Send
+import top.yukonga.miuix.kmp.icon.symbol.ThemeCategories
+import top.yukonga.miuix.kmp.icon.symbol.Update
 import top.yukonga.miuix.kmp.preference.ArrowPreference
-import top.yukonga.miuix.kmp.preference.OverlayDropdownPreference
 import top.yukonga.miuix.kmp.preference.SwitchPreference
-import top.yukonga.miuix.kmp.theme.LocalDismissState
 import top.yukonga.miuix.kmp.theme.MiuixTheme
-import top.yukonga.miuix.kmp.window.WindowDialog
 import java.net.HttpURLConnection
 import java.net.URL
 
@@ -72,6 +90,7 @@ fun SettingsScreen(
     state: AppState,
     contentPadding: PaddingValues,
     scrollBehavior: ScrollBehavior,
+    backdrop: LayerBackdrop,
     onOpenForwarding: () -> Unit,
 ) {
     val context = LocalContext.current
@@ -165,7 +184,7 @@ fun SettingsScreen(
     }
 
     LazyColumn(
-        modifier = Modifier.fillMaxWidth().nestedScroll(scrollBehavior.nestedScrollConnection),
+        modifier = Modifier.fillMaxWidth().glassAmbient(backdrop).nestedScroll(scrollBehavior.nestedScrollConnection),
         contentPadding = PaddingValues(
             top = contentPadding.calculateTopPadding() + 12.dp,
             bottom = contentPadding.calculateBottomPadding() + 64.dp,
@@ -182,6 +201,7 @@ fun SettingsScreen(
                         listenerConnected -> "已开启 · 服务运行中"
                         else -> "已授权但服务未连接 · 点击重新绑定"
                     },
+                    startAction = { GlassSymbol(MiuixIcons.Symbol.Notifications, modifier = Modifier.size(20.dp)) },
                     onClick = {
                         haptic()
                         if (listenerEnabled && !listenerConnected) {
@@ -198,6 +218,7 @@ fun SettingsScreen(
                 ArrowPreference(
                     title = "通知发送权限",
                     summary = if (postPermission) "已开启" else "未开启 · 点击授权",
+                    startAction = { GlassSymbol(MiuixIcons.Symbol.Send, modifier = Modifier.size(20.dp)) },
                     onClick = {
                         haptic()
                         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
@@ -208,6 +229,7 @@ fun SettingsScreen(
                 ArrowPreference(
                     title = "后台运行",
                     summary = "接收不稳定时，请允许自启动与后台运行",
+                    startAction = { GlassSymbol(MiuixIcons.Symbol.Refresh, modifier = Modifier.size(20.dp)) },
                     onClick = {
                         haptic()
                         context.startActivity(
@@ -222,10 +244,12 @@ fun SettingsScreen(
 
         item {
             MiuixGroup("外观与反馈") {
-                OverlayDropdownPreference(
+                GlassDropdownPreference(
                     items = THEME_LABELS,
                     selectedIndex = THEME_MODES.indexOf(settings.themeMode).coerceAtLeast(0),
                     title = "主题",
+                    backdrop = backdrop,
+                    startAction = { GlassSymbol(MiuixIcons.Symbol.ThemeCategories, modifier = Modifier.size(20.dp)) },
                     onSelectedIndexChange = { index -> haptic(); state.updateSettings { it.copy(themeMode = THEME_MODES[index]) } },
                 )
                 SwitchPreference(
@@ -242,6 +266,7 @@ fun SettingsScreen(
                 ArrowPreference(
                     title = "转发平台配置",
                     summary = if (forwarding.enabled) "转发已启用 · 点击管理" else "转发未启用 · 点击配置",
+                    startAction = { GlassSymbol(MiuixIcons.Symbol.Forward, modifier = Modifier.size(20.dp)) },
                     onClick = { haptic(); onOpenForwarding() },
                 )
             }
@@ -249,11 +274,13 @@ fun SettingsScreen(
 
         item {
             MiuixGroup("数据管理") {
-                OverlayDropdownPreference(
+                GlassDropdownPreference(
                     items = listOf("仅规则", "仅平台配置", "规则+平台配置"),
                     selectedIndex = 0,
                     title = "导入",
                     summary = "从 JSON 文件恢复规则与平台配置",
+                    backdrop = backdrop,
+                    startAction = { GlassSymbol(MiuixIcons.Symbol.BackupData, modifier = Modifier.size(20.dp)) },
                     onSelectedIndexChange = { index ->
                         haptic()
                         pendingImportRules = index != 1
@@ -262,11 +289,13 @@ fun SettingsScreen(
                         importLauncher.launch(arrayOf("application/json", "text/plain"))
                     },
                 )
-                OverlayDropdownPreference(
+                GlassDropdownPreference(
                     items = listOf("仅规则", "仅平台配置", "规则+平台配置", "通知记录"),
                     selectedIndex = 0,
                     title = "导出",
                     summary = "备份规则、平台配置或通知记录",
+                    backdrop = backdrop,
+                    startAction = { GlassSymbol(MiuixIcons.Symbol.Link, modifier = Modifier.size(20.dp)) },
                     onSelectedIndexChange = { index ->
                         haptic()
                         pendingExportRules = index == 0 || index == 2
@@ -286,6 +315,7 @@ fun SettingsScreen(
                 ArrowPreference(
                     title = "通知记录保存时间",
                     summary = "最近 ${settings.logRetentionDays} 天",
+                    startAction = { GlassSymbol(MiuixIcons.Symbol.Date, modifier = Modifier.size(20.dp)) },
                     onClick = { haptic(); showRetentionPicker = true },
                 )
             }
@@ -296,6 +326,7 @@ fun SettingsScreen(
                 ArrowPreference(
                     title = "隐私说明",
                     summary = "通知内容仅在本机处理",
+                    startAction = { GlassSymbol(MiuixIcons.Symbol.EyeProtection, modifier = Modifier.size(20.dp)) },
                     onClick = {
                         haptic()
                         dialog = "隐私说明" to PRIVACY_SUMMARY
@@ -304,6 +335,7 @@ fun SettingsScreen(
                 ArrowPreference(
                     title = "项目主页",
                     summary = "github.com/luxxcas/NotiLab",
+                    startAction = { GlassSymbol(MiuixIcons.Symbol.Link, modifier = Modifier.size(20.dp)) },
                     onClick = {
                         haptic()
                         context.startActivity(
@@ -315,18 +347,21 @@ fun SettingsScreen(
                 ArrowPreference(
                     title = "检查更新",
                     summary = "当前版本 $versionName · 点击检查",
+                    startAction = { GlassSymbol(MiuixIcons.Symbol.Update, modifier = Modifier.size(20.dp)) },
                     onClick = { haptic(); checkUpdate() },
                 )
             }
         }
     }
 
-    OverlayBottomSheet(
+    GlassBottomSheet(
         show = showRetentionPicker,
+        onDismissRequest = { showRetentionPicker = false; customDaysEditing = false },
+        backdrop = backdrop,
         title = "通知记录保存时间",
-        startAction = { IconButton(onClick = { haptic(); showRetentionPicker = false }) { SheetCloseIcon() } },
+        startAction = { GlassIconButton(onClick = { haptic(); showRetentionPicker = false }) { GlassSymbol(MiuixIcons.Symbol.Close1, "关闭") } },
         endAction = {
-            IconButton(onClick = {
+            GlassIconButton(onClick = {
                 haptic()
                 if (customDaysEditing) {
                     val days = customDaysInput.toIntOrNull()?.coerceIn(1, 3650)
@@ -337,92 +372,94 @@ fun SettingsScreen(
                     customDaysEditing = false
                 }
                 showRetentionPicker = false
-            }) { SheetCheckIcon() }
+            }) { GlassSymbol(MiuixIcons.Symbol.Ok, "确定") }
         },
-        onDismissRequest = { showRetentionPicker = false; customDaysEditing = false },
-    ) {
-        Column(Modifier.padding(horizontal = 16.dp)) {
-            NumberPickerWithHaptics(
-                value = retentionDraft,
-                onValueChange = { value ->
-                    retentionDraft = value
-                    state.updateSettings { current -> current.copy(logRetentionDays = value) }
-                },
-                range = 1..30,
-                label = { "$it 天" },
-                enabled = settings.hapticEnabled,
-                modifier = Modifier.fillMaxWidth(),
-            )
-            if (customDaysEditing) {
-                LaunchedEffect(Unit) { customDaysFocus.requestFocus() }
-                TextField(
-                    value = customDaysInput,
-                    onValueChange = { customDaysInput = it },
-                    label = "自定义天数（1-3650）",
-                    modifier = Modifier.fillMaxWidth().focusRequester(customDaysFocus),
-                )
-            } else {
-                TextButton(
-                    text = "X 天（自定义）",
-                    onClick = {
-                        haptic()
-                        customDaysInput = settings.logRetentionDays.toString()
-                        customDaysEditing = true
+    ) { padding ->
+        Column(Modifier.padding(padding).padding(horizontal = 16.dp)) {
+            GlassCard {
+                NumberPickerWithHaptics(
+                    value = retentionDraft,
+                    onValueChange = { value ->
+                        retentionDraft = value
+                        state.updateSettings { current -> current.copy(logRetentionDays = value) }
                     },
+                    range = 1..30,
+                    label = { "$it 天" },
+                    enabled = settings.hapticEnabled,
                     modifier = Modifier.fillMaxWidth(),
                 )
+                if (customDaysEditing) {
+                    LaunchedEffect(Unit) { customDaysFocus.requestFocus() }
+                    TextField(
+                        value = customDaysInput,
+                        onValueChange = { customDaysInput = it },
+                        label = "自定义天数（1-3650）",
+                        modifier = Modifier.fillMaxWidth().focusRequester(customDaysFocus),
+                    )
+                } else {
+                    TextButton(
+                        text = "X 天（自定义）",
+                        onClick = {
+                            haptic()
+                            customDaysInput = settings.logRetentionDays.toString()
+                            customDaysEditing = true
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
             }
             Spacer(Modifier.height(64.dp))
         }
     }
 
-    WindowDialog(
+    GlassDialog(
         show = dialog != null,
-        title = dialog?.first.orEmpty(),
-        summary = dialog?.second.orEmpty(),
-        insideMargin = DpSize(16.dp, 16.dp),
         onDismissRequest = { dialog = null },
+        backdrop = backdrop,
+        title = dialog?.first.orEmpty(),
     ) {
-        val dismiss = LocalDismissState.current
         Text(
             text = dialog?.second.orEmpty(),
             style = MiuixTheme.textStyles.body2,
             textAlign = TextAlign.Start,
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
         )
         Spacer(Modifier.height(12.dp))
-        TextButton(
-            text = "知道了",
-            onClick = { dismiss?.invoke(); dialog = null },
-            modifier = Modifier.fillMaxWidth(),
-        )
+        GlassDialogButton(onClick = { dialog = null }, role = GlassDialogButtonRole.Primary) {
+            Text(text = "知道了", style = MiuixTheme.textStyles.button)
+        }
     }
 
-    WindowDialog(
+    GlassDialog(
         show = updateDialog != null,
-        title = "发现新版本 ${updateDialog?.first.orEmpty()}",
-        summary = updateDialog?.second.orEmpty(),
-        insideMargin = DpSize(16.dp, 16.dp),
         onDismissRequest = { updateDialog = null },
+        backdrop = backdrop,
+        title = "发现新版本 ${updateDialog?.first.orEmpty()}",
     ) {
-        val dismiss = LocalDismissState.current
-        TextButton(
-            text = "前往下载",
+        Text(
+            text = updateDialog?.second.orEmpty(),
+            style = MiuixTheme.textStyles.body2,
+            textAlign = TextAlign.Start,
+        )
+        Spacer(Modifier.height(12.dp))
+        GlassDialogButton(
             onClick = {
-                dismiss?.invoke()
                 context.startActivity(
                     Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/luxxcas/NotiLab/releases/latest"))
                         .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
                 )
                 updateDialog = null
             },
-            modifier = Modifier.fillMaxWidth(),
-        )
-        TextButton(
-            text = "稍后",
-            onClick = { dismiss?.invoke(); updateDialog = null },
-            modifier = Modifier.fillMaxWidth(),
-        )
+            role = GlassDialogButtonRole.Primary,
+            modifier = Modifier.fillMaxWidth(0.5f),
+        ) {
+            Text(text = "前往下载", style = MiuixTheme.textStyles.button)
+        }
+        GlassDialogButton(
+            onClick = { updateDialog = null },
+            modifier = Modifier.fillMaxWidth(0.5f),
+        ) {
+            Text(text = "稍后", style = MiuixTheme.textStyles.button)
+        }
     }
 }
 

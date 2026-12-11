@@ -19,6 +19,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -34,6 +36,11 @@ import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.basic.TextField
 import top.yukonga.miuix.kmp.basic.TextFieldDefaults
+import top.yukonga.miuix.kmp.blur.LayerBackdrop
+import top.yukonga.miuix.kmp.glass.GlassBottomSheet
+import top.yukonga.miuix.kmp.glass.GlassCard
+import top.yukonga.miuix.kmp.glass.GlassIconButton
+import top.yukonga.miuix.kmp.glass.GlassTextField
 import top.yukonga.miuix.kmp.overlay.OverlayBottomSheet
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.ColumnScope
@@ -64,6 +71,7 @@ import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.Back
 import top.yukonga.miuix.kmp.icon.symbol.Close1
 import top.yukonga.miuix.kmp.icon.symbol.Ok
+import top.yukonga.miuix.kmp.icon.symbol.Search
 import top.yukonga.miuix.kmp.icon.symbol.SelectAll
 import top.yukonga.miuix.kmp.icon.symbol.Delete
 import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
@@ -290,6 +298,7 @@ fun rememberActionHaptics(enabled: Boolean): () -> Unit {
 @Composable
 fun AppPickerSheet(
     show: Boolean,
+    backdrop: LayerBackdrop,
     title: String,
     selected: Set<String>,
     apps: List<AppChoice>,
@@ -298,57 +307,50 @@ fun AppPickerSheet(
     onDismiss: () -> Unit,
 ) {
     var draft by remember(show, selected) { mutableStateOf(selected) }
-    val focusManager = LocalFocusManager.current
-    var search by remember { mutableStateOf("") }
+    val searchState = rememberTextFieldState()
+    val search by remember { derivedStateOf { searchState.text.toString() } }
     var showSystem by remember { mutableStateOf(false) }
     val filtered = apps.filter { app ->
         (showSystem || !app.isSystem) &&
             (search.isBlank() || app.label.contains(search, true) || app.packageName.contains(search, true))
     }
     val allSelected = filtered.isNotEmpty() && filtered.all { it.packageName in draft }
-    OverlayBottomSheet(
+    GlassBottomSheet(
         show = show,
-        title = title,
-        startAction = { IconButton(onClick = { haptic(); onDismiss() }) { SheetCloseIcon() } },
-        endAction = { IconButton(onClick = { haptic(); onConfirm(draft) }) { SheetCheckIcon() } },
         onDismissRequest = onDismiss,
-    ) {
-        Column(modifier = Modifier.padding(horizontal = 16.dp)) {
-            TextField(
-                value = search,
-                onValueChange = { search = it },
+        backdrop = backdrop,
+        title = title,
+        startAction = { GlassIconButton(onClick = { haptic(); onDismiss() }) { GlassSymbol(MiuixIcons.Symbol.Close1, "关闭") } },
+        endAction = { GlassIconButton(onClick = { haptic(); onConfirm(draft) }) { GlassSymbol(MiuixIcons.Symbol.Ok, "确定") } },
+    ) { padding ->
+        Column(modifier = Modifier.padding(padding).padding(horizontal = 16.dp)) {
+            GlassTextField(
+                state = searchState,
                 label = "搜索应用",
-                cornerRadius = 100.dp,
-                insideMargin = DpSize(16.dp, 12.dp),
-                colors = TextFieldDefaults.textFieldColors(
-                    backgroundColor = MiuixTheme.colorScheme.surface,
-                    labelColor = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                ),
+                useLabelAsPlaceholder = true,
                 modifier = Modifier.fillMaxWidth(),
+                leadingIcon = { GlassSymbol(MiuixIcons.Symbol.Search, "搜索", modifier = Modifier.size(20.dp)) },
             )
-            Spacer(Modifier.height(16.dp))
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(text = "显示系统服务", style = top.yukonga.miuix.kmp.theme.MiuixTheme.textStyles.body2, modifier = Modifier.weight(1f))
-                Switch(checked = showSystem, onCheckedChange = { showSystem = it; haptic() })
-            }
-            LazyColumn(
-                modifier = Modifier
-                    .heightIn(max = 420.dp)
-                    .pointerInput(Unit) { detectTapGestures { focusManager.clearFocus() } },
-                contentPadding = PaddingValues(bottom = 16.dp),
-            ) {
-                items(items = filtered, key = { it.packageName }) { app ->
-                    Row(
-                        modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
-                        horizontalArrangement = Arrangement.spacedBy(16.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Checkbox(
-                            state = if (app.packageName in draft) ToggleableState.On else ToggleableState.Off,
-                            onClick = { haptic(); draft = if (app.packageName in draft) draft - app.packageName else draft + app.packageName },
-                        )
-                        AppIcon(app.icon)
-                        Text(text = app.label, style = top.yukonga.miuix.kmp.theme.MiuixTheme.textStyles.body2, maxLines = 1)
+            Spacer(Modifier.height(12.dp))
+            GlassCard {
+                SwitchPreferenceRow("显示系统应用", showSystem) { showSystem = it; haptic() }
+                LazyColumn(
+                    modifier = Modifier.heightIn(max = 420.dp),
+                    contentPadding = PaddingValues(bottom = 8.dp),
+                ) {
+                    items(items = filtered, key = { it.packageName }) { app ->
+                        Row(
+                            modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
+                            horizontalArrangement = Arrangement.spacedBy(16.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Checkbox(
+                                state = if (app.packageName in draft) ToggleableState.On else ToggleableState.Off,
+                                onClick = { haptic(); draft = if (app.packageName in draft) draft - app.packageName else draft + app.packageName },
+                            )
+                            AppIcon(app.icon)
+                            Text(text = app.label, style = MiuixTheme.textStyles.body2, maxLines = 1)
+                        }
                     }
                 }
             }
@@ -361,10 +363,21 @@ fun AppPickerSheet(
                     draft = if (allSelected) draft - packages else draft + packages
                 },
                 modifier = Modifier.fillMaxWidth(),
-                indication = null,
             )
             Spacer(Modifier.height(64.dp))
         }
+    }
+}
+
+@Composable
+private fun SwitchPreferenceRow(title: String, checked: Boolean, onChange: (Boolean) -> Unit) {
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Text(text = title, style = MiuixTheme.textStyles.body1, modifier = Modifier.weight(1f))
+        Switch(checked = checked, onCheckedChange = onChange)
     }
 }
 

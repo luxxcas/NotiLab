@@ -1,11 +1,9 @@
 /**
- * 应用主壳：三页签主页 + miuix-nav 二级页面（规则编辑、转发配置），
- * 顶栏操作按页面语义分配，隐私说明由窗口级对话框统一承载。
+ * 应用主壳：柔光玻璃顶栏/导航栏 + miuix-nav 二级页面。
+ * 主页承载三个页签，规则编辑与转发配置通过统一返回栈转场。
  */
 package com.luxxcas.notilab.app.ui
 
-import androidx.compose.foundation.Image
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -16,37 +14,41 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.DpSize
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
 import com.luxxcas.notilab.app.AppState
 import com.luxxcas.notilab.app.ui.theme.NotiLabTheme
 import kotlinx.serialization.Serializable
-import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
-import top.yukonga.miuix.kmp.basic.NavigationBar
-import top.yukonga.miuix.kmp.basic.NavigationBarItem
 import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TextButton
-import top.yukonga.miuix.kmp.basic.TopAppBar
+import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
+import top.yukonga.miuix.kmp.glass.GlassDialog
+import top.yukonga.miuix.kmp.glass.GlassDialogButton
+import top.yukonga.miuix.kmp.glass.GlassDialogButtonRole
+import top.yukonga.miuix.kmp.glass.GlassIconButton
+import top.yukonga.miuix.kmp.glass.GlassNavigationBar
+import top.yukonga.miuix.kmp.glass.GlassNavigationItem
+import top.yukonga.miuix.kmp.glass.GlassTopAppBar
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.Add
-import top.yukonga.miuix.kmp.icon.symbol.AppSettings
-import top.yukonga.miuix.kmp.icon.symbol.Book
+import top.yukonga.miuix.kmp.icon.symbol.Close1
+import top.yukonga.miuix.kmp.icon.symbol.Delete
 import top.yukonga.miuix.kmp.icon.symbol.Edit
+import top.yukonga.miuix.kmp.icon.symbol.ListView
+import top.yukonga.miuix.kmp.icon.symbol.SelectAll
+import top.yukonga.miuix.kmp.icon.symbol.Settings
+import top.yukonga.miuix.kmp.icon.symbol.SimilarFilter
+import top.yukonga.miuix.kmp.icon.symbol.Tasks
 import top.yukonga.miuix.kmp.symbol.toImageVector
-import top.yukonga.miuix.kmp.nav.core.NavKey
 import top.yukonga.miuix.kmp.nav.core.NavDisplay
+import top.yukonga.miuix.kmp.nav.core.NavKey
 import top.yukonga.miuix.kmp.nav.core.rememberNavBackStack
 import top.yukonga.miuix.kmp.nav.transition.NavTransitions
-import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 import top.yukonga.miuix.kmp.theme.MiuixTheme
-import top.yukonga.miuix.kmp.window.WindowDialog
 
-/** 二级页面路由：主页承载三个页签，其余页面通过统一返回栈转场。 */
 @Serializable
 sealed interface Route : NavKey {
     @Serializable data object Home : Route
@@ -55,15 +57,11 @@ sealed interface Route : NavKey {
 }
 
 private val TAB_TITLES = listOf("规则", "记录", "设置")
-private val TAB_SUMMARIES = listOf(
-    "监听应用 → 命中条件 → 执行动作",
-    "查看与筛选本机通知记录",
-    "权限、外观与数据管理",
-)
+private val TAB_SUMMARIES = listOf("命中条件并执行动作", "本机通知记录", "权限、外观与数据")
 private val TAB_ICONS = listOf(
     MiuixIcons.Symbol.Edit,
-    MiuixIcons.Symbol.Book,
-    MiuixIcons.Symbol.AppSettings,
+    MiuixIcons.Symbol.ListView,
+    MiuixIcons.Symbol.Settings,
 )
 
 @Composable
@@ -79,15 +77,19 @@ fun AppRoot(state: AppState) {
             entry<Route.Home> {
                 HomeScreen(
                     state = state,
+                    privacyAccepted = settings.privacyAccepted,
+                    onAcceptPrivacy = { state.updateSettings { it.copy(privacyAccepted = true) } },
                     onCreateRule = { backStack.add(Route.RuleEditor("new")) },
                     onEditRule = { backStack.add(Route.RuleEditor(it)) },
                     onOpenForwarding = { backStack.add(Route.Forwarding) },
                 )
             }
             entry<Route.RuleEditor> { route ->
+                val editorBackdrop = rememberLayerBackdrop()
                 RuleEditorScreen(
                     state = state,
                     ruleId = route.ruleId,
+                    backdrop = editorBackdrop,
                     onBack = { backStack.removeLastOrNull() },
                 )
             }
@@ -98,34 +100,14 @@ fun AppRoot(state: AppState) {
                 )
             }
         }
-
-        WindowDialog(
-            show = !settings.privacyAccepted,
-            title = "隐私说明",
-            insideMargin = DpSize(16.dp, 16.dp),
-            onDismissRequest = {},
-        ) {
-            Text(
-                text = "NotiLab 仅在本机读取和处理通知内容，用于按规则改写通知。规则、记录及平台配置均保存在本机。\n\n" +
-                    "如需限制联网，可关闭本应用的联网权限并继续使用本地功能；关闭联网后，通知转发不可用。\n\n" +
-                    "通知使用权可随时在系统设置中关闭。\n\n" +
-                    "平台配置会包含密钥信息，注意隐私，避免向陌生人泄露平台密钥。",
-                style = MiuixTheme.textStyles.body2,
-                textAlign = TextAlign.Start,
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
-            )
-            TextButton(
-                text = "我已知晓并继续",
-                onClick = { state.updateSettings { it.copy(privacyAccepted = true) } },
-                modifier = Modifier.fillMaxWidth(),
-            )
-        }
     }
 }
 
 @Composable
 private fun HomeScreen(
     state: AppState,
+    privacyAccepted: Boolean,
+    onAcceptPrivacy: () -> Unit,
     onCreateRule: () -> Unit,
     onEditRule: (String) -> Unit,
     onOpenForwarding: () -> Unit,
@@ -135,39 +117,45 @@ private fun HomeScreen(
     var tab by rememberSaveable { mutableIntStateOf(0) }
     var managing by rememberSaveable { mutableStateOf(false) }
     var manageActions by remember { mutableStateOf<ManageActions?>(null) }
+    var showLogFilter by rememberSaveable { mutableStateOf(false) }
     val scrollBehavior = MiuixScrollBehavior()
+    val backdrop = rememberLayerBackdrop()
 
     fun haptic() = hapticFeedback.performHapticFeedback(HapticFeedbackType.Confirm)
 
     Scaffold(
         containerColor = MiuixTheme.colorScheme.background,
         topBar = {
-            TopAppBar(
+            GlassTopAppBar(
                 title = TAB_TITLES[tab],
                 largeTitle = TAB_TITLES[tab],
                 subtitle = TAB_SUMMARIES[tab],
+                backdrop = backdrop,
                 scrollBehavior = scrollBehavior,
                 actions = {
                     if (managing && manageActions != null) {
                         val actions = manageActions
-                        IconButton(onClick = { haptic(); actions?.onSelectAll?.invoke() }) { SelectAllIcon() }
-                        IconButton(onClick = { haptic(); actions?.onDelete?.invoke() }) { DeleteIcon() }
-                        IconButton(onClick = { haptic(); actions?.onCancel?.invoke() }) { CancelIcon() }
+                        GlassIconButton(onClick = { haptic(); actions?.onSelectAll?.invoke() }) {
+                            GlassSymbol(MiuixIcons.Symbol.SelectAll, "全选")
+                        }
+                        GlassIconButton(onClick = { haptic(); actions?.onDelete?.invoke() }) {
+                            GlassSymbol(MiuixIcons.Symbol.Delete, "删除")
+                        }
+                        GlassIconButton(onClick = { haptic(); actions?.onCancel?.invoke() }) {
+                            GlassSymbol(MiuixIcons.Symbol.Close1, "取消管理")
+                        }
                     } else {
                         if (tab == 0 || tab == 1) {
-                            IconButton(onClick = { haptic(); managing = true }) {
-                                Image(
-                                    painter = rememberSymbolPainter(MiuixIcons.Symbol.Edit),
-                                    contentDescription = "管理${TAB_TITLES[tab]}",
-                                )
+                            GlassIconButton(onClick = { haptic(); managing = true }) {
+                                GlassSymbol(MiuixIcons.Symbol.Tasks, "管理${TAB_TITLES[tab]}")
                             }
                         }
-                        if (tab == 0) {
-                            IconButton(onClick = { haptic(); onCreateRule() }) {
-                                Image(
-                                    painter = rememberSymbolPainter(MiuixIcons.Symbol.Add),
-                                    contentDescription = "新建规则",
-                                )
+                        when (tab) {
+                            0 -> GlassIconButton(onClick = { haptic(); onCreateRule() }) {
+                                GlassSymbol(MiuixIcons.Symbol.Add, "新建规则")
+                            }
+                            1 -> GlassIconButton(onClick = { haptic(); showLogFilter = true }) {
+                                GlassSymbol(MiuixIcons.Symbol.SimilarFilter, "筛选记录")
                             }
                         }
                     }
@@ -175,22 +163,22 @@ private fun HomeScreen(
             )
         },
         bottomBar = {
-            NavigationBar {
-                TAB_TITLES.forEachIndexed { index, label ->
-                    NavigationBarItem(
-                        selected = tab == index,
-                        onClick = {
-                            haptic()
-                            tab = index
-                            managing = false
-                            manageActions = null
-                            scrollBehavior.state.contentOffset = 0f
-                        },
-                        icon = TAB_ICONS[index].toImageVector(),
-                        label = label,
-                    )
-                }
-            }
+            GlassNavigationBar(
+                items = TAB_ICONS.mapIndexed { index, icon ->
+                    GlassNavigationItem(icon = icon.toImageVector(), label = TAB_TITLES[index])
+                },
+                selectedIndex = tab,
+                onSelect = { index ->
+                    haptic()
+                    tab = index
+                    managing = false
+                    manageActions = null
+                    showLogFilter = false
+                    scrollBehavior.state.contentOffset = 0f
+                },
+                backdrop = backdrop,
+                modifier = Modifier.padding(horizontal = 16.dp),
+            )
         },
     ) { padding ->
         when (tab) {
@@ -198,6 +186,7 @@ private fun HomeScreen(
                 state = state,
                 contentPadding = padding,
                 scrollBehavior = scrollBehavior,
+                backdrop = backdrop,
                 onCreate = onCreateRule,
                 onEdit = onEditRule,
                 managing = managing,
@@ -208,6 +197,9 @@ private fun HomeScreen(
                 state = state,
                 contentPadding = padding,
                 scrollBehavior = scrollBehavior,
+                backdrop = backdrop,
+                showFilter = showLogFilter,
+                onShowFilterChange = { showLogFilter = it },
                 managing = managing,
                 onManagingChange = { managing = it },
                 onManageActions = { manageActions = it },
@@ -216,8 +208,25 @@ private fun HomeScreen(
                 state = state,
                 contentPadding = padding,
                 scrollBehavior = scrollBehavior,
+                backdrop = backdrop,
                 onOpenForwarding = onOpenForwarding,
             )
+        }
+    }
+
+    GlassDialog(
+        show = !privacyAccepted,
+        onDismissRequest = {},
+        backdrop = backdrop,
+        title = "隐私说明",
+    ) {
+        Text(
+            text = "通知仅在本机处理；规则、记录与平台配置均保存在本机。关闭联网仍可使用本地功能，但无法转发。平台密钥请自行保管。",
+            style = MiuixTheme.textStyles.body2,
+            textAlign = TextAlign.Start,
+        )
+        GlassDialogButton(onClick = onAcceptPrivacy, role = GlassDialogButtonRole.Primary) {
+            Text(text = "知道了", style = MiuixTheme.textStyles.button)
         }
     }
 }

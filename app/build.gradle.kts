@@ -108,6 +108,7 @@ dependencies {
     implementation(libs.miuix.icons.symbol)
     implementation(libs.miuix.preference)
     implementation(libs.miuix.nav)
+    implementation(libs.miuix.glass)
 
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.kotlinx.coroutines.android)

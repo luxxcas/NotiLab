@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -27,19 +28,28 @@ import com.luxxcas.notilab.app.AppState
 import com.luxxcas.notilab.core.model.ForwardPlatformInfo
 import com.luxxcas.notilab.core.model.ForwardPlatforms
 import com.luxxcas.notilab.core.model.PlatformForwardConfig
-import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.Scaffold
-import top.yukonga.miuix.kmp.basic.SmallTopAppBar
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.basic.TextField
-import top.yukonga.miuix.kmp.overlay.OverlayBottomSheet
+import top.yukonga.miuix.kmp.blur.LayerBackdrop
+import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
+import top.yukonga.miuix.kmp.glass.GlassBottomSheet
+import top.yukonga.miuix.kmp.glass.GlassCard
+import top.yukonga.miuix.kmp.glass.GlassDialog
+import top.yukonga.miuix.kmp.glass.GlassDialogButton
+import top.yukonga.miuix.kmp.glass.GlassDialogButtonRole
+import top.yukonga.miuix.kmp.glass.GlassDropdownPreference
+import top.yukonga.miuix.kmp.glass.GlassIconButton
+import top.yukonga.miuix.kmp.glass.GlassTopAppBar
+import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.symbol.Back
+import top.yukonga.miuix.kmp.icon.symbol.Close1
+import top.yukonga.miuix.kmp.icon.symbol.Ok
+import top.yukonga.miuix.kmp.icon.symbol.Send
 import top.yukonga.miuix.kmp.preference.ArrowPreference
-import top.yukonga.miuix.kmp.preference.OverlayDropdownPreference
 import top.yukonga.miuix.kmp.preference.SwitchPreference
-import top.yukonga.miuix.kmp.theme.LocalDismissState
 import top.yukonga.miuix.kmp.theme.MiuixTheme
-import top.yukonga.miuix.kmp.window.WindowDialog
 
 @Composable
 fun ForwardingScreen(state: AppState, onBack: () -> Unit) {
@@ -47,20 +57,25 @@ fun ForwardingScreen(state: AppState, onBack: () -> Unit) {
     val context = LocalContext.current
     var selectedPlatform by remember { mutableStateOf<ForwardPlatformInfo?>(null) }
     var testResult by remember { mutableStateOf<String?>(null) }
+    val backdrop = rememberLayerBackdrop()
 
     Scaffold(
         containerColor = MiuixTheme.colorScheme.background,
         topBar = {
-            SmallTopAppBar(
+            GlassTopAppBar(
                 title = "通知转发平台",
-                navigationIcon = { IconButton(onClick = onBack) { BackIcon() } },
+                subtitle = "配置凭证后即可在规则中启用",
+                backdrop = backdrop,
+                navigationIcon = {
+                    GlassIconButton(onClick = onBack) { GlassSymbol(MiuixIcons.Symbol.Back, "返回") }
+                },
             )
         },
     ) { padding ->
         val platform = selectedPlatform
         Box(Modifier.fillMaxSize()) {
         LazyColumn(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().glassAmbient(backdrop),
             contentPadding = PaddingValues(
                 top = padding.calculateTopPadding() + 12.dp,
                 bottom = padding.calculateBottomPadding() + 64.dp,
@@ -81,7 +96,14 @@ fun ForwardingScreen(state: AppState, onBack: () -> Unit) {
                         val configured = config?.enabled == true && state.credential(info.id, info.credentialField).isNotBlank()
                         ArrowPreference(
                             title = info.name,
-                            summary = if (configured) "已配置 · 点击查看" else "未配置 · 点击设置",
+                            summary = if (configured) "已配置" else "点击配置",
+                            startAction = {
+                                GlassSymbol(
+                                    MiuixIcons.Symbol.Send,
+                                    modifier = Modifier.size(20.dp),
+                                    tint = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                                )
+                            },
                             onClick = { selectedPlatform = info },
                         )
                     }
@@ -98,6 +120,7 @@ fun ForwardingScreen(state: AppState, onBack: () -> Unit) {
         }
         PlatformConfigSheet(
             show = platform != null,
+            backdrop = backdrop,
             state = state,
             info = platform ?: ForwardPlatforms.all.first(),
             onDismiss = { selectedPlatform = null },
@@ -106,32 +129,23 @@ fun ForwardingScreen(state: AppState, onBack: () -> Unit) {
         }
     }
 
-    WindowDialog(
+    GlassDialog(
         show = testResult != null,
+        onDismissRequest = { testResult = null },
+        backdrop = backdrop,
         title = "测试结果",
         summary = testResult.orEmpty(),
-        insideMargin = DpSize(16.dp, 16.dp),
-        onDismissRequest = { testResult = null },
     ) {
-        val dismiss = LocalDismissState.current
-        Text(
-            text = testResult.orEmpty(),
-            style = MiuixTheme.textStyles.body2,
-            textAlign = TextAlign.Start,
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
-        )
-        Spacer(Modifier.height(12.dp))
-        TextButton(
-            text = "知道了",
-            onClick = { dismiss?.invoke(); testResult = null },
-            modifier = Modifier.fillMaxWidth(),
-        )
+        GlassDialogButton(onClick = { testResult = null }, role = GlassDialogButtonRole.Primary) {
+            Text(text = "知道了", style = MiuixTheme.textStyles.button)
+        }
     }
 }
 
 @Composable
 private fun PlatformConfigSheet(
     show: Boolean,
+    backdrop: LayerBackdrop,
     state: AppState,
     info: ForwardPlatformInfo,
     onDismiss: () -> Unit,
@@ -149,26 +163,28 @@ private fun PlatformConfigSheet(
     }
     var targetInput by remember(info.id, config.target, show) { mutableStateOf(config.target) }
 
-    OverlayBottomSheet(
+    GlassBottomSheet(
         show = show,
+        onDismissRequest = onDismiss,
+        backdrop = backdrop,
         title = info.name,
-        startAction = { IconButton(onClick = { haptic(); onDismiss() }) { SheetCloseIcon() } },
+        startAction = { GlassIconButton(onClick = { haptic(); onDismiss() }) { GlassSymbol(MiuixIcons.Symbol.Close1, "关闭") } },
         endAction = {
-            IconButton(onClick = {
+            GlassIconButton(onClick = {
                 haptic()
                 savePlatform(state, info, config, credentialInput, secretInput, targetInput)
                 onDismiss()
-            }) { SheetCheckIcon() }
+            }) { GlassSymbol(MiuixIcons.Symbol.Ok, "保存") }
         },
-        onDismissRequest = onDismiss,
-    ) {
-        Column(Modifier.padding(horizontal = 4.dp)) {
-            MiuixGroup(info.name, insideMargin = PaddingValues(12.dp)) {
+    ) { padding ->
+        Column(Modifier.padding(padding).padding(horizontal = 16.dp)) {
+            GlassCard(insideMargin = PaddingValues(16.dp)) {
                 SwitchPreference(
                     checked = config.enabled,
                     onCheckedChange = { checked -> haptic(); state.updatePlatform(info.id) { it.copy(enabled = checked) } },
                     title = "启用此平台",
-                    summary = "关闭后规则即使勾选也不会发送",
+                    summary = "关闭后规则不再发送",
+                    startAction = { GlassSymbol(MiuixIcons.Symbol.Send, modifier = Modifier.size(20.dp)) },
                 )
                 TextField(
                     value = credentialInput,
@@ -180,7 +196,7 @@ private fun PlatformConfigSheet(
                     text = info.credentialHint,
                     style = MiuixTheme.textStyles.footnote1,
                     color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                    modifier = Modifier.padding(vertical = 8.dp),
                 )
                 if (info.secretField != null) {
                     TextField(
@@ -201,21 +217,23 @@ private fun PlatformConfigSheet(
                         text = info.targetHint.orEmpty(),
                         style = MiuixTheme.textStyles.footnote1,
                         color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                        modifier = Modifier.padding(vertical = 8.dp),
                     )
                 }
                 if (info.modes.isNotEmpty()) {
-                    OverlayDropdownPreference(
+                    GlassDropdownPreference(
                         items = info.modes.map { it.second },
                         selectedIndex = info.modes.indexOfFirst { it.first == config.mode.ifBlank { info.modes.first().first } }.coerceAtLeast(0),
                         title = "发送模式",
+                        backdrop = backdrop,
                         onSelectedIndexChange = { index -> haptic(); state.updatePlatform(info.id) { it.copy(mode = info.modes[index].first) } },
                     )
                 }
-                OverlayDropdownPreference(
+                GlassDropdownPreference(
                     items = info.contentTypes.map { it.second },
                     selectedIndex = info.contentTypes.indexOfFirst { it.first == config.contentType }.coerceAtLeast(0),
                     title = "内容格式",
+                    backdrop = backdrop,
                     onSelectedIndexChange = { index -> haptic(); state.updatePlatform(info.id) { it.copy(contentType = info.contentTypes[index].first) } },
                 )
                 TextButton(
@@ -227,7 +245,7 @@ private fun PlatformConfigSheet(
                             onTestResult(results.joinToString("\n") { it.detail })
                         }
                     },
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                    modifier = Modifier.fillMaxWidth(),
                 )
             }
             Spacer(Modifier.height(64.dp))
