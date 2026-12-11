@@ -1,4 +1,6 @@
 import java.util.Base64
+import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+import org.jetbrains.kotlin.gradle.tasks.KotlinCompile
 
 plugins {
     alias(libs.plugins.android.application)
@@ -53,8 +55,8 @@ android {
     }
 
     compileOptions {
-        sourceCompatibility = JavaVersion.VERSION_17
-        targetCompatibility = JavaVersion.VERSION_17
+        sourceCompatibility = JavaVersion.VERSION_21
+        targetCompatibility = JavaVersion.VERSION_21
     }
 
     buildFeatures {
@@ -82,6 +84,11 @@ tasks.matching {
     dependsOn(prepareReleaseKeystore)
 }
 
+// Miuix 0.9.5 ships inline members compiled for JVM 21; app code must match.
+tasks.withType<KotlinCompile>().configureEach {
+    compilerOptions.jvmTarget.set(JvmTarget.JVM_21)
+}
+
 dependencies {
     implementation(project(":core"))
     implementation(project(":storage"))
@@ -100,6 +107,7 @@ dependencies {
     implementation(libs.miuix.ui)
     implementation(libs.miuix.icons.symbol)
     implementation(libs.miuix.preference)
+    implementation(libs.miuix.nav)
 
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.kotlinx.coroutines.android)

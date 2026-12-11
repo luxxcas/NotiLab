@@ -1,14 +1,13 @@
 /**
- * 规则编辑浮窗：按应用范围、命中条件、执行动作三步配置规则。
+ * 规则编辑页：独立二级页面，用「应用范围 → 命中条件 → 执行动作」三步组织表单。
  */
 package com.luxxcas.notilab.app.ui
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -21,9 +20,9 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.luxxcas.notilab.app.AppState
 import com.luxxcas.notilab.core.model.Condition
@@ -36,15 +35,15 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import top.yukonga.miuix.kmp.basic.Button
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
-import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.DropdownEntry
 import top.yukonga.miuix.kmp.basic.DropdownItem
-import top.yukonga.miuix.kmp.basic.Switch
+import top.yukonga.miuix.kmp.basic.IconButton
+import top.yukonga.miuix.kmp.basic.Scaffold
+import top.yukonga.miuix.kmp.basic.SmallTopAppBar
+import top.yukonga.miuix.kmp.basic.TabRow
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.basic.TextField
 import top.yukonga.miuix.kmp.menu.OverlayDropdownMenu
-import top.yukonga.miuix.kmp.overlay.OverlayBottomSheet
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.preference.SwitchPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -102,12 +101,12 @@ private fun decomposeComposite(items: List<Condition>, any: Boolean): FormState 
 }
 
 @Composable
-fun RuleEditorSheet(
+fun RuleEditorScreen(
     state: AppState,
     ruleId: String,
-    onDismiss: () -> Unit,
+    onBack: () -> Unit,
 ) {
-    val context = androidx.compose.ui.platform.LocalContext.current
+    val context = LocalContext.current
     val settings by state.settings.collectAsState()
     val rules by state.rules.collectAsState()
     val haptic = rememberActionHaptics(settings.hapticEnabled)
@@ -145,11 +144,11 @@ fun RuleEditorSheet(
 
     val selectedLabels = remember(apps, sources) { apps.filter { it.packageName in sources }.map { it.label } }
     val appSummary = if (sources.isEmpty()) {
-        "选择应用（当前：全部应用）"
+        "全部应用"
     } else if (selectedLabels.size == sources.size && selectedLabels.isNotEmpty()) {
-        "选择应用：${selectedLabels.joinToString("、")}"
+        selectedLabels.joinToString("、")
     } else {
-        "选择应用（已选 ${sources.size} 个）"
+        "已选 ${sources.size} 个应用"
     }
 
     val keywords = keywordInput.split(',', '，').map { it.trim() }.filter { it.isNotEmpty() }
@@ -172,7 +171,6 @@ fun RuleEditorSheet(
             DropdownItem(text = label, selected = index == logicIndex, onClick = { haptic(); logicIndex = index })
         },
     )
-
     val categoryValue = categories.trim().lowercase()
     val categoryIndex = CATEGORY_OPTIONS.indexOfFirst { it.first == categoryValue }
     val categorySummary = if (categoryIndex >= 0) CATEGORY_OPTIONS[categoryIndex].second else "自定义（${categories}）"
@@ -224,58 +222,53 @@ fun RuleEditorSheet(
         )
     }
 
-    OverlayBottomSheet(
-        show = true,
-        title = if (ruleId == "new") "新建规则" else "编辑规则",
-        startAction = {
-            IconButton(onClick = { haptic(); onDismiss() }) { SheetCloseIcon() }
+    Scaffold(
+        containerColor = MiuixTheme.colorScheme.background,
+        topBar = {
+            SmallTopAppBar(
+                title = if (ruleId == "new") "新建规则" else "编辑规则",
+                navigationIcon = { IconButton(onClick = onBack) { BackIcon() } },
+                actions = {
+                    IconButton(onClick = {
+                        haptic()
+                        state.saveRule(draft())
+                        onBack()
+                    }) { SheetCheckIcon() }
+                },
+            )
         },
-        endAction = {
-            IconButton(onClick = { haptic(); state.saveRule(draft()); onDismiss() }) { SheetCheckIcon() }
-        },
-        onDismissRequest = onDismiss,
-    ) {
-        Column(modifier = Modifier.fillMaxHeight(0.92f)) {
-            Row(
-                modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                STEPS.forEachIndexed { index, label ->
-                    Button(
-                        onClick = { haptic(); step = index },
-                        modifier = Modifier.weight(1f),
-                        cornerRadius = 100.dp,
-                        minHeight = 40.dp,
-                        insideMargin = PaddingValues(horizontal = 10.dp, vertical = 0.dp),
-                        colors = if (step == index) {
-                            ButtonDefaults.buttonColorsPrimary()
-                        } else {
-                            ButtonDefaults.buttonColors(
-                                color = MiuixTheme.colorScheme.surface,
-                                contentColor = MiuixTheme.colorScheme.onSurface,
-                            )
-                        },
-                    ) {
-                        Text(text = label, style = MiuixTheme.textStyles.body2, maxLines = 1)
-                    }
-                }
-            }
+    ) { padding ->
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(top = padding.calculateTopPadding()),
+        ) {
+            TabRow(
+                tabs = STEPS,
+                selectedTabIndex = step,
+                onTabSelected = { haptic(); step = it },
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+            )
             LazyColumn(
-                modifier = Modifier.weight(1f),
-                contentPadding = PaddingValues(bottom = 64.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
+                modifier = Modifier.fillMaxWidth().weight(1f),
+                contentPadding = PaddingValues(
+                    start = 16.dp,
+                    end = 16.dp,
+                    top = 4.dp,
+                    bottom = padding.calculateBottomPadding() + 64.dp,
+                ),
+                verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(12.dp),
             ) {
                 when (step) {
                     0 -> item {
-                        MiuixGroup("应用范围", insideMargin = PaddingValues(16.dp)) {
+                        MiuixGroup("基本信息", insideMargin = PaddingValues(16.dp)) {
                             TextField(value = name, onValueChange = { name = it }, label = "规则名称", modifier = Modifier.fillMaxWidth())
-                            Spacer(Modifier.height(4.dp))
-                            PlainTextAction(
-                                text = appSummary,
+                        }
+                        MiuixGroup("应用范围") {
+                            ArrowPreference(
+                                title = "来源应用",
+                                summary = appSummary,
                                 onClick = { haptic(); showAppPicker = true },
-                                modifier = Modifier.fillMaxWidth().padding(vertical = 10.dp),
-                                maxLines = 1,
-                                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                             )
                         }
                     }
@@ -284,24 +277,20 @@ fun RuleEditorSheet(
                             TextField(
                                 value = keywordInput,
                                 onValueChange = { keywordInput = it },
-                                label = "关键词（多个用逗号分隔）",
+                                label = "多个关键词用逗号分隔",
                                 modifier = Modifier.fillMaxWidth(),
                             )
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Spacer(Modifier.height(8.dp))
+                            Row(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)) {
                                 MATCH_LABELS.forEachIndexed { index, label ->
                                     Button(
                                         onClick = { haptic(); fieldIndex = index },
                                         modifier = Modifier.weight(1f),
-                                        cornerRadius = 100.dp,
-                                        minHeight = 40.dp,
                                         insideMargin = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
                                         colors = if (fieldIndex == index) {
                                             ButtonDefaults.buttonColorsPrimary()
                                         } else {
-                                            ButtonDefaults.buttonColors(
-                                                color = MiuixTheme.colorScheme.surface,
-                                                contentColor = MiuixTheme.colorScheme.onSurface,
-                                            )
+                                            ButtonDefaults.buttonColors()
                                         },
                                     ) {
                                         Text(text = label, style = MiuixTheme.textStyles.body2, maxLines = 1)
@@ -309,48 +298,41 @@ fun RuleEditorSheet(
                                 }
                             }
                         }
-                        MiuixGroup("更多条件", insideMargin = PaddingValues(0.dp)) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                Text(
-                                    text = "区分关键词大小写",
-                                    style = MiuixTheme.textStyles.body1,
-                                    color = MiuixTheme.colorScheme.onSurface,
-                                    modifier = Modifier.weight(1f),
-                                )
-                                Switch(checked = caseSensitive, onCheckedChange = { haptic(); caseSensitive = it })
-                            }
+                        MiuixGroup("更多条件") {
+                            SwitchPreference(
+                                checked = caseSensitive,
+                                onCheckedChange = { haptic(); caseSensitive = it },
+                                title = "区分关键词大小写",
+                            )
                             OverlayDropdownMenu(
-                                title = "多个关键词\n默认任意一个关键词命中即可，也可改为全部命中",
+                                title = "多关键词关系",
                                 summary = LOGIC_LABELS[logicIndex],
                                 entry = logicMenu,
                             )
                             OverlayDropdownMenu(
-                                title = "通知类别\n通知类别由发送方标记；不确定时选择“不限”",
+                                title = "通知类别",
                                 summary = categorySummary,
                                 entry = categoryMenu,
                             )
                             OverlayDropdownMenu(
-                                title = "优先级\n多条规则同时命中时，数字越小越优先；0 为最高",
+                                title = "优先级（数字越小越优先）",
                                 summary = (priority.toIntOrNull() ?: 0).toString(),
                                 entry = priorityMenu,
                             )
                         }
                     }
                     2 -> item {
-                        MiuixGroup("基本处理", insideMargin = PaddingValues(0.dp)) {
+                        MiuixGroup("基本处理") {
                             SwitchPreference(
                                 checked = suppress,
                                 onCheckedChange = { haptic(); suppress = it },
                                 title = "屏蔽通知",
-                                summary = "命中后本机不显示，仍支持平台转发",
+                                summary = "命中后本机不显示，仍可转发",
                                 enabled = !forwardOnly,
                             )
                             ArrowPreference(
                                 title = "更改提示方式",
-                                summary = "点击设置声音、弹窗、振动、锁屏显示等",
+                                summary = "声音、弹窗、振动、锁屏显示",
                                 enabled = !forwardOnly,
                                 onClick = {
                                     haptic()
@@ -361,12 +343,12 @@ fun RuleEditorSheet(
                                 },
                             )
                         }
-                        MiuixGroup("高级处理", insideMargin = PaddingValues(0.dp)) {
+                        MiuixGroup("高级处理") {
                             SwitchPreference(
                                 checked = rewrite,
                                 onCheckedChange = { haptic(); rewrite = it },
                                 title = "替换通知内容",
-                                summary = "用你写的内容替换原标题或正文",
+                                summary = "用自定义模板替换标题或正文",
                                 enabled = !forwardOnly,
                             )
                             if (rewrite && !forwardOnly) {
@@ -374,20 +356,20 @@ fun RuleEditorSheet(
                                     TextField(
                                         value = titleTemplate,
                                         onValueChange = { titleTemplate = it },
-                                        label = "新标题（留空则不改，*title*=原标题）",
+                                        label = "新标题（*title*=原标题）",
                                         modifier = Modifier.fillMaxWidth(),
                                     )
                                     Spacer(Modifier.height(8.dp))
                                     TextField(
                                         value = bodyTemplate,
                                         onValueChange = { bodyTemplate = it },
-                                        label = "新正文（留空则不改，*text*=原正文）",
+                                        label = "新正文（*text*=原正文）",
                                         modifier = Modifier.fillMaxWidth(),
                                     )
                                 }
                             }
                         }
-                        MiuixGroup("转发处理", insideMargin = PaddingValues(0.dp)) {
+                        MiuixGroup("转发处理") {
                             SwitchPreference(
                                 checked = forwardOnly,
                                 onCheckedChange = { checked ->
@@ -403,7 +385,7 @@ fun RuleEditorSheet(
                                 summary = "保留原通知，只把内容转发到平台",
                             )
                             OverlayDropdownMenu(
-                                title = "转发内容",
+                                title = "转发平台",
                                 summary = if (forwardPlatforms.isEmpty()) {
                                     "不转发"
                                 } else {
@@ -413,7 +395,7 @@ fun RuleEditorSheet(
                                 collapseOnSelection = false,
                             )
                             Text(
-                                text = "需要先在「设置→通知转发平台配置」中配置好",
+                                text = "请先在「设置 → 转发平台配置」中完成平台配置",
                                 style = MiuixTheme.textStyles.footnote1,
                                 color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
@@ -423,18 +405,18 @@ fun RuleEditorSheet(
                 }
             }
         }
-    }
 
-    AppPickerSheet(
-        show = showAppPicker,
-        title = "选择应用",
-        selected = sources,
-        apps = apps,
-        haptic = haptic,
-        onConfirm = { picked ->
-            sources = picked
-            showAppPicker = false
-        },
-        onDismiss = { showAppPicker = false },
-    )
+        AppPickerSheet(
+            show = showAppPicker,
+            title = "选择应用",
+            selected = sources,
+            apps = apps,
+            haptic = haptic,
+            onConfirm = { picked ->
+                sources = picked
+                showAppPicker = false
+            },
+            onDismiss = { showAppPicker = false },
+        )
+    }
 }

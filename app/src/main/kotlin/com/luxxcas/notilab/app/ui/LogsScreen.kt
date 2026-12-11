@@ -40,6 +40,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.foundation.layout.offset
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.foundation.shape.CircleShape
@@ -56,12 +57,14 @@ import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.Checkbox
+import top.yukonga.miuix.kmp.basic.ScrollBehavior
 import top.yukonga.miuix.kmp.basic.NumberPicker
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.basic.TextField
 import top.yukonga.miuix.kmp.basic.TextFieldDefaults
 import top.yukonga.miuix.kmp.overlay.OverlayBottomSheet
+import top.yukonga.miuix.kmp.preference.SwitchPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import java.text.SimpleDateFormat
 import java.util.Calendar
@@ -71,6 +74,7 @@ import java.util.Locale
 fun LogsScreen(
     state: AppState,
     contentPadding: PaddingValues,
+    scrollBehavior: ScrollBehavior,
     managing: Boolean = false,
     onManagingChange: (Boolean) -> Unit = {},
     onManageActions: (ManageActions?) -> Unit = {},
@@ -179,6 +183,7 @@ fun LogsScreen(
     LazyColumn(
         modifier = Modifier
             .fillMaxWidth()
+            .nestedScroll(scrollBehavior.nestedScrollConnection)
             .pointerInput(Unit) { detectTapGestures { focusManager.clearFocus() } },
         contentPadding = PaddingValues(
             top = contentPadding.calculateTopPadding() + 12.dp,
@@ -225,6 +230,14 @@ fun LogsScreen(
                             text = "重置",
                             onClick = { resetFilters() },
                             modifier = Modifier.weight(1f),
+                        )
+                    }
+                    MiuixGroup("显示方式") {
+                        SwitchPreference(
+                            title = "按应用聚合",
+                            summary = "把同一应用的连续通知收拢展示，角标显示条数",
+                            checked = aggregated,
+                            onCheckedChange = { haptic(); aggregated = it },
                         )
                     }
                 }
@@ -297,12 +310,7 @@ fun LogsScreen(
                         verticalAlignment = Alignment.Top,
                     ) {
                         appIcons[entry.packageName]?.let { icon ->
-                            val iconInteraction = remember { MutableInteractionSource() }
-                            Box(modifier = Modifier.clickable(
-                                interactionSource = iconInteraction,
-                                indication = null,
-                                onClick = { haptic(); aggregated = !aggregated },
-                            )) {
+                            Box {
                                 AppIcon(icon, 40.dp)
                                 if (view.count > 1 && entry.packageName !in expandedPackages) {
                                     Badge(
@@ -365,19 +373,18 @@ fun LogsScreen(
         onDismiss = { showAppFilter = false },
     )
 
-    if (showRuleFilter) {
-        RulePickerSheet(
-            rules = rules,
-            selected = selectedRules,
-            haptic = haptic,
-            onToggle = { id -> selectedRules = if (id in selectedRules) selectedRules - id else selectedRules + id },
-            onSelectAll = { ids, select -> selectedRules = if (select) ids else emptySet() },
-            onDismiss = { showRuleFilter = false },
-        )
-    }
+    RulePickerSheet(
+        show = showRuleFilter,
+        rules = rules,
+        selected = selectedRules,
+        haptic = haptic,
+        onToggle = { id -> selectedRules = if (id in selectedRules) selectedRules - id else selectedRules + id },
+        onSelectAll = { ids, select -> selectedRules = if (select) ids else emptySet() },
+        onDismiss = { showRuleFilter = false },
+    )
 
-    if (showDatePicker) {
-        DateRangeSheet(
+    DateRangeSheet(
+        show = showDatePicker,
             startYear = startYear,
             startMonth = startMonth,
             startDay = startDay,
@@ -396,8 +403,7 @@ fun LogsScreen(
                 startMs = from; endMs = to; dateTouched = true; dateSelected = true; showDatePicker = false
             },
             onDismiss = { showDatePicker = false },
-        )
-    }
+    )
 
     LaunchedEffect(managing, visible, selectedIds) {
         val allSelected = visible.isNotEmpty() && selectedIds == visible.map { it.id }.toSet()
@@ -428,6 +434,7 @@ fun LogsScreen(
 
 @Composable
 private fun RulePickerSheet(
+    show: Boolean,
     rules: List<Rule>,
     selected: Set<String>,
     haptic: () -> Unit,
@@ -435,10 +442,10 @@ private fun RulePickerSheet(
     onSelectAll: (Set<String>, Boolean) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    var draft by remember(selected) { mutableStateOf(selected) }
+    var draft by remember(show, selected) { mutableStateOf(selected) }
     val allSelected = rules.isNotEmpty() && draft == rules.map { it.id }.toSet()
     OverlayBottomSheet(
-        show = true,
+        show = show,
         title = "按规则筛选",
         startAction = { IconButton(onClick = { haptic(); onDismiss() }) { SheetCloseIcon() } },
         endAction = { IconButton(onClick = { haptic(); onSelectAll(draft, true); onDismiss() }) { SheetCheckIcon() } },
@@ -480,7 +487,6 @@ private fun CapsuleAction(text: String, onClick: () -> Unit, modifier: Modifier 
     Button(
         onClick = onClick,
         modifier = modifier,
-        cornerRadius = 100.dp,
         minHeight = 40.dp,
         insideMargin = PaddingValues(horizontal = 12.dp, vertical = 0.dp),
         colors = if (active) {
@@ -498,6 +504,7 @@ private fun CapsuleAction(text: String, onClick: () -> Unit, modifier: Modifier 
 
 @Composable
 private fun DateRangeSheet(
+    show: Boolean,
     startYear: Int, startMonth: Int, startDay: Int,
     endYear: Int, endMonth: Int, endDay: Int,
     onStartYear: (Int) -> Unit, onStartMonth: (Int) -> Unit, onStartDay: (Int) -> Unit,
@@ -508,7 +515,7 @@ private fun DateRangeSheet(
     onDismiss: () -> Unit,
 ) {
     OverlayBottomSheet(
-        show = true,
+        show = show,
         title = "选择日期范围",
         startAction = { IconButton(onClick = { haptic(); onDismiss() }) { SheetCloseIcon() } },
         endAction = {

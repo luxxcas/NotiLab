@@ -1,8 +1,12 @@
 /**
- * 应用主壳：负责三大页签、顶栏操作态、编辑浮窗与首次隐私说明。
+ * 应用主壳：三页签主页 + miuix-nav 二级页面（规则编辑、转发配置），
+ * 顶栏操作按页面语义分配，隐私说明由窗口级对话框统一承载。
  */
 package com.luxxcas.notilab.app.ui
 
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -11,226 +15,209 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.res.vectorResource
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
-import androidx.compose.foundation.Image
-import androidx.compose.foundation.clickable
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Row
-import com.luxxcas.notilab.R
 import com.luxxcas.notilab.app.AppState
-import com.luxxcas.notilab.core.model.ForwardPlatforms
 import com.luxxcas.notilab.app.ui.theme.NotiLabTheme
+import kotlinx.serialization.Serializable
 import top.yukonga.miuix.kmp.basic.IconButton
+import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.basic.NavigationBar
-import top.yukonga.miuix.kmp.basic.NavigationBarDefaults
 import top.yukonga.miuix.kmp.basic.NavigationBarItem
 import top.yukonga.miuix.kmp.basic.Scaffold
-import top.yukonga.miuix.kmp.basic.SmallTopAppBar
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.basic.TopAppBar
+import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.symbol.Add
+import top.yukonga.miuix.kmp.icon.symbol.AppSettings
+import top.yukonga.miuix.kmp.icon.symbol.Book
+import top.yukonga.miuix.kmp.icon.symbol.Edit
+import top.yukonga.miuix.kmp.symbol.toImageVector
+import top.yukonga.miuix.kmp.nav.core.NavKey
+import top.yukonga.miuix.kmp.nav.core.NavDisplay
+import top.yukonga.miuix.kmp.nav.core.rememberNavBackStack
+import top.yukonga.miuix.kmp.nav.transition.NavTransitions
+import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.window.WindowDialog
+
+/** 二级页面路由：主页承载三个页签，其余页面通过统一返回栈转场。 */
+@Serializable
+sealed interface Route : NavKey {
+    @Serializable data object Home : Route
+    @Serializable data class RuleEditor(val ruleId: String) : Route
+    @Serializable data object Forwarding : Route
+}
+
+private val TAB_TITLES = listOf("规则", "记录", "设置")
+private val TAB_SUMMARIES = listOf(
+    "监听应用 → 命中条件 → 执行动作",
+    "查看与筛选本机通知记录",
+    "权限、外观与数据管理",
+)
+private val TAB_ICONS = listOf(
+    MiuixIcons.Symbol.Edit,
+    MiuixIcons.Symbol.Book,
+    MiuixIcons.Symbol.AppSettings,
+)
 
 @Composable
 fun AppRoot(state: AppState) {
     val settings by state.settings.collectAsState()
-    var tab by rememberSaveable { mutableIntStateOf(0) }
-    // null = rule list; "new" or a rule id = editor.
-    var editing by rememberSaveable { mutableStateOf<String?>(null) }
-    var settingsSubScreen by rememberSaveable { mutableStateOf<String?>(null) }
-    var managing by rememberSaveable { mutableStateOf(false) }
-    var manageActions by remember { mutableStateOf<ManageActions?>(null) }
-    val hapticFeedback = LocalHapticFeedback.current
-    /**
-     * 标题与操作项放在同一个 Row 中，使用底部对齐，避免大标题/小标题与
-     * bottomContent 分属不同布局容器而产生的尺寸差；这样所有屏幕比例都会一致。
-     */
-    @Composable
-    fun MainTopBarContent(pageTitle: String, collapsed: Boolean) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.Bottom,
-            horizontalArrangement = Arrangement.SpaceBetween,
+    NotiLabTheme(themeMode = settings.themeMode) {
+        val backStack = rememberNavBackStack<Route>(Route.Home)
+        NavDisplay(
+            backStack = backStack,
+            onBack = { backStack.removeLastOrNull() },
+            transition = NavTransitions.MiuixDefault,
         ) {
-            Text(
-                text = if (collapsed) "NotiLab · $pageTitle" else pageTitle,
-                style = if (collapsed) MiuixTheme.textStyles.body1 else MiuixTheme.textStyles.headline1,
-                color = MiuixTheme.colorScheme.onBackground,
-                modifier = Modifier,
-            )
-            if (managing && manageActions != null) {
-                val manage = manageActions
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(4.dp),
-                    verticalAlignment = Alignment.Bottom,
-                    modifier = Modifier.offset(y = if (collapsed) (-2).dp else (-4).dp),
-                ) {
-                    IconButton(onClick = {
-                        hapticFeedback.performHapticFeedback(HapticFeedbackType.Confirm)
-                        manage?.onSelectAll?.invoke()
-                    }) { SelectAllIcon() }
-                    IconButton(onClick = {
-                        hapticFeedback.performHapticFeedback(HapticFeedbackType.Confirm)
-                        manage?.onDelete?.invoke()
-                    }) { DeleteIcon() }
-                    IconButton(onClick = {
-                        hapticFeedback.performHapticFeedback(HapticFeedbackType.Confirm)
-                        manage?.onCancel?.invoke()
-                    }) { CancelIcon() }
-                }
-            } else if (tab == 0 || tab == 1) {
-                PlainTextAction(
-                    text = "管理$pageTitle",
-                    onClick = {
-                        hapticFeedback.performHapticFeedback(HapticFeedbackType.Confirm)
-                        managing = true
-                    },
-                    modifier = Modifier,
+            entry<Route.Home> {
+                HomeScreen(
+                    state = state,
+                    onCreateRule = { backStack.add(Route.RuleEditor("new")) },
+                    onEditRule = { backStack.add(Route.RuleEditor(it)) },
+                    onOpenForwarding = { backStack.add(Route.Forwarding) },
+                )
+            }
+            entry<Route.RuleEditor> { route ->
+                RuleEditorScreen(
+                    state = state,
+                    ruleId = route.ruleId,
+                    onBack = { backStack.removeLastOrNull() },
+                )
+            }
+            entry<Route.Forwarding> {
+                ForwardingScreen(
+                    state = state,
+                    onBack = { backStack.removeLastOrNull() },
                 )
             }
         }
-    }
 
-    NotiLabTheme(themeMode = settings.themeMode) {
-        Scaffold(
-            containerColor = MiuixTheme.colorScheme.background,
-            topBar = {
-                if (settingsSubScreen != null) {
-                    SmallTopAppBar(
-                        color = MiuixTheme.colorScheme.background,
-                        titleColor = MiuixTheme.colorScheme.onBackground,
-                        title = when (settingsSubScreen) {
-                            "platforms" -> "通知转发平台配置"
-                            else -> ForwardPlatforms.find(settingsSubScreen.orEmpty())?.name ?: "设置"
-                        },
-                        navigationIcon = { IconButton(onClick = { settingsSubScreen = null }) { BackIcon() } },
-                    )
-                } else {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(72.dp)
-                            .background(MiuixTheme.colorScheme.background)
-                            .padding(horizontal = 20.dp),
-                        contentAlignment = Alignment.BottomStart,
-                    ) {
-                        MainTopBarContent(
-                            pageTitle = when (tab) { 0 -> "规则"; 1 -> "记录"; else -> "设置" },
-                            collapsed = true,
-                        )
-                    }
-                }
-            },
-            bottomBar = {
-                if (editing == null && settingsSubScreen == null) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .background(MiuixTheme.colorScheme.surface),
-                    ) {
-                        NavigationBar(color = MiuixTheme.colorScheme.surface) {
-                            val labels = listOf("规则", "记录", "设置")
-                            val icons = listOf(
-                                R.drawable.ic_tab_rules,
-                                R.drawable.ic_tab_history,
-                                R.drawable.ic_tab_settings,
-                            )
-                            val colors = NavigationBarDefaults.navigationBarItemColors(
-                                selectedContentColor = MiuixTheme.colorScheme.primary,
-                            )
-                            labels.forEachIndexed { index, label ->
-                                NavigationBarItem(
-                                    selected = tab == index,
-                                    onClick = {
-                                        hapticFeedback.performHapticFeedback(HapticFeedbackType.Confirm)
-                                        tab = index
-                                        managing = false
-                                        manageActions = null
-                                    },
-                                    icon = ImageVector.vectorResource(icons[index]),
-                                    label = label,
-                                    colors = colors,
+        WindowDialog(
+            show = !settings.privacyAccepted,
+            title = "隐私说明",
+            insideMargin = DpSize(16.dp, 16.dp),
+            onDismissRequest = {},
+        ) {
+            Text(
+                text = "NotiLab 仅在本机读取和处理通知内容，用于按规则改写通知。规则、记录及平台配置均保存在本机。\n\n" +
+                    "如需限制联网，可关闭本应用的联网权限并继续使用本地功能；关闭联网后，通知转发不可用。\n\n" +
+                    "通知使用权可随时在系统设置中关闭。\n\n" +
+                    "平台配置会包含密钥信息，注意隐私，避免向陌生人泄露平台密钥。",
+                style = MiuixTheme.textStyles.body2,
+                textAlign = TextAlign.Start,
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+            )
+            TextButton(
+                text = "我已知晓并继续",
+                onClick = { state.updateSettings { it.copy(privacyAccepted = true) } },
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
+    }
+}
+
+@Composable
+private fun HomeScreen(
+    state: AppState,
+    onCreateRule: () -> Unit,
+    onEditRule: (String) -> Unit,
+    onOpenForwarding: () -> Unit,
+) {
+    val settings by state.settings.collectAsState()
+    val hapticFeedback = LocalHapticFeedback.current
+    var tab by rememberSaveable { mutableIntStateOf(0) }
+    var managing by rememberSaveable { mutableStateOf(false) }
+    var manageActions by remember { mutableStateOf<ManageActions?>(null) }
+    val scrollBehavior = MiuixScrollBehavior()
+
+    fun haptic() = hapticFeedback.performHapticFeedback(HapticFeedbackType.Confirm)
+
+    Scaffold(
+        containerColor = MiuixTheme.colorScheme.background,
+        topBar = {
+            TopAppBar(
+                title = TAB_TITLES[tab],
+                largeTitle = TAB_TITLES[tab],
+                subtitle = TAB_SUMMARIES[tab],
+                scrollBehavior = scrollBehavior,
+                actions = {
+                    if (managing && manageActions != null) {
+                        val actions = manageActions
+                        IconButton(onClick = { haptic(); actions?.onSelectAll?.invoke() }) { SelectAllIcon() }
+                        IconButton(onClick = { haptic(); actions?.onDelete?.invoke() }) { DeleteIcon() }
+                        IconButton(onClick = { haptic(); actions?.onCancel?.invoke() }) { CancelIcon() }
+                    } else {
+                        if (tab == 0 || tab == 1) {
+                            IconButton(onClick = { haptic(); managing = true }) {
+                                Image(
+                                    painter = rememberSymbolPainter(MiuixIcons.Symbol.Edit),
+                                    contentDescription = "管理${TAB_TITLES[tab]}",
+                                )
+                            }
+                        }
+                        if (tab == 0) {
+                            IconButton(onClick = { haptic(); onCreateRule() }) {
+                                Image(
+                                    painter = rememberSymbolPainter(MiuixIcons.Symbol.Add),
+                                    contentDescription = "新建规则",
                                 )
                             }
                         }
                     }
-                }
-            },
-        ) { padding ->
-            Box(modifier = Modifier.fillMaxSize()) {
-                val currentEditor = editing
-                when (tab) {
-                    0 -> RulesScreen(
-                            state = state,
-                            contentPadding = padding,
-                            onCreate = { editing = "new" },
-                            onEdit = { editing = it },
-                            managing = managing && tab == 0,
-                            onManagingChange = { managing = it },
-                            onManageActions = { manageActions = it },
-                        )
-                        1 -> LogsScreen(
-                            state = state,
-                            contentPadding = padding,
-                            managing = managing && tab == 1,
-                            onManagingChange = { managing = it },
-                            onManageActions = { manageActions = it },
-                        )
-                        else -> SettingsScreen(
-                            state = state,
-                            contentPadding = padding,
-                            subScreen = settingsSubScreen,
-                            onSubScreenChange = { settingsSubScreen = it },
-                        )
-                }
-                if (currentEditor != null) {
-                    RuleEditorSheet(
-                        state = state,
-                        ruleId = currentEditor,
-                        onDismiss = { editing = null },
+                },
+            )
+        },
+        bottomBar = {
+            NavigationBar {
+                TAB_TITLES.forEachIndexed { index, label ->
+                    NavigationBarItem(
+                        selected = tab == index,
+                        onClick = {
+                            haptic()
+                            tab = index
+                            managing = false
+                            manageActions = null
+                            scrollBehavior.state.contentOffset = 0f
+                        },
+                        icon = TAB_ICONS[index].toImageVector(),
+                        label = label,
                     )
                 }
             }
-        }
-
-        if (!settings.privacyAccepted) {
-            WindowDialog(
-                show = true,
-                title = "隐私说明",
-                insideMargin = DpSize(16.dp, 16.dp),
-                onDismissRequest = {},
-            ) {
-                Text(
-                    text = "NotiLab 仅在本机读取和处理通知内容，用于按规则改写通知。规则、记录及平台配置均保存在本机。\n\n" +
-                        "如需限制联网，可关闭本应用的联网权限并继续使用本地功能；关闭联网后，通知转发不可用。\n\n" +
-                        "通知使用权可随时在系统设置中关闭。\n\n" +
-                        "平台配置会包含密钥信息，注意隐私，避免向陌生人泄露平台密钥。",
-                    style = MiuixTheme.textStyles.body2,
-                    textAlign = TextAlign.Start,
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
-                )
-                TextButton(
-                    text = "我已知晓并继续",
-                    onClick = { state.updateSettings { it.copy(privacyAccepted = true) } },
-                    modifier = Modifier.fillMaxWidth(),
-                )
-            }
+        },
+    ) { padding ->
+        when (tab) {
+            0 -> RulesScreen(
+                state = state,
+                contentPadding = padding,
+                scrollBehavior = scrollBehavior,
+                onCreate = onCreateRule,
+                onEdit = onEditRule,
+                managing = managing,
+                onManagingChange = { managing = it },
+                onManageActions = { manageActions = it },
+            )
+            1 -> LogsScreen(
+                state = state,
+                contentPadding = padding,
+                scrollBehavior = scrollBehavior,
+                managing = managing,
+                onManagingChange = { managing = it },
+                onManageActions = { manageActions = it },
+            )
+            else -> SettingsScreen(
+                state = state,
+                contentPadding = padding,
+                scrollBehavior = scrollBehavior,
+                onOpenForwarding = onOpenForwarding,
+            )
         }
     }
 }

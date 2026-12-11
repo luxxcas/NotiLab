@@ -297,7 +297,6 @@ fun AppPickerSheet(
     onConfirm: (Set<String>) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    if (!show) return
     var draft by remember(show, selected) { mutableStateOf(selected) }
     val focusManager = LocalFocusManager.current
     var search by remember { mutableStateOf("") }
@@ -308,7 +307,7 @@ fun AppPickerSheet(
     }
     val allSelected = filtered.isNotEmpty() && filtered.all { it.packageName in draft }
     OverlayBottomSheet(
-        show = true,
+        show = show,
         title = title,
         startAction = { IconButton(onClick = { haptic(); onDismiss() }) { SheetCloseIcon() } },
         endAction = { IconButton(onClick = { haptic(); onConfirm(draft) }) { SheetCheckIcon() } },
