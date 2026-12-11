@@ -4,8 +4,13 @@
  */
 package com.luxxcas.notilab.app.ui
 
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -120,18 +125,36 @@ private fun HomeScreen(
     var manageActions by remember { mutableStateOf<ManageActions?>(null) }
     var showLogFilter by rememberSaveable { mutableStateOf(false) }
     val scrollBehavior = MiuixScrollBehavior()
+    val rulesListState = rememberLazyListState()
+    val logsListState = rememberLazyListState()
+    val settingsListState = rememberLazyListState()
     val backdrop = rememberLayerBackdrop()
 
-    fun haptic() = hapticFeedback.performHapticFeedback(HapticFeedbackType.Confirm)
+    LaunchedEffect(tab) {
+        when (tab) {
+            0 -> rulesListState.scrollToItem(0)
+            1 -> logsListState.scrollToItem(0)
+            else -> settingsListState.scrollToItem(0)
+        }
+        scrollBehavior.state.contentOffset = 0f
+    }
+
+    fun haptic() = hapticFeedback.performHapticFeedback(HapticFeedbackType.SegmentTick)
 
     Scaffold(
-        containerColor = MiuixTheme.colorScheme.background,
+        containerColor = MiuixTheme.colorScheme.surface,
         topBar = {
             GlassTopAppBar(
                 title = TAB_TITLES[tab],
+                isContentScrolled = when (tab) {
+                    0 -> rulesListState.canScrollBackward
+                    1 -> logsListState.canScrollBackward
+                    else -> settingsListState.canScrollBackward
+                },
                 largeTitle = TAB_TITLES[tab],
                 subtitle = TAB_SUMMARIES[tab],
                 backdrop = backdrop,
+                material = appBarGlassMaterial(),
                 scrollBehavior = scrollBehavior,
                 actions = {
                     if (managing && manageActions != null) {
@@ -139,9 +162,11 @@ private fun HomeScreen(
                         GlassIconButton(onClick = { haptic(); actions?.onSelectAll?.invoke() }) {
                             GlassSymbol(MiuixIcons.Symbol.SelectAll, "全选")
                         }
+                        Spacer(Modifier.width(8.dp))
                         GlassIconButton(onClick = { haptic(); actions?.onDelete?.invoke() }) {
                             GlassSymbol(MiuixIcons.Symbol.Delete, "删除")
                         }
+                        Spacer(Modifier.width(8.dp))
                         GlassIconButton(onClick = { haptic(); actions?.onCancel?.invoke() }) {
                             GlassSymbol(MiuixIcons.Symbol.Close1, "取消管理")
                         }
@@ -150,6 +175,7 @@ private fun HomeScreen(
                             GlassIconButton(onClick = { haptic(); managing = true }) {
                                 GlassSymbol(MiuixIcons.Symbol.Tasks, "管理${TAB_TITLES[tab]}")
                             }
+                            Spacer(Modifier.width(8.dp))
                         }
                         when (tab) {
                             0 -> GlassIconButton(onClick = { haptic(); onCreateRule() }) {
@@ -167,7 +193,7 @@ private fun HomeScreen(
             GlassNavigationBar(
                 items = TAB_ICONS.mapIndexed { index, icon ->
                     GlassNavigationItem(
-                        icon = icon.toImageVector(weight = SymbolWeights.Normal),
+                        icon = icon.toImageVector(weight = SymbolWeights.Demibold),
                         label = TAB_TITLES[index],
                     )
                 },
@@ -190,8 +216,8 @@ private fun HomeScreen(
                 state = state,
                 contentPadding = padding,
                 scrollBehavior = scrollBehavior,
+                listState = rulesListState,
                 backdrop = backdrop,
-                onCreate = onCreateRule,
                 onEdit = onEditRule,
                 managing = managing,
                 onManagingChange = { managing = it },
@@ -201,6 +227,7 @@ private fun HomeScreen(
                 state = state,
                 contentPadding = padding,
                 scrollBehavior = scrollBehavior,
+                listState = logsListState,
                 backdrop = backdrop,
                 showFilter = showLogFilter,
                 onShowFilterChange = { showLogFilter = it },
@@ -212,6 +239,7 @@ private fun HomeScreen(
                 state = state,
                 contentPadding = padding,
                 scrollBehavior = scrollBehavior,
+                listState = settingsListState,
                 backdrop = backdrop,
                 onOpenForwarding = onOpenForwarding,
             )
@@ -225,11 +253,15 @@ private fun HomeScreen(
         title = "隐私说明",
     ) {
         Text(
-            text = "NotiLab 只在本机读取通知，按你设置的规则改写或转发。规则、记录和配置都保存在本机，不会上传。\n\n不联网也能使用本地改写；通知转发需要网络。通知使用权可随时在系统设置中关闭。平台凭证只保存在本机，请妥善保管。",
+            text = "NotiLab 只在本机读取通知，并按规则改写或转发。规则、记录和平台配置都保存在本机，不会自动上传。\n\n本地改写无需联网；通知转发需要网络。通知使用权可在系统设置中随时关闭。\n\n导出平台配置会包含平台凭证。导出的文件请勿发送给他人，以免凭证泄露。",
             style = MiuixTheme.textStyles.body2,
             textAlign = TextAlign.Start,
         )
-        GlassDialogButton(onClick = onAcceptPrivacy, role = GlassDialogButtonRole.Primary) {
+        GlassDialogButton(
+            onClick = onAcceptPrivacy,
+            role = GlassDialogButtonRole.Primary,
+            modifier = Modifier.fillMaxWidth(),
+        ) {
             Text(text = "知道了", style = MiuixTheme.textStyles.button)
         }
     }

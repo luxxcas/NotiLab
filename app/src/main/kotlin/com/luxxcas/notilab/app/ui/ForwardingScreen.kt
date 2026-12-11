@@ -3,6 +3,7 @@
  */
 package com.luxxcas.notilab.app.ui
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -13,6 +14,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -20,6 +22,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.DpSize
@@ -28,6 +31,7 @@ import com.luxxcas.notilab.app.AppState
 import com.luxxcas.notilab.core.model.ForwardPlatformInfo
 import com.luxxcas.notilab.core.model.ForwardPlatforms
 import com.luxxcas.notilab.core.model.PlatformForwardConfig
+import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
@@ -57,15 +61,20 @@ fun ForwardingScreen(state: AppState, onBack: () -> Unit) {
     val context = LocalContext.current
     var selectedPlatform by remember { mutableStateOf<ForwardPlatformInfo?>(null) }
     var testResult by remember { mutableStateOf<String?>(null) }
+    val scrollBehavior = MiuixScrollBehavior()
+    val listState = rememberLazyListState()
     val backdrop = rememberLayerBackdrop()
 
     Scaffold(
-        containerColor = MiuixTheme.colorScheme.background,
+        containerColor = MiuixTheme.colorScheme.surface,
         topBar = {
             GlassTopAppBar(
                 title = "通知转发平台",
+                isContentScrolled = listState.canScrollBackward,
                 subtitle = "配置凭证后即可在规则中启用",
                 backdrop = backdrop,
+                material = appBarGlassMaterial(),
+                scrollBehavior = scrollBehavior,
                 navigationIcon = {
                     GlassIconButton(onClick = onBack) { GlassSymbol(MiuixIcons.Symbol.Back, "返回") }
                 },
@@ -75,7 +84,8 @@ fun ForwardingScreen(state: AppState, onBack: () -> Unit) {
         val platform = selectedPlatform
         Box(Modifier.fillMaxSize()) {
         LazyColumn(
-            modifier = Modifier.fillMaxWidth().glassAmbient(backdrop),
+            state = listState,
+            modifier = Modifier.fillMaxWidth().glassAmbient(backdrop).nestedScroll(scrollBehavior.nestedScrollConnection),
             contentPadding = PaddingValues(
                 top = padding.calculateTopPadding() + 12.dp,
                 bottom = padding.calculateBottomPadding() + 64.dp,
@@ -129,7 +139,11 @@ fun ForwardingScreen(state: AppState, onBack: () -> Unit) {
         title = "测试结果",
         summary = testResult.orEmpty(),
     ) {
-        GlassDialogButton(onClick = { testResult = null }, role = GlassDialogButtonRole.Primary) {
+        GlassDialogButton(
+            onClick = { testResult = null },
+            role = GlassDialogButtonRole.Primary,
+            modifier = Modifier.fillMaxWidth(),
+        ) {
             Text(text = "知道了", style = MiuixTheme.textStyles.button)
         }
     }
@@ -170,48 +184,56 @@ private fun PlatformConfigSheet(
             }) { GlassSymbol(MiuixIcons.Symbol.Ok, "保存") }
         },
     ) { padding ->
-        Column(Modifier.padding(padding).padding(horizontal = 16.dp)) {
-            GlassCard(insideMargin = PaddingValues(16.dp)) {
+        Column(
+            modifier = Modifier.padding(padding).padding(horizontal = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            GlassCard {
                 SwitchPreference(
                     checked = config.enabled,
                     onCheckedChange = { checked -> haptic(); state.updatePlatform(info.id) { it.copy(enabled = checked) } },
                     title = "启用此平台",
                     summary = "关闭后规则不再发送",
                 )
+            }
+            TextField(
+                value = credentialInput,
+                onValueChange = { credentialInput = it },
+                label = info.credentialLabel,
+                insideMargin = DpSize(16.dp, 14.dp),
+                modifier = Modifier.fillMaxWidth(),
+            )
+            Text(
+                text = info.credentialHint,
+                style = MiuixTheme.textStyles.footnote1,
+                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                modifier = Modifier.padding(horizontal = 4.dp),
+            )
+            if (info.secretField != null) {
                 TextField(
-                    value = credentialInput,
-                    onValueChange = { credentialInput = it },
-                    label = info.credentialLabel,
+                    value = secretInput,
+                    onValueChange = { secretInput = it },
+                    label = "加签密钥（可选）",
+                    insideMargin = DpSize(16.dp, 14.dp),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+            info.targetLabel?.let { label ->
+                TextField(
+                    value = targetInput,
+                    onValueChange = { targetInput = it },
+                    label = label,
+                    insideMargin = DpSize(16.dp, 14.dp),
                     modifier = Modifier.fillMaxWidth(),
                 )
                 Text(
-                    text = info.credentialHint,
+                    text = info.targetHint.orEmpty(),
                     style = MiuixTheme.textStyles.footnote1,
                     color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                    modifier = Modifier.padding(vertical = 8.dp),
+                    modifier = Modifier.padding(horizontal = 4.dp),
                 )
-                if (info.secretField != null) {
-                    TextField(
-                        value = secretInput,
-                        onValueChange = { secretInput = it },
-                        label = "加签密钥（可选）",
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                }
-                info.targetLabel?.let { label ->
-                    TextField(
-                        value = targetInput,
-                        onValueChange = { targetInput = it },
-                        label = label,
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                    Text(
-                        text = info.targetHint.orEmpty(),
-                        style = MiuixTheme.textStyles.footnote1,
-                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                        modifier = Modifier.padding(vertical = 8.dp),
-                    )
-                }
+            }
+            GlassCard {
                 if (info.modes.isNotEmpty()) {
                     GlassDropdownPreference(
                         items = info.modes.map { it.second },
@@ -228,18 +250,18 @@ private fun PlatformConfigSheet(
                     backdrop = backdrop,
                     onSelectedIndexChange = { index -> haptic(); state.updatePlatform(info.id) { it.copy(contentType = info.contentTypes[index].first) } },
                 )
-                TextButton(
-                    text = "保存并测试发送",
-                    onClick = {
-                        haptic()
-                        savePlatform(state, info, config, credentialInput, secretInput, targetInput)
-                        state.testForwarding(info.id) { results ->
-                            onTestResult(results.joinToString("\n") { it.detail })
-                        }
-                    },
-                    modifier = Modifier.fillMaxWidth(),
-                )
             }
+            TextButton(
+                text = "保存并测试发送",
+                onClick = {
+                    haptic()
+                    savePlatform(state, info, config, credentialInput, secretInput, targetInput)
+                    state.testForwarding(info.id) { results ->
+                        onTestResult(results.joinToString("\n") { it.detail })
+                    }
+                },
+                modifier = Modifier.fillMaxWidth(),
+            )
             Spacer(Modifier.height(64.dp))
         }
     }

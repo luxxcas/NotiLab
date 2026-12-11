@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -22,8 +23,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import com.luxxcas.notilab.app.AppState
 import com.luxxcas.notilab.core.model.Condition
@@ -38,6 +41,7 @@ import top.yukonga.miuix.kmp.basic.Button
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.DropdownEntry
 import top.yukonga.miuix.kmp.basic.DropdownItem
+import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.blur.LayerBackdrop
@@ -146,6 +150,8 @@ fun RuleEditorScreen(
     var priority by remember(ruleId) { mutableStateOf(initial.priority.toString()) }
     var step by remember(ruleId) { mutableIntStateOf(0) }
     var showAppPicker by remember(ruleId) { mutableStateOf(false) }
+    val scrollBehavior = MiuixScrollBehavior()
+    val listState = rememberLazyListState()
 
     var apps by remember(ruleId) { mutableStateOf<List<AppChoice>>(emptyList()) }
     LaunchedEffect(Unit) {
@@ -233,12 +239,15 @@ fun RuleEditorScreen(
     }
 
     Scaffold(
-        containerColor = MiuixTheme.colorScheme.background,
+        containerColor = MiuixTheme.colorScheme.surface,
         topBar = {
             GlassTopAppBar(
                 title = if (ruleId == "new") "新建规则" else "编辑规则",
+                isContentScrolled = listState.canScrollBackward,
                 subtitle = "按三步完成配置",
                 backdrop = backdrop,
+                material = appBarGlassMaterial(),
+                scrollBehavior = scrollBehavior,
                 progressiveBlur = true,
                 navigationIcon = {
                     GlassIconButton(onClick = onBack) { GlassSymbol(MiuixIcons.Symbol.Back, "返回") }
@@ -263,7 +272,8 @@ fun RuleEditorScreen(
         },
     ) { padding ->
         LazyColumn(
-            modifier = Modifier.fillMaxSize().glassAmbient(backdrop),
+            state = listState,
+            modifier = Modifier.fillMaxSize().glassAmbient(backdrop).nestedScroll(scrollBehavior.nestedScrollConnection),
             contentPadding = PaddingValues(
                 start = 16.dp,
                 end = 16.dp,
@@ -274,9 +284,19 @@ fun RuleEditorScreen(
         ) {
                 when (step) {
                     0 -> item {
-                        MiuixGroup("基本信息", insideMargin = PaddingValues(16.dp)) {
-                            TextField(value = name, onValueChange = { name = it }, label = "规则名称", modifier = Modifier.fillMaxWidth())
-                        }
+                        Text(
+                            text = "基本信息",
+                            style = MiuixTheme.textStyles.footnote1,
+                            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                            modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp),
+                        )
+                        TextField(
+                            value = name,
+                            onValueChange = { name = it },
+                            label = "规则名称",
+                            insideMargin = DpSize(16.dp, 14.dp),
+                            modifier = Modifier.fillMaxWidth(),
+                        )
                         MiuixGroup("应用范围") {
                             ArrowPreference(
                                 title = "来源应用",
@@ -286,28 +306,33 @@ fun RuleEditorScreen(
                         }
                     }
                     1 -> item {
-                        MiuixGroup("关键词", insideMargin = PaddingValues(16.dp)) {
-                            TextField(
-                                value = keywordInput,
-                                onValueChange = { keywordInput = it },
-                                label = "多个关键词用逗号分隔",
-                                modifier = Modifier.fillMaxWidth(),
-                            )
-                            Spacer(Modifier.height(8.dp))
-                            Row(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)) {
-                                MATCH_LABELS.forEachIndexed { index, label ->
-                                    Button(
-                                        onClick = { haptic(); fieldIndex = index },
-                                        modifier = Modifier.weight(1f),
-                                        insideMargin = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
-                                        colors = if (fieldIndex == index) {
-                                            ButtonDefaults.buttonColorsPrimary()
-                                        } else {
-                                            ButtonDefaults.buttonColors()
-                                        },
-                                    ) {
-                                        Text(text = label, style = MiuixTheme.textStyles.body2, maxLines = 1)
-                                    }
+                        Text(
+                            text = "关键词",
+                            style = MiuixTheme.textStyles.footnote1,
+                            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                            modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp),
+                        )
+                        TextField(
+                            value = keywordInput,
+                            onValueChange = { keywordInput = it },
+                            label = "多个关键词用逗号分隔",
+                            insideMargin = DpSize(16.dp, 14.dp),
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                        Spacer(Modifier.height(8.dp))
+                        Row(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)) {
+                            MATCH_LABELS.forEachIndexed { index, label ->
+                                Button(
+                                    onClick = { haptic(); fieldIndex = index },
+                                    modifier = Modifier.weight(1f),
+                                    insideMargin = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
+                                    colors = if (fieldIndex == index) {
+                                        ButtonDefaults.buttonColorsPrimary()
+                                    } else {
+                                        ButtonDefaults.buttonColors()
+                                    },
+                                ) {
+                                    Text(text = label, style = MiuixTheme.textStyles.body2, maxLines = 1)
                                 }
                             }
                         }
@@ -364,23 +389,23 @@ fun RuleEditorScreen(
                                 summary = "用自定义模板替换标题或正文",
                                 enabled = !forwardOnly,
                             )
-                            if (rewrite && !forwardOnly) {
-                                Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
-                                    TextField(
-                                        value = titleTemplate,
-                                        onValueChange = { titleTemplate = it },
-                                        label = "新标题（*title*=原标题）",
-                                        modifier = Modifier.fillMaxWidth(),
-                                    )
-                                    Spacer(Modifier.height(8.dp))
-                                    TextField(
-                                        value = bodyTemplate,
-                                        onValueChange = { bodyTemplate = it },
-                                        label = "新正文（*text*=原正文）",
-                                        modifier = Modifier.fillMaxWidth(),
-                                    )
-                                }
-                            }
+                        }
+                        if (rewrite && !forwardOnly) {
+                            TextField(
+                                value = titleTemplate,
+                                onValueChange = { titleTemplate = it },
+                                label = "新标题（*title*=原标题）",
+                                insideMargin = DpSize(16.dp, 14.dp),
+                                modifier = Modifier.fillMaxWidth(),
+                            )
+                            Spacer(Modifier.height(8.dp))
+                            TextField(
+                                value = bodyTemplate,
+                                onValueChange = { bodyTemplate = it },
+                                label = "新正文（*text*=原正文）",
+                                insideMargin = DpSize(16.dp, 14.dp),
+                                modifier = Modifier.fillMaxWidth(),
+                            )
                         }
                         MiuixGroup("转发处理") {
                             SwitchPreference(

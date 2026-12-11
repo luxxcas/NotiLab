@@ -9,18 +9,18 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.runtime.Composable
 import top.yukonga.miuix.kmp.blur.LayerBackdrop
 import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.glass.GlassDialogButton
 import top.yukonga.miuix.kmp.glass.GlassDialogButtonRole
+import top.yukonga.miuix.kmp.material.GlassColorBlendMode
+import top.yukonga.miuix.kmp.material.GlassColorLayer
+import top.yukonga.miuix.kmp.material.GlassMaterial
+import top.yukonga.miuix.kmp.material.GlassMaterials
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.symbol.SymbolWeights
 import top.yukonga.miuix.kmp.symbol.VariableSymbol
@@ -30,38 +30,21 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 /** 在内容层记录柔光背景，供同页玻璃顶栏、导航栏与弹层采样。 */
 @Composable
 fun Modifier.glassAmbient(backdrop: LayerBackdrop): Modifier {
-    val background = MiuixTheme.colorScheme.background
-    val base = if (background.luminance() < 0.5f) {
-        lerp(background, Color.Black, 0.28f)
-    } else {
-        lerp(background, MiuixTheme.colorScheme.onBackground, 0.07f)
-    }
-    val primary = MiuixTheme.colorScheme.primary
-    val tertiary = MiuixTheme.colorScheme.secondaryContainer
     return this
         .layerBackdrop(backdrop)
-        .background(base)
-        .drawBehind {
-            drawRect(base)
-            drawCircle(
-                brush = Brush.radialGradient(
-                    colors = listOf(primary.copy(alpha = 0.10f), Color.Transparent),
-                    center = Offset(size.width * 0.05f, size.height * 0.02f),
-                    radius = size.width * 1.05f,
-                ),
-                center = Offset(size.width * 0.05f, size.height * 0.02f),
-                radius = size.width * 1.05f,
-            )
-            drawCircle(
-                brush = Brush.radialGradient(
-                    colors = listOf(tertiary.copy(alpha = 0.45f), Color.Transparent),
-                    center = Offset(size.width * 0.95f, size.height * 0.72f),
-                    radius = size.width * 0.95f,
-                ),
-                center = Offset(size.width * 0.95f, size.height * 0.72f),
-                radius = size.width * 0.95f,
-            )
-        }
+        .background(MiuixTheme.colorScheme.surface)
+}
+
+/** 顶栏悬浮按钮材质：保留 Miuix 模糊，同时让纯色页面上的圆形轮廓可见。 */
+@Composable
+fun appBarGlassMaterial(): GlassMaterial {
+    val isDark = MiuixTheme.colorScheme.background.luminance() < 0.5f
+    return GlassMaterials.puredThinGlass(isDark).copy(
+        first = GlassColorLayer(
+            color = MiuixTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.72f),
+            mode = GlassColorBlendMode.SrcOver,
+        ),
+    )
 }
 
 @Composable
@@ -70,7 +53,7 @@ fun GlassSymbol(
     contentDescription: String? = null,
     modifier: Modifier = Modifier,
     tint: Color? = null,
-    weight: Float = SymbolWeights.Normal,
+    weight: Float = SymbolWeights.Demibold,
 ) {
     Image(
         painter = rememberSymbolPainter(symbol, weight = weight),

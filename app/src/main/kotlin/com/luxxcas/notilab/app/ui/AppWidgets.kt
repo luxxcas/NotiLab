@@ -19,8 +19,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.text.input.rememberTextFieldState
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -31,6 +29,7 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.state.ToggleableState
 import top.yukonga.miuix.kmp.basic.Checkbox
+import top.yukonga.miuix.kmp.basic.InputField
 import top.yukonga.miuix.kmp.basic.Switch
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
@@ -40,7 +39,6 @@ import top.yukonga.miuix.kmp.blur.LayerBackdrop
 import top.yukonga.miuix.kmp.glass.GlassBottomSheet
 import top.yukonga.miuix.kmp.glass.GlassCard
 import top.yukonga.miuix.kmp.glass.GlassIconButton
-import top.yukonga.miuix.kmp.glass.GlassTextField
 import top.yukonga.miuix.kmp.overlay.OverlayBottomSheet
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.ColumnScope
@@ -223,75 +221,11 @@ fun loadInstalledApps(context: Context): List<AppChoice> {
         .sortedBy { it.label }
 }
 
-/**
- * 拨轮滑动时的独立振动：不依赖 NumberPicker 内部状态，
- * 所以滚到 1 / 30 这种边界后继续回拉也仍然有反馈。
- */
-@Composable
-fun Modifier.wheelDragHaptics(enabled: Boolean): Modifier {
-    val feedback = LocalHapticFeedback.current
-    return pointerInput(enabled) {
-        var travelled = 0f
-        detectDragGestures(
-            onDragStart = { travelled = 0f },
-            onDragEnd = { travelled = 0f },
-            onDragCancel = { travelled = 0f },
-        ) { _, drag ->
-            if (!enabled) return@detectDragGestures
-            travelled += kotlin.math.abs(drag.y)
-            if (travelled >= 18f) {
-                feedback.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                travelled = 0f
-            }
-        }
-    }
-}
-
-/**
- * 带稳定振动的拨轮：振动绑定“数值变化”，不依赖拖拽手势或组件内部边界状态，
- * 因此快速滚动到中间档位也不会因为手势被拦截而丢失反馈。
- */
-@Composable
-fun NumberPickerWithHaptics(
-    value: Int,
-    onValueChange: (Int) -> Unit,
-    range: IntRange,
-    label: (Int) -> String,
-    enabled: Boolean,
-    modifier: Modifier = Modifier,
-    visibleItemCount: Int = 3,
-) {
-    val feedback = LocalHapticFeedback.current
-    var previousValue by remember { mutableStateOf(value) }
-    LaunchedEffect(value) {
-        if (value != previousValue) {
-            if (enabled) feedback.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-            previousValue = value
-        }
-    }
-    NumberPicker(
-        value = value,
-        onValueChange = onValueChange,
-        range = range,
-        label = label,
-        visibleItemCount = visibleItemCount,
-        modifier = modifier,
-    )
-}
-
-@Composable
-fun rememberWheelHaptics(enabled: Boolean): () -> Unit {
-    val feedback = LocalHapticFeedback.current
-    return {
-        if (enabled) feedback.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-    }
-}
-
 @Composable
 fun rememberActionHaptics(enabled: Boolean): () -> Unit {
     val feedback = LocalHapticFeedback.current
     return {
-        if (enabled) feedback.performHapticFeedback(HapticFeedbackType.Confirm)
+        if (enabled) feedback.performHapticFeedback(HapticFeedbackType.SegmentTick)
     }
 }
 
@@ -307,8 +241,7 @@ fun AppPickerSheet(
     onDismiss: () -> Unit,
 ) {
     var draft by remember(show, selected) { mutableStateOf(selected) }
-    val searchState = rememberTextFieldState()
-    val search by remember { derivedStateOf { searchState.text.toString() } }
+    var search by remember(show) { mutableStateOf("") }
     var showSystem by remember { mutableStateOf(false) }
     val filtered = apps.filter { app ->
         (showSystem || !app.isSystem) &&
@@ -324,12 +257,14 @@ fun AppPickerSheet(
         endAction = { GlassIconButton(onClick = { haptic(); onConfirm(draft) }) { GlassSymbol(MiuixIcons.Symbol.Ok, "确定") } },
     ) { padding ->
         Column(modifier = Modifier.padding(padding).padding(horizontal = 16.dp)) {
-            GlassTextField(
-                state = searchState,
+            InputField(
+                query = search,
+                onQueryChange = { search = it },
+                onSearch = {},
+                expanded = false,
+                onExpandedChange = {},
                 label = "搜索应用",
-                useLabelAsPlaceholder = true,
                 modifier = Modifier.fillMaxWidth(),
-                leadingIcon = { GlassSymbol(MiuixIcons.Symbol.Search, "搜索", modifier = Modifier.size(20.dp)) },
             )
             Spacer(Modifier.height(12.dp))
             GlassCard {

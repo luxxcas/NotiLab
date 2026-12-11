@@ -13,17 +13,17 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
@@ -45,6 +45,7 @@ import top.yukonga.miuix.kmp.basic.Badge
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.Checkbox
 import top.yukonga.miuix.kmp.basic.HorizontalDivider
+import top.yukonga.miuix.kmp.basic.InputField
 import top.yukonga.miuix.kmp.basic.NumberPicker
 import top.yukonga.miuix.kmp.basic.ScrollBehavior
 import top.yukonga.miuix.kmp.basic.Text
@@ -53,7 +54,6 @@ import top.yukonga.miuix.kmp.blur.LayerBackdrop
 import top.yukonga.miuix.kmp.glass.GlassBottomSheet
 import top.yukonga.miuix.kmp.glass.GlassCard
 import top.yukonga.miuix.kmp.glass.GlassIconButton
-import top.yukonga.miuix.kmp.glass.GlassTextField
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.Close1
 import top.yukonga.miuix.kmp.icon.symbol.Date
@@ -73,6 +73,7 @@ fun LogsScreen(
     state: AppState,
     contentPadding: PaddingValues,
     scrollBehavior: ScrollBehavior,
+    listState: LazyListState,
     backdrop: LayerBackdrop,
     showFilter: Boolean,
     onShowFilterChange: (Boolean) -> Unit,
@@ -86,8 +87,7 @@ fun LogsScreen(
     val context = LocalContext.current
     val haptic = rememberActionHaptics(settings.hapticEnabled)
     val formatter = remember { SimpleDateFormat("MM-dd HH:mm", Locale.getDefault()) }
-    val searchState = rememberTextFieldState()
-    val query by remember { derivedStateOf { searchState.text.toString() } }
+    var query by remember { mutableStateOf("") }
 
     LaunchedEffect(Unit) {
         state.refreshLogs()
@@ -171,7 +171,7 @@ fun LogsScreen(
     }
 
     fun resetFilters() {
-        searchState.edit { replace(0, length, "") }
+        query = ""
         selectedApps = emptySet()
         selectedRules = emptySet()
         startMs = oldest
@@ -184,6 +184,7 @@ fun LogsScreen(
     val appSummary = if (selectedApps.isEmpty()) "全部应用" else "已选 ${selectedApps.size} 个应用"
 
     LazyColumn(
+        state = listState,
         modifier = Modifier
             .fillMaxWidth()
             .glassAmbient(backdrop)
@@ -197,14 +198,14 @@ fun LogsScreen(
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         item {
-            GlassTextField(
-                state = searchState,
+            InputField(
+                query = query,
+                onQueryChange = { query = it },
+                onSearch = {},
+                expanded = false,
+                onExpandedChange = {},
                 label = "搜索应用或通知内容",
-                useLabelAsPlaceholder = true,
                 modifier = Modifier.fillMaxWidth(),
-                leadingIcon = {
-                    GlassSymbol(MiuixIcons.Symbol.Search, "搜索", modifier = Modifier.size(20.dp))
-                },
             )
         }
         if (visible.isEmpty()) {
@@ -243,7 +244,7 @@ fun LogsScreen(
                         .weight(1f)
                         .then(if (expanded) Modifier.heightIn(min = 96.dp) else Modifier.height(96.dp))
                         .animateContentSize(),
-                    insideMargin = PaddingValues(12.dp),
+                    insideMargin = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
                     onClick = {
                         haptic()
                         if (grouped) {
@@ -256,13 +257,16 @@ fun LogsScreen(
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        verticalAlignment = androidx.compose.ui.Alignment.Top,
                     ) {
                         appIcons[entry.packageName]?.let { icon ->
-                            Box(modifier = Modifier.size(40.dp)) {
-                                AppIcon(icon, 40.dp)
+                            Box(modifier = Modifier.size(52.dp)) {
+                                AppIcon(icon, 52.dp)
                                 if (grouped) {
                                     Badge(
-                                        modifier = Modifier.align(androidx.compose.ui.Alignment.TopEnd),
+                                        modifier = Modifier
+                                            .align(androidx.compose.ui.Alignment.TopEnd)
+                                            .offset(x = 6.dp, y = (-6).dp),
                                         containerColor = MiuixTheme.colorScheme.primary,
                                         contentColor = Color.White,
                                     ) { Text(text = view.count.toString()) }
@@ -301,6 +305,7 @@ fun LogsScreen(
                                     style = MiuixTheme.textStyles.body2,
                                     maxLines = if (expanded) Int.MAX_VALUE else 2,
                                     overflow = TextOverflow.Ellipsis,
+                                    modifier = if (expanded) Modifier else Modifier.height(44.dp),
                                 )
                             }
                         }
@@ -325,13 +330,11 @@ fun LogsScreen(
                     summary = appSummary,
                     onClick = { haptic(); showAppFilter = true },
                 )
-                HorizontalDivider()
                 ArrowPreference(
                     title = "命中规则",
                     summary = if (selectedRules.isEmpty()) "全部规则" else "已选 ${selectedRules.size} 条",
                     onClick = { haptic(); showRuleFilter = true },
                 )
-                HorizontalDivider()
                 ArrowPreference(
                     title = "日期范围",
                     summary = if (dateSelected) "已指定" else "全部记录",
@@ -346,7 +349,6 @@ fun LogsScreen(
                     checked = aggregated,
                     onCheckedChange = { haptic(); aggregated = it },
                 )
-                HorizontalDivider()
                 TextButton(text = "重置筛选", onClick = { resetFilters() }, modifier = Modifier.fillMaxWidth())
             }
             Spacer(Modifier.height(64.dp))
@@ -509,7 +511,6 @@ private fun DateRangeSheet(
             GlassCard {
                 Text(text = "开始", style = MiuixTheme.textStyles.footnote1, color = MiuixTheme.colorScheme.onSurfaceVariantSummary)
                 DatePickers(startYear, onStartYear, startMonth, onStartMonth, startDay, onStartDay, hapticsEnabled)
-                HorizontalDivider()
                 Text(text = "结束", style = MiuixTheme.textStyles.footnote1, color = MiuixTheme.colorScheme.onSurfaceVariantSummary)
                 DatePickers(endYear, onEndYear, endMonth, onEndMonth, endDay, onEndDay, hapticsEnabled)
             }
@@ -526,9 +527,9 @@ private fun DatePickers(
     hapticsEnabled: Boolean,
 ) {
     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-        NumberPickerWithHaptics(value = year, onValueChange = onYear, range = 2020..2035, label = { "$it" }, enabled = hapticsEnabled, modifier = Modifier.weight(1.2f))
-        NumberPickerWithHaptics(value = month, onValueChange = onMonth, range = 1..12, label = { "$it" }, enabled = hapticsEnabled, modifier = Modifier.weight(0.8f))
-        NumberPickerWithHaptics(value = day, onValueChange = onDay, range = 1..31, label = { "$it" }, enabled = hapticsEnabled, modifier = Modifier.weight(0.8f))
+        NumberPicker(value = year, onValueChange = onYear, range = 2020..2035, label = { "$it" }, modifier = Modifier.weight(1.2f))
+        NumberPicker(value = month, onValueChange = onMonth, range = 1..12, label = { "$it" }, modifier = Modifier.weight(0.8f))
+        NumberPicker(value = day, onValueChange = onDay, range = 1..31, label = { "$it" }, modifier = Modifier.weight(0.8f))
     }
 }
 

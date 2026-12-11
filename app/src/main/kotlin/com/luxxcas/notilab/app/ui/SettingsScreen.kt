@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -92,6 +93,7 @@ fun SettingsScreen(
     state: AppState,
     contentPadding: PaddingValues,
     scrollBehavior: ScrollBehavior,
+    listState: LazyListState,
     backdrop: LayerBackdrop,
     onOpenForwarding: () -> Unit,
 ) {
@@ -186,6 +188,7 @@ fun SettingsScreen(
     }
 
     LazyColumn(
+        state = listState,
         modifier = Modifier.fillMaxWidth().glassAmbient(backdrop).nestedScroll(scrollBehavior.nestedScrollConnection),
         contentPadding = PaddingValues(
             top = contentPadding.calculateTopPadding() + 12.dp,
@@ -203,7 +206,6 @@ fun SettingsScreen(
                         listenerConnected -> "已开启 · 服务运行中"
                         else -> "已授权但服务未连接 · 点击重新绑定"
                     },
-                    startAction = { GlassSymbol(MiuixIcons.Symbol.Notifications, modifier = Modifier.size(18.dp), weight = SymbolWeights.Light) },
                     onClick = {
                         haptic()
                         if (listenerEnabled && !listenerConnected) {
@@ -220,7 +222,6 @@ fun SettingsScreen(
                 ArrowPreference(
                     title = "通知发送权限",
                     summary = if (postPermission) "已开启" else "未开启 · 点击授权",
-                    startAction = { GlassSymbol(MiuixIcons.Symbol.Send, modifier = Modifier.size(18.dp), weight = SymbolWeights.Light) },
                     onClick = {
                         haptic()
                         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
@@ -231,7 +232,6 @@ fun SettingsScreen(
                 ArrowPreference(
                     title = "后台运行",
                     summary = "接收不稳定时，请允许自启动与后台运行",
-                    startAction = { GlassSymbol(MiuixIcons.Symbol.Refresh, modifier = Modifier.size(18.dp), weight = SymbolWeights.Light) },
                     onClick = {
                         haptic()
                         context.startActivity(
@@ -251,7 +251,6 @@ fun SettingsScreen(
                     selectedIndex = THEME_MODES.indexOf(settings.themeMode).coerceAtLeast(0),
                     title = "主题",
                     backdrop = backdrop,
-                    startAction = { GlassSymbol(MiuixIcons.Symbol.HighlighterPen, modifier = Modifier.size(18.dp), weight = SymbolWeights.Light) },
                     onSelectedIndexChange = { index -> haptic(); state.updateSettings { it.copy(themeMode = THEME_MODES[index]) } },
                 )
                 SwitchPreference(
@@ -268,7 +267,6 @@ fun SettingsScreen(
                 ArrowPreference(
                     title = "转发平台配置",
                     summary = if (forwarding.enabled) "转发已启用 · 点击管理" else "转发未启用 · 点击配置",
-                    startAction = { GlassSymbol(MiuixIcons.Symbol.Forward, modifier = Modifier.size(18.dp), weight = SymbolWeights.Light) },
                     onClick = { haptic(); onOpenForwarding() },
                 )
             }
@@ -282,7 +280,6 @@ fun SettingsScreen(
                     title = "导入",
                     summary = "从 JSON 文件恢复规则与平台配置",
                     backdrop = backdrop,
-                    startAction = { GlassSymbol(MiuixIcons.Symbol.Import, modifier = Modifier.size(18.dp), weight = SymbolWeights.Light) },
                     onSelectedIndexChange = { index ->
                         haptic()
                         pendingImportRules = index != 1
@@ -297,7 +294,6 @@ fun SettingsScreen(
                     title = "导出",
                     summary = "备份规则、平台配置或通知记录",
                     backdrop = backdrop,
-                    startAction = { GlassSymbol(MiuixIcons.Symbol.Download, modifier = Modifier.size(18.dp), weight = SymbolWeights.Light) },
                     onSelectedIndexChange = { index ->
                         haptic()
                         pendingExportRules = index == 0 || index == 2
@@ -317,7 +313,6 @@ fun SettingsScreen(
                 ArrowPreference(
                     title = "通知记录保存时间",
                     summary = "最近 ${settings.logRetentionDays} 天",
-                    startAction = { GlassSymbol(MiuixIcons.Symbol.TimeLapse, modifier = Modifier.size(18.dp), weight = SymbolWeights.Light) },
                     onClick = { haptic(); showRetentionPicker = true },
                 )
             }
@@ -328,7 +323,6 @@ fun SettingsScreen(
                 ArrowPreference(
                     title = "隐私说明",
                     summary = "通知内容仅在本机处理",
-                    startAction = { GlassSymbol(MiuixIcons.Symbol.EyeProtection, modifier = Modifier.size(18.dp), weight = SymbolWeights.Light) },
                     onClick = {
                         haptic()
                         dialog = "隐私说明" to PRIVACY_SUMMARY
@@ -337,7 +331,6 @@ fun SettingsScreen(
                 ArrowPreference(
                     title = "项目主页",
                     summary = "github.com/luxxcas/NotiLab",
-                    startAction = { GlassSymbol(MiuixIcons.Symbol.Link, modifier = Modifier.size(18.dp), weight = SymbolWeights.Light) },
                     onClick = {
                         haptic()
                         context.startActivity(
@@ -349,7 +342,6 @@ fun SettingsScreen(
                 ArrowPreference(
                     title = "检查更新",
                     summary = "当前版本 $versionName · 点击检查",
-                    startAction = { GlassSymbol(MiuixIcons.Symbol.Update, modifier = Modifier.size(18.dp), weight = SymbolWeights.Light) },
                     onClick = { haptic(); checkUpdate() },
                 )
             }
@@ -377,9 +369,12 @@ fun SettingsScreen(
             }) { GlassSymbol(MiuixIcons.Symbol.Ok, "确定") }
         },
     ) { padding ->
-        Column(Modifier.padding(padding).padding(horizontal = 16.dp)) {
+        Column(
+            modifier = Modifier.padding(padding).padding(horizontal = 16.dp),
+            verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(12.dp),
+        ) {
             GlassCard {
-                NumberPickerWithHaptics(
+                NumberPicker(
                     value = retentionDraft,
                     onValueChange = { value ->
                         retentionDraft = value
@@ -387,28 +382,28 @@ fun SettingsScreen(
                     },
                     range = 1..30,
                     label = { "$it 天" },
-                    enabled = settings.hapticEnabled,
                     modifier = Modifier.fillMaxWidth(),
                 )
-                if (customDaysEditing) {
-                    LaunchedEffect(Unit) { customDaysFocus.requestFocus() }
-                    TextField(
-                        value = customDaysInput,
-                        onValueChange = { customDaysInput = it },
-                        label = "自定义天数（1-3650）",
-                        modifier = Modifier.fillMaxWidth().focusRequester(customDaysFocus),
-                    )
-                } else {
-                    TextButton(
-                        text = "X 天（自定义）",
-                        onClick = {
-                            haptic()
-                            customDaysInput = settings.logRetentionDays.toString()
-                            customDaysEditing = true
-                        },
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                }
+            }
+            if (customDaysEditing) {
+                LaunchedEffect(Unit) { customDaysFocus.requestFocus() }
+                TextField(
+                    value = customDaysInput,
+                    onValueChange = { customDaysInput = it },
+                    label = "自定义天数（1-3650）",
+                    insideMargin = DpSize(16.dp, 14.dp),
+                    modifier = Modifier.fillMaxWidth().focusRequester(customDaysFocus),
+                )
+            } else {
+                TextButton(
+                    text = "X 天（自定义）",
+                    onClick = {
+                        haptic()
+                        customDaysInput = settings.logRetentionDays.toString()
+                        customDaysEditing = true
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                )
             }
             Spacer(Modifier.height(64.dp))
         }
@@ -426,7 +421,11 @@ fun SettingsScreen(
             textAlign = TextAlign.Start,
         )
         Spacer(Modifier.height(12.dp))
-        GlassDialogButton(onClick = { dialog = null }, role = GlassDialogButtonRole.Primary) {
+        GlassDialogButton(
+            onClick = { dialog = null },
+            role = GlassDialogButtonRole.Primary,
+            modifier = Modifier.fillMaxWidth(),
+        ) {
             Text(text = "知道了", style = MiuixTheme.textStyles.button)
         }
     }
@@ -466,6 +465,6 @@ fun SettingsScreen(
 }
 
 private const val PRIVACY_SUMMARY =
-    "NotiLab 只在本机读取通知，按你设置的规则改写或转发。规则、记录和配置都保存在本机，不会上传。\n\n" +
-        "不联网也能使用本地改写；通知转发需要网络。通知使用权可随时在系统设置中关闭。\n\n" +
-        "平台凭证只保存在本机，请妥善保管，不要分享给他人。"
+    "NotiLab 只在本机读取通知，并按规则改写或转发。规则、记录和平台配置都保存在本机，不会自动上传。\n\n" +
+        "本地改写无需联网；通知转发需要网络。通知使用权可在系统设置中随时关闭。\n\n" +
+        "导出平台配置会包含平台凭证。导出的文件请勿发送给他人，以免凭证泄露。"
