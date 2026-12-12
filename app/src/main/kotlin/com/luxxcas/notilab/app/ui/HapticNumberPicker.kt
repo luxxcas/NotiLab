@@ -1,6 +1,10 @@
 // Copyright 2025, compose-miuix-ui contributors
 // SPDX-License-Identifier: Apache-2.0
 
+/**
+ * 数字轮盘：基于 Miuix NumberPicker 改写，按原始手势位移逐格触发短促振动，
+ * 同时把视觉偏移限制在合法范围内，避免快速滑动时出现空白或数字飞出。
+ */
 package com.luxxcas.notilab.app.ui
 
 
@@ -101,19 +105,19 @@ fun HapticNumberPicker(
     val density = LocalDensity.current
     val initialItemHeightPx = with(density) { itemHeight.roundToPx() }
 
-    // Drag offset (updated synchronously, no coroutine needed)
+    // 拖动偏移：同步更新，不依赖协程
     var dragOffset by remember { mutableFloatStateOf(0f) }
-    // Fling/snap animated offset
+    // 惯性/吸附动画偏移
     val flingAnimatable = remember { Animatable(0f) }
     var isDragging by remember { mutableStateOf(false) }
     var isUserScrolling by remember { mutableStateOf(false) }
     var itemHeightPx by remember(itemHeight, density) { mutableIntStateOf(initialItemHeightPx) }
-    // Total offset combines drag + fling
+    // 总偏移 = 拖动偏移 + 动画偏移
     val totalOffset by remember {
         computedStateOf { dragOffset + flingAnimatable.value }
     }
 
-    // Sync offset when value changes externally
+    // 外部数值变化时同步偏移
     LaunchedEffect(coercedValue) {
         if (!isDragging && dragOffset == 0f) {
             flingAnimatable.snapTo(0f)
@@ -190,9 +194,9 @@ fun HapticNumberPicker(
                         state = draggableState,
                         onDragStarted = {
                             dragTickAccumulator = 0f
-                            // Stop any ongoing fling animation
+                            // 停止正在进行的惯性动画
                             flingAnimatable.stop()
-                            // Absorb fling remainder into drag
+                            // 把惯性剩余位移并入拖动偏移
                             dragOffset += flingAnimatable.value
                             flingAnimatable.snapTo(0f)
                             isDragging = true
@@ -201,7 +205,7 @@ fun HapticNumberPicker(
                         onDragStopped = { velocity ->
                             isDragging = false
                             if (itemHeightPx > 0) {
-                                // Transfer drag offset to fling animatable
+                                // 松手时把拖动偏移转交惯性动画
                                 val currentDragOffset = dragOffset
                                 dragOffset = 0f
                                 flingAnimatable.snapTo(currentDragOffset)
@@ -214,11 +218,11 @@ fun HapticNumberPicker(
                                     val max = (itemCount - 1 - currentIndex).toFloat()
                                     flingAnimatable.updateBounds(min, max)
                                 }
-                                // Fling with real decay for natural inertia
+                                // 用真实衰减曲线产生自然惯性
                                 flingAnimatable.animateDecay(velocityInItems, decay)
-                                // Reset bounds
+                                // 重置动画边界
                                 flingAnimatable.updateBounds(Float.NEGATIVE_INFINITY, Float.POSITIVE_INFINITY)
-                                // Snap to nearest item
+                                // 吸附到最近一格
                                 val snappedTarget = flingAnimatable.value.fastRoundToInt().toFloat()
                                 flingAnimatable.animateTo(
                                     targetValue = snappedTarget,

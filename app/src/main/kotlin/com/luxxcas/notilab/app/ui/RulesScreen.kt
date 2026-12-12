@@ -64,12 +64,7 @@ fun RulesScreen(
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         item {
-            Text(
-                text = "规则（${rules.size}）",
-                style = MiuixTheme.textStyles.footnote1,
-                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp),
-            )
+            SectionTitle("规则（${rules.size}）")
         }
         if (rules.isEmpty()) {
             item {

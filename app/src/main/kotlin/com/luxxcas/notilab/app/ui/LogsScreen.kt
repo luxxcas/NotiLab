@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -547,7 +548,7 @@ private fun RulePickerSheet(
     ) { padding ->
         Column(Modifier.padding(padding)) {
             GlassCard(colors = CardDefaults.defaultColors(color = Color.White)) {
-                LazyColumn(Modifier.heightIn(max = 420.dp)) {
+                LazyColumn(Modifier.fillMaxHeight(0.6f).heightIn(max = 420.dp)) {
                     items(rules, key = { it.id }) { rule ->
                         Row(
                             modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),

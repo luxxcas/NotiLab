@@ -16,7 +16,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -40,7 +39,6 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.ParagraphStyle
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.text.style.TextIndent
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.sp
 import top.yukonga.miuix.kmp.basic.Checkbox
 import top.yukonga.miuix.kmp.basic.InputField
@@ -49,6 +47,8 @@ import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.basic.TextField
 import top.yukonga.miuix.kmp.basic.TextFieldDefaults
+import top.yukonga.miuix.kmp.icon.symbol.Close1
+import top.yukonga.miuix.kmp.icon.symbol.Ok
 import top.yukonga.miuix.kmp.blur.LayerBackdrop
 import top.yukonga.miuix.kmp.glass.GlassBottomSheet
 import top.yukonga.miuix.kmp.glass.GlassCard
@@ -58,6 +58,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -65,7 +66,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
@@ -75,7 +75,6 @@ import androidx.compose.ui.unit.dp
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.CardDefaults
-import top.yukonga.miuix.kmp.basic.HorizontalDivider
 import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.NumberPicker
 import top.yukonga.miuix.kmp.basic.SmallTitle
@@ -83,76 +82,6 @@ import top.yukonga.miuix.kmp.basic.SmallTitleDefaults
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.symbol.Back
-import top.yukonga.miuix.kmp.icon.symbol.Close1
-import top.yukonga.miuix.kmp.icon.symbol.Close3
-import top.yukonga.miuix.kmp.icon.symbol.LikeSelected
-import top.yukonga.miuix.kmp.icon.symbol.Ok
-import top.yukonga.miuix.kmp.icon.symbol.Search
-import top.yukonga.miuix.kmp.icon.symbol.SelectAll
-import top.yukonga.miuix.kmp.icon.symbol.Delete
-import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
-
-@Composable
-fun PlainTextAction(
-    text: String,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    color: androidx.compose.ui.graphics.Color = MiuixTheme.colorScheme.primary,
-    style: androidx.compose.ui.text.TextStyle = MiuixTheme.textStyles.body2,
-    maxLines: Int = Int.MAX_VALUE,
-    overflow: androidx.compose.ui.text.style.TextOverflow = androidx.compose.ui.text.style.TextOverflow.Clip,
-) {
-    val interactionSource = remember { MutableInteractionSource() }
-    Text(
-        text = text,
-        style = style,
-        color = color,
-        maxLines = maxLines,
-        overflow = overflow,
-        modifier = modifier.clickable(
-            interactionSource = interactionSource,
-            indication = null,
-            onClick = onClick,
-        ),
-    )
-}
-
-@Composable
-fun BackIcon() {
-    Image(
-        painter = rememberSymbolPainter(MiuixIcons.Symbol.Back),
-        contentDescription = "返回",
-    )
-}
-
-@Composable
-fun DeleteIcon() {
-    Image(
-        painter = rememberSymbolPainter(MiuixIcons.Symbol.Delete),
-        contentDescription = "删除",
-    )
-}
-
-@Composable
-fun SelectAllIcon() {
-    Image(painter = rememberSymbolPainter(MiuixIcons.Symbol.SelectAll), contentDescription = "全选")
-}
-
-@Composable
-fun CancelIcon() {
-    Image(painter = rememberSymbolPainter(MiuixIcons.Symbol.Close1), contentDescription = "取消")
-}
-
-@Composable
-fun SheetCloseIcon() {
-    Image(painter = rememberSymbolPainter(MiuixIcons.Symbol.Close1), contentDescription = "关闭")
-}
-
-@Composable
-fun SheetCheckIcon() {
-    Image(painter = rememberSymbolPainter(MiuixIcons.Symbol.Ok), contentDescription = "确定")
-}
 
 @Composable
 fun PrimaryTextButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
@@ -164,8 +93,7 @@ fun PrimaryTextButton(text: String, onClick: () -> Unit, modifier: Modifier = Mo
     )
 }
 
-/** Miuix group: SmallTitle outside, standard Card inside. */
-/** 统一功能区小标题：Miuix 灰色 footnote，靠近下方卡片，和卡片内标题左对齐。 */
+/** 统一功能区小标题：遵循 Miuix SmallTitle 的字重与颜色，靠近下方卡片并与卡片内容左对齐。 */
 @Composable
 fun SectionTitle(text: String) {
     Text(
@@ -190,12 +118,6 @@ fun MiuixGroup(
         insideMargin = insideMargin,
         content = content,
     )
-}
-
-/** Standard Miuix divider between content inside a card. */
-@Composable
-fun MiuixGroupDivider() {
-    HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
 }
 
 /** Resolve a readable app name, with a launcher-label fallback for package-visibility edge cases. */
@@ -297,19 +219,6 @@ fun privacySummaryAnnotated() = buildAnnotatedString {
 }
 
 @Composable
-fun PrivacyBullet(text: String) {
-    Row(modifier = Modifier.fillMaxWidth()) {
-        Text(
-            text = "•",
-            style = MiuixTheme.textStyles.body2,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.width(20.dp),
-        )
-        Text(text = text, style = MiuixTheme.textStyles.body2, modifier = Modifier.weight(1f))
-    }
-}
-
-@Composable
 fun appTextFieldColors() = TextFieldDefaults.textFieldColors(
     backgroundColor = Color.White,
     labelColor = MiuixTheme.colorScheme.onSurfaceVariantSummary,
@@ -368,7 +277,7 @@ fun AppPickerSheet(
             GlassCard(colors = CardDefaults.defaultColors(color = MiuixTheme.colorScheme.surface)) {
                 SwitchPreferenceRow("显示系统应用", showSystem) { showSystem = it; haptic() }
                 LazyColumn(
-                    modifier = Modifier.heightIn(max = 420.dp),
+                    modifier = Modifier.fillMaxHeight(0.6f).heightIn(max = 420.dp),
                     contentPadding = PaddingValues(bottom = 8.dp),
                 ) {
                     items(items = filtered, key = { it.packageName }) { app ->
