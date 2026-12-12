@@ -1,5 +1,10 @@
 # 更新日志
 
+## [0.1.0-beta53] - 测试版
+
+- 功能小标题恢复 Miuix 官方 `SmallTitle` 同款 `subtitle` 字重与 `onBackgroundVariant` 颜色，仅调整上下间距使其贴近对应卡片。
+- 全部搜索框统一使用 Miuix 官方默认 `surfaceContainerHigh` 背景色，与通知记录搜索框完全一致。
+
 ## [0.1.0-beta52] - 测试版
 
 - 拨盘振动改为按原始手势位移与惯性位移逐格触发，不再受边界 clamp 后的索引影响，回滑到边界仍持续反馈。

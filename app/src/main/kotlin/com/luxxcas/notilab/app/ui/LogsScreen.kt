@@ -226,7 +226,7 @@ fun LogsScreen(
                 expanded = false,
                 onExpandedChange = {},
                 label = "搜索应用或通知内容",
-                color = appSearchFieldColor(),
+                color = MiuixTheme.colorScheme.surfaceContainerHigh,
                 modifier = Modifier.fillMaxWidth(),
             )
         }

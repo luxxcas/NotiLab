@@ -66,7 +66,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.DpSize
@@ -169,8 +168,8 @@ fun PrimaryTextButton(text: String, onClick: () -> Unit, modifier: Modifier = Mo
 fun SectionTitle(text: String) {
     Text(
         text = text,
-        style = MiuixTheme.textStyles.footnote1,
-        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+        style = MiuixTheme.textStyles.subtitle,
+        color = MiuixTheme.colorScheme.onBackgroundVariant,
         modifier = Modifier
             .fillMaxWidth()
             .padding(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 4.dp),
@@ -309,12 +308,6 @@ fun PrivacyBullet(text: String) {
 }
 
 @Composable
-fun appSearchFieldColor(): Color {
-    val surface = MiuixTheme.colorScheme.surface
-    return if (surface.luminance() > 0.5f) Color(0xFFEFEFEF) else MiuixTheme.colorScheme.surfaceContainerHighest
-}
-
-@Composable
 fun appTextFieldColors() = TextFieldDefaults.textFieldColors(
     backgroundColor = Color.White,
     labelColor = MiuixTheme.colorScheme.onSurfaceVariantSummary,
@@ -365,7 +358,7 @@ fun AppPickerSheet(
                 expanded = false,
                 onExpandedChange = {},
                 label = "搜索应用",
-                color = appSearchFieldColor(),
+                color = MiuixTheme.colorScheme.surfaceContainerHigh,
                 modifier = Modifier.fillMaxWidth(),
             )
             Spacer(Modifier.height(12.dp))
