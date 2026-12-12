@@ -66,6 +66,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.DpSize
@@ -163,16 +164,26 @@ fun PrimaryTextButton(text: String, onClick: () -> Unit, modifier: Modifier = Mo
 }
 
 /** Miuix group: SmallTitle outside, standard Card inside. */
+/** 统一功能区小标题：Miuix 灰色 footnote，靠近下方卡片，和卡片内标题左对齐。 */
+@Composable
+fun SectionTitle(text: String) {
+    Text(
+        text = text,
+        style = MiuixTheme.textStyles.footnote1,
+        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 4.dp),
+    )
+}
+
 @Composable
 fun MiuixGroup(
     title: String,
     insideMargin: PaddingValues = PaddingValues(0.dp),
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    SmallTitle(
-        text = title,
-        insideMargin = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
-    )
+    SectionTitle(title)
     Card(
         modifier = Modifier.fillMaxWidth(),
         insideMargin = insideMargin,
@@ -298,6 +309,12 @@ fun PrivacyBullet(text: String) {
 }
 
 @Composable
+fun appSearchFieldColor(): Color {
+    val surface = MiuixTheme.colorScheme.surface
+    return if (surface.luminance() > 0.5f) Color(0xFFEFEFEF) else MiuixTheme.colorScheme.surfaceContainerHighest
+}
+
+@Composable
 fun appTextFieldColors() = TextFieldDefaults.textFieldColors(
     backgroundColor = Color.White,
     labelColor = MiuixTheme.colorScheme.onSurfaceVariantSummary,
@@ -348,7 +365,7 @@ fun AppPickerSheet(
                 expanded = false,
                 onExpandedChange = {},
                 label = "搜索应用",
-                color = MiuixTheme.colorScheme.surfaceContainerHighest,
+                color = appSearchFieldColor(),
                 modifier = Modifier.fillMaxWidth(),
             )
             Spacer(Modifier.height(12.dp))
@@ -369,7 +386,7 @@ fun AppPickerSheet(
                                 onClick = { haptic(); draft = if (app.packageName in draft) draft - app.packageName else draft + app.packageName },
                             )
                             AppIcon(app.icon)
-                            Text(text = app.label, style = MiuixTheme.textStyles.body2, maxLines = 1)
+                            Text(text = app.label, style = MiuixTheme.textStyles.body1, maxLines = 1)
                         }
                     }
                 }

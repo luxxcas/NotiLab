@@ -41,9 +41,7 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.unit.DpSize
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
@@ -65,7 +63,6 @@ import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.InputField
 import top.yukonga.miuix.kmp.basic.NumberPicker
 import top.yukonga.miuix.kmp.basic.ScrollBehavior
-import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.blur.LayerBackdrop
@@ -229,7 +226,7 @@ fun LogsScreen(
                 expanded = false,
                 onExpandedChange = {},
                 label = "搜索应用或通知内容",
-                color = MiuixTheme.colorScheme.surfaceContainerHighest,
+                color = appSearchFieldColor(),
                 modifier = Modifier.fillMaxWidth(),
             )
         }
@@ -312,9 +309,8 @@ fun LogsScreen(
                         ) {
                         appIcons[entry.packageName]?.let { icon ->
                             Box(modifier = Modifier
-                                .size(44.dp)
+                                .size(42.dp)
                                 .align(androidx.compose.ui.Alignment.CenterVertically)
-                                .clip(CircleShape)
                                 .clickable(
                                     interactionSource = remember { MutableInteractionSource() },
                                     indication = null,
@@ -331,7 +327,7 @@ fun LogsScreen(
                                         expandedPackages = emptySet()
                                     }
                                 }) {
-                                AppIcon(icon, 44.dp)
+                                AppIcon(icon, 42.dp)
                                 if (grouped) {
                                     Badge(
                                         modifier = Modifier
@@ -363,7 +359,7 @@ fun LogsScreen(
                                     color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                                 )
                             }
-                            Spacer(Modifier.height(4.dp))
+                            Spacer(Modifier.height(2.dp))
                             val body = if (grouped) {
                                 "共 ${view.count} 条 · ${entry.title.orEmpty()}"
                             } else {
@@ -557,7 +553,7 @@ private fun RulePickerSheet(
                                 state = if (rule.id in draft) androidx.compose.ui.state.ToggleableState.On else androidx.compose.ui.state.ToggleableState.Off,
                                 onClick = { haptic(); draft = if (rule.id in draft) draft - rule.id else draft + rule.id },
                             )
-                            Text(text = rule.name, style = MiuixTheme.textStyles.body2)
+                            Text(text = rule.name, style = MiuixTheme.textStyles.body1)
                         }
                     }
                 }
@@ -613,9 +609,9 @@ private fun DateRangeSheet(
             modifier = Modifier.padding(padding),
             verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(12.dp),
         ) {
-            SmallTitle(text = "开始")
+            SectionTitle("开始")
             DatePickers(startYear, onStartYear, startMonth, onStartMonth, startDay, onStartDay, hapticsEnabled, (currentYear - 5)..currentYear)
-            SmallTitle(text = "结束")
+            SectionTitle("结束")
             DatePickers(endYear, onEndYear, endMonth, onEndMonth, endDay, onEndDay, hapticsEnabled, (currentYear - 5)..currentYear)
             Spacer(Modifier.height(64.dp))
         }

@@ -3,6 +3,7 @@
 
 package com.luxxcas.notilab.app.ui
 
+
 import android.view.HapticFeedbackConstants
 
 import androidx.compose.animation.core.Animatable
@@ -51,6 +52,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import kotlin.math.abs
+import kotlin.math.sign
 
 /**
  * A [NumberPicker] component with Miuix style.
@@ -118,36 +120,27 @@ fun HapticNumberPicker(
         }
     }
 
-    // Haptic feedback when crossing item boundaries during scroll
-    val effectiveIndex by remember(currentIndex, itemCount, wrapAround) {
-        computedStateOf {
-            val rawIndex = currentIndex + totalOffset.fastRoundToInt()
-            if (wrapAround) {
-                ((rawIndex % itemCount) + itemCount) % itemCount
-            } else {
-                rawIndex.coerceIn(0, itemCount - 1)
-            }
-        }
+    // 振动直接从原始手势位移/惯性位移触发，不受边界 clamp 后的 effectiveIndex 影响。
+    val hostView = LocalView.current
+    var dragTickAccumulator by remember { mutableFloatStateOf(0f) }
+    var lastFlingTick by remember { mutableIntStateOf(0) }
+
+    fun fireTick(source: String) {
+        if (!enabled) return
+        hostView.performHapticFeedback(
+            HapticFeedbackConstants.TEXT_HANDLE_MOVE,
+            HapticFeedbackConstants.FLAG_IGNORE_GLOBAL_SETTING or
+                HapticFeedbackConstants.FLAG_IGNORE_VIEW_SETTING,
+        )
     }
 
-    val hostView = LocalView.current
-    var lastHapticIndex by remember { mutableIntStateOf(currentIndex) }
-    LaunchedEffect(currentIndex) { lastHapticIndex = currentIndex }
     LaunchedEffect(Unit) {
-        snapshotFlow { effectiveIndex }
+        snapshotFlow { flingAnimatable.value.fastRoundToInt() }
             .distinctUntilChanged()
-            .collect { index ->
-                if (index != lastHapticIndex) {
-                    // 拖动态与 fling/spring 动画态都逐格反馈，保证快拨同频、慢拨逐格。
-                    val ticking = enabled && (isDragging || flingAnimatable.value != 0f)
-                    if (ticking) {
-                        hostView.performHapticFeedback(
-                            HapticFeedbackConstants.TEXT_HANDLE_MOVE,
-                            HapticFeedbackConstants.FLAG_IGNORE_GLOBAL_SETTING or
-                                HapticFeedbackConstants.FLAG_IGNORE_VIEW_SETTING,
-                        )
-                    }
-                    lastHapticIndex = index
+            .collect { step ->
+                if (!isDragging && step != lastFlingTick) {
+                    lastFlingTick = step
+                    fireTick("fling")
                 }
             }
     }
@@ -156,7 +149,8 @@ fun HapticNumberPicker(
 
     val draggableState = rememberDraggableState { delta ->
         if (itemHeightPx > 0) {
-            val newOffset = dragOffset - delta / itemHeightPx
+            val before = dragOffset
+            val newOffset = before - delta / itemHeightPx
             dragOffset = if (wrapAround) {
                 newOffset
             } else {
@@ -164,6 +158,12 @@ fun HapticNumberPicker(
                     -(currentIndex.toFloat()),
                     (itemCount - 1 - currentIndex).toFloat(),
                 )
+            }
+            // 即使已到边界，物理滑动仍按每格距离触发一次短促反馈。
+            dragTickAccumulator += dragOffset - before
+            while (abs(dragTickAccumulator) >= 1f) {
+                fireTick("drag")
+                dragTickAccumulator -= sign(dragTickAccumulator)
             }
         }
     }
@@ -189,7 +189,7 @@ fun HapticNumberPicker(
                         orientation = Orientation.Vertical,
                         state = draggableState,
                         onDragStarted = {
-                            lastHapticIndex = currentIndex
+                            dragTickAccumulator = 0f
                             // Stop any ongoing fling animation
                             flingAnimatable.stop()
                             // Absorb fling remainder into drag
@@ -208,12 +208,8 @@ fun HapticNumberPicker(
 
                                 val velocityInItems = -velocity / itemHeightPx
                                 val decay = exponentialDecay<Float>(frictionMultiplier = 2f)
-                                // Set bounds for non-wrap mode
-                                if (!wrapAround) {
-                                    val min = -(currentIndex.toFloat())
-                                    val max = (itemCount - 1 - currentIndex).toFloat()
-                                    flingAnimatable.updateBounds(min, max)
-                                }
+                                // 不在 fling 阶段 clamp，让惯性每一格都能触发反馈；最终提交时再收敛到范围。
+                                flingAnimatable.updateBounds(Float.NEGATIVE_INFINITY, Float.POSITIVE_INFINITY)
                                 // Fling with real decay for natural inertia
                                 flingAnimatable.animateDecay(velocityInItems, decay)
                                 // Reset bounds
@@ -233,6 +229,7 @@ fun HapticNumberPicker(
                                 val newValue = range.first + newIndex
                                 // 先把偏移归零再提交新值，避免边界处用旧偏移渲染产生残影数字。
                                 flingAnimatable.snapTo(0f)
+                                lastFlingTick = 0
                                 if (newValue != coercedValue) {
                                     currentOnValueChange(newValue)
                                 }

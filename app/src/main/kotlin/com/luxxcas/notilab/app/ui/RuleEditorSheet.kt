@@ -45,7 +45,6 @@ import top.yukonga.miuix.kmp.basic.DropdownEntry
 import top.yukonga.miuix.kmp.basic.DropdownItem
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.basic.Scaffold
-import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.blur.LayerBackdrop
 import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
@@ -307,7 +306,7 @@ fun RuleEditorScreen(
         ) {
                 when (step) {
                     0 -> item {
-                        SmallTitle(text = "基本信息", insideMargin = PaddingValues(0.dp, 4.dp))
+                        SectionTitle("基本信息")
                         TextField(
                             value = name,
                             onValueChange = { name = it },
@@ -326,7 +325,7 @@ fun RuleEditorScreen(
                         }
                     }
                     1 -> item {
-                        SmallTitle(text = "关键词", insideMargin = PaddingValues(0.dp, 4.dp))
+                        SectionTitle("关键词")
                         TextField(
                             value = keywordInput,
                             onValueChange = { keywordInput = it },
