@@ -247,8 +247,8 @@ fun SettingsScreen(
                     },
                 )
                 ArrowPreference(
-                    title = "后台运行",
-                    summary = "允许自启、省电策略无限制，以保证规则稳定生效",
+                    title = "后台保持运行",
+                    summary = "务必设置允许自启、省电策略无限制等",
                     onClick = {
                         haptic()
                         context.startActivity(
@@ -484,11 +484,21 @@ fun SettingsScreen(
         outsideMargin = DpSize(16.dp, 0.dp),
         title = dialog?.first.orEmpty(),
     ) {
-        Text(
-            text = dialog?.second.orEmpty(),
-            style = MiuixTheme.textStyles.body2,
-            textAlign = TextAlign.Start,
-        )
+        if (dialog?.first == "隐私说明") {
+            Text(
+                text = "NotiLab 只在本机读取通知，并按你设定的规则改写或转发。规则、记录和平台配置都保存在本机，不会自动上传。",
+                style = MiuixTheme.textStyles.body2,
+                textAlign = TextAlign.Start,
+            )
+            Spacer(Modifier.height(16.dp))
+            Text(text = privacySummaryAnnotated(), style = MiuixTheme.textStyles.body2)
+        } else {
+            Text(
+                text = dialog?.second.orEmpty(),
+                style = MiuixTheme.textStyles.body2,
+                textAlign = TextAlign.Start,
+            )
+        }
         Spacer(Modifier.height(12.dp))
         GlassDialogButton(
             onClick = { dialog = null },

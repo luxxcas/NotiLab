@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
@@ -40,7 +41,10 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.unit.DpSize
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
@@ -171,13 +175,13 @@ fun LogsScreen(
         entry.stage == "通知" && textHit && appHit && ruleHit && timeHit
     }
 
-    data class LogView(val entry: LogEntry, val count: Int)
+    data class LogView(val entry: LogEntry, val count: Int, val expandedHeader: Boolean = false)
 
     val views = if (aggregated) {
         visible.groupBy { it.packageName }
             .flatMap { (_, items) ->
                 if (items.first().packageName in expandedPackages) {
-                    items.map { LogView(it, items.size) }
+                    items.mapIndexed { index, item -> LogView(item, items.size, index == 0) }
                 } else {
                     listOf(LogView(items.first(), items.size))
                 }
@@ -186,7 +190,6 @@ fun LogsScreen(
     } else {
         visible.map { LogView(it, 1) }
     }
-    val groupablePackages = remember(views) { views.filter { it.count > 1 }.map { it.entry.packageName }.toSet() }
 
     fun resetFilters() {
         query = ""
@@ -244,6 +247,14 @@ fun LogsScreen(
         }
         items(items = views, key = { "${it.entry.packageName}-${it.entry.id}" }) { view ->
             val entry = view.entry
+            if (view.expandedHeader) {
+                Text(
+                    text = appLabels[entry.packageName].orEmpty(),
+                    style = MiuixTheme.textStyles.footnote1,
+                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                    modifier = Modifier.padding(start = 4.dp, bottom = 2.dp),
+                )
+            }
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
@@ -301,26 +312,26 @@ fun LogsScreen(
                         ) {
                         appIcons[entry.packageName]?.let { icon ->
                             Box(modifier = Modifier
-                                .size(40.dp)
+                                .size(44.dp)
                                 .align(androidx.compose.ui.Alignment.CenterVertically)
-                                .clickable {
+                                .clip(CircleShape)
+                                .clickable(
+                                    interactionSource = remember { MutableInteractionSource() },
+                                    indication = null,
+                                ) {
                                     haptic()
-                                    val pkg = entry.packageName
                                     if (!aggregated) {
                                         aggregated = true
                                         expandedPackages = emptySet()
-                                    } else if (pkg in expandedPackages) {
-                                        expandedPackages = expandedPackages - pkg
-                                    } else if (groupablePackages.size > 1 &&
-                                        expandedPackages.size + 1 >= groupablePackages.size
-                                    ) {
+                                    } else if (expandedPackages.isEmpty()) {
+                                        // 全聚合且无单独展开：任意图标都解除全体聚合。
                                         aggregated = false
-                                        expandedPackages = emptySet()
                                     } else {
-                                        expandedPackages = expandedPackages + pkg
+                                        // 已有应用单独展开：任意图标强制回到全体数字聚合。
+                                        expandedPackages = emptySet()
                                     }
                                 }) {
-                                AppIcon(icon, 40.dp)
+                                AppIcon(icon, 44.dp)
                                 if (grouped) {
                                     Badge(
                                         modifier = Modifier
@@ -352,6 +363,7 @@ fun LogsScreen(
                                     color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                                 )
                             }
+                            Spacer(Modifier.height(4.dp))
                             val body = if (grouped) {
                                 "共 ${view.count} 条 · ${entry.title.orEmpty()}"
                             } else {

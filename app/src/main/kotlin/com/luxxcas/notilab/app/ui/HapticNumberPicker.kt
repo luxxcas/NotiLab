@@ -3,10 +3,7 @@
 
 package com.luxxcas.notilab.app.ui
 
-import android.content.Context
-import android.os.Build
-import android.os.VibrationEffect
-import android.os.Vibrator
+import android.view.HapticFeedbackConstants
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.exponentialDecay
@@ -38,7 +35,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorProducer
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -133,23 +130,22 @@ fun HapticNumberPicker(
         }
     }
 
-    val context = LocalContext.current
-    val vibrator = remember(context) { context.getSystemService(Context.VIBRATOR_SERVICE) as? Vibrator }
+    val hostView = LocalView.current
     var lastHapticIndex by remember { mutableIntStateOf(currentIndex) }
+    LaunchedEffect(currentIndex) { lastHapticIndex = currentIndex }
     LaunchedEffect(Unit) {
         snapshotFlow { effectiveIndex }
             .distinctUntilChanged()
             .collect { index ->
                 if (index != lastHapticIndex) {
                     // 拖动态与 fling/spring 动画态都逐格反馈，保证快拨同频、慢拨逐格。
-                    if (enabled && (isDragging || flingAnimatable.value != 0f)) {
-                        // 直接调用 Vibrator，避免系统 HapticFeedback 在高频连续调用时被合并丢弃。
-                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                            vibrator?.vibrate(VibrationEffect.createOneShot(8, 80))
-                        } else {
-                            @Suppress("DEPRECATION")
-                            vibrator?.vibrate(8L)
-                        }
+                    val ticking = enabled && (isDragging || flingAnimatable.value != 0f)
+                    if (ticking) {
+                        hostView.performHapticFeedback(
+                            HapticFeedbackConstants.TEXT_HANDLE_MOVE,
+                            HapticFeedbackConstants.FLAG_IGNORE_GLOBAL_SETTING or
+                                HapticFeedbackConstants.FLAG_IGNORE_VIEW_SETTING,
+                        )
                     }
                     lastHapticIndex = index
                 }
@@ -193,6 +189,7 @@ fun HapticNumberPicker(
                         orientation = Orientation.Vertical,
                         state = draggableState,
                         onDragStarted = {
+                            lastHapticIndex = currentIndex
                             // Stop any ongoing fling animation
                             flingAnimatable.stop()
                             // Absorb fling remainder into drag

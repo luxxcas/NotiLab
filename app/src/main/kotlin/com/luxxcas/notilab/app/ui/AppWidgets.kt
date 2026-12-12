@@ -34,7 +34,12 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.state.ToggleableState
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.ParagraphStyle
+import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.text.style.TextIndent
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.sp
 import top.yukonga.miuix.kmp.basic.Checkbox
 import top.yukonga.miuix.kmp.basic.InputField
 import top.yukonga.miuix.kmp.basic.Switch
@@ -166,7 +171,7 @@ fun MiuixGroup(
 ) {
     SmallTitle(
         text = title,
-        insideMargin = SmallTitleDefaults.InsideMargin,
+        insideMargin = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
     )
     Card(
         modifier = Modifier.fillMaxWidth(),
@@ -262,6 +267,21 @@ fun NumberPickerWithHaptics(
         visibleItemCount = visibleItemCount,
         modifier = modifier,
     )
+}
+
+/** 隐私说明：项目符号后的段落使用悬挂缩进，换行文字与首行首字对齐。 */
+fun privacySummaryAnnotated() = buildAnnotatedString {
+    val items = listOf(
+        "通知使用权可在系统设置中随时关闭。",
+        "导出的平台配置包含平台凭证，请勿分享给陌生人，以免泄露。",
+        "可以关闭本应用的联网权限，继续使用本地功能，但关闭后将无法使用转发功能。",
+    )
+    items.forEachIndexed { index, text ->
+        withStyle(ParagraphStyle(textIndent = TextIndent(firstLine = 0.sp, restLine = 18.sp))) {
+            append("• $text")
+            if (index < items.lastIndex) append("\n")
+        }
+    }
 }
 
 @Composable

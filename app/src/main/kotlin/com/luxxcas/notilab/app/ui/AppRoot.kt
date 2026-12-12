@@ -271,11 +271,7 @@ private fun HomeScreen(
             textAlign = TextAlign.Start,
         )
         Spacer(Modifier.height(16.dp))
-        PrivacyBullet("通知使用权可在系统设置中随时关闭。")
-        Spacer(Modifier.height(12.dp))
-        PrivacyBullet("导出的平台配置包含平台凭证，请勿分享给陌生人，以免泄露。")
-        Spacer(Modifier.height(12.dp))
-        PrivacyBullet("可以关闭本应用的联网权限，继续使用本地功能，但关闭后将无法使用转发功能。")
+        Text(text = privacySummaryAnnotated(), style = MiuixTheme.textStyles.body2)
         GlassDialogButton(
             onClick = onAcceptPrivacy,
             role = GlassDialogButtonRole.Primary,
