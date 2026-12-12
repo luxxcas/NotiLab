@@ -23,6 +23,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Row
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -33,6 +36,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -45,6 +53,7 @@ import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
+import com.luxxcas.notilab.R
 import com.luxxcas.notilab.app.AppState
 import com.luxxcas.notilab.notification.NotiLabNotificationListenerService
 import kotlinx.coroutines.Dispatchers
@@ -68,6 +77,7 @@ import top.yukonga.miuix.kmp.glass.GlassDropdownPreference
 import top.yukonga.miuix.kmp.glass.GlassIconButton
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.Download
+import top.yukonga.miuix.kmp.icon.symbol.ChevronForward
 import top.yukonga.miuix.kmp.icon.symbol.Close1
 import top.yukonga.miuix.kmp.icon.symbol.Close3
 import top.yukonga.miuix.kmp.icon.symbol.LikeSelected
@@ -122,6 +132,7 @@ fun SettingsScreen(
     var dialog by remember { mutableStateOf<Pair<String, String>?>(null) }
     var updateDialog by remember { mutableStateOf<Pair<String, String>?>(null) }
     var showRetentionPicker by remember { mutableStateOf(false) }
+    var showRewardSheet by remember { mutableStateOf(false) }
     var pendingExportRules by remember { mutableStateOf(true) }
     var pendingExportPlatforms by remember { mutableStateOf(true) }
     var pendingExportLogs by remember { mutableStateOf(false) }
@@ -130,7 +141,7 @@ fun SettingsScreen(
     var pendingImportCredentials by remember { mutableStateOf(false) }
     var pendingExportCredentials by remember { mutableStateOf(false) }
     var retentionDraft by remember(settings.logRetentionDays) { mutableIntStateOf(settings.logRetentionDays) }
-    var customDaysInput by remember(settings.logRetentionDays) { mutableStateOf(settings.logRetentionDays.toString()) }
+    var customDaysInput by remember { mutableStateOf("") }
 
     val versionName = remember {
         runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrDefault("未知").orEmpty()
@@ -347,6 +358,27 @@ fun SettingsScreen(
                     summary = "当前版本 $versionName · 点击检查",
                     onClick = { haptic(); checkUpdate() },
                 )
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable { haptic(); showRewardSheet = true }
+                        .padding(horizontal = 16.dp, vertical = 12.dp),
+                    verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(text = "给作者打Call", style = MiuixTheme.textStyles.body1)
+                        Text(
+                            text = buildAnnotatedString {
+                                append("Buy Me a ")
+                                withStyle(SpanStyle(textDecoration = TextDecoration.LineThrough)) { append("Coffee") }
+                                append(" Mixue")
+                            },
+                            style = MiuixTheme.textStyles.footnote1,
+                            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                        )
+                    }
+                    GlassSymbol(MiuixIcons.Symbol.ChevronForward, "查看赞赏码")
+                }
             }
         }
     }
@@ -361,7 +393,7 @@ fun SettingsScreen(
         endAction = {
             IconButton(onClick = {
                 haptic()
-                val days = customDaysInput.toIntOrNull()?.coerceIn(1, 3650)
+                val days = customDaysInput.toIntOrNull()?.coerceIn(1, 365)
                 if (days != null) {
                     retentionDraft = days
                     state.updateSettings { current -> current.copy(logRetentionDays = days) }
@@ -388,10 +420,30 @@ fun SettingsScreen(
             TextField(
                 value = customDaysInput,
                 onValueChange = { customDaysInput = it },
-                label = "请输入天数",
+                label = "请输入数值（天数：1-365）",
                 colors = appTextFieldColors(),
                 useLabelAsPlaceholder = true,
                 insideMargin = DpSize(16.dp, 14.dp),
+                modifier = Modifier.fillMaxWidth(),
+            )
+            Spacer(Modifier.height(64.dp))
+        }
+    }
+
+    GlassBottomSheet(
+        show = showRewardSheet,
+        onDismissRequest = { showRewardSheet = false },
+        backdrop = backdrop,
+        insideMargin = DpSize(0.dp, 0.dp),
+        title = "给作者打Call",
+    ) { padding ->
+        Column(
+            modifier = Modifier.padding(padding).padding(horizontal = 16.dp),
+            horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally,
+        ) {
+            Image(
+                painter = painterResource(R.drawable.author_reward_code),
+                contentDescription = "赞赏码",
                 modifier = Modifier.fillMaxWidth(),
             )
             Spacer(Modifier.height(64.dp))
@@ -458,6 +510,7 @@ fun SettingsScreen(
 }
 
 private const val PRIVACY_SUMMARY =
-    "NotiLab 只在本机读取通知，并按规则改写或转发。规则、记录和平台配置保存在本机，不会自动上传。\n\n" +
-        "本地改写无需联网。如果担心隐私，可以关闭本应用的联网权限继续使用本地功能；但关闭联网后无法转发通知。通知使用权也可在系统设置中随时关闭。\n\n" +
-        "导出平台配置会包含平台凭证。请不要把导出的文件分享给陌生人，以免凭证泄露。"
+    "NotiLab 只在本机读取通知，并按你设定的规则改写或转发。规则、记录和平台配置都保存在本机，不会自动上传。\n\n" +
+        "• 通知使用权可在系统设置中随时关闭。\n\n" +
+        "• 导出的平台配置包含平台凭证，请勿分享给陌生人，以免泄露。\n\n" +
+        "• 可以关闭本应用的联网权限，继续使用本地功能，但关闭后将无法使用转发功能。"

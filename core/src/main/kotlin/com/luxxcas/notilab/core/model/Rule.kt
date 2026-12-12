@@ -13,7 +13,7 @@ data class Rule(
     /** Empty means "all source apps" — there is no global app gate. */
     val sourcePackages: Set<String> = emptySet(),
     val condition: Condition = Condition.Always,
-    val actions: List<RuleAction> = listOf(RuleAction.Rewrite(), RuleAction.Silence),
+    val actions: List<RuleAction> = listOf(RuleAction.Silence),
     val priority: Int = 0,
     /** Platform ids selected by the user; forwarding happens only for these. */
     val forwardPlatforms: Set<String> = emptySet(),

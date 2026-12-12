@@ -390,6 +390,7 @@ fun RuleEditorScreen(
                             )
                         }
                         if (rewrite && !forwardOnly) {
+                            Spacer(Modifier.height(12.dp))
                             TextField(
                                 value = titleTemplate,
                                 onValueChange = { titleTemplate = it },
@@ -399,7 +400,7 @@ fun RuleEditorScreen(
                                 insideMargin = DpSize(16.dp, 14.dp),
                                 modifier = Modifier.fillMaxWidth(),
                             )
-                            Spacer(Modifier.height(8.dp))
+                            Spacer(Modifier.height(12.dp))
                             TextField(
                                 value = bodyTemplate,
                                 onValueChange = { bodyTemplate = it },

@@ -5,6 +5,7 @@
 package com.luxxcas.notilab.app.ui
 
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
@@ -47,7 +48,7 @@ import top.yukonga.miuix.kmp.icon.symbol.Desktop
 import top.yukonga.miuix.kmp.icon.symbol.MultiSelect
 import top.yukonga.miuix.kmp.icon.symbol.SelectAll
 import top.yukonga.miuix.kmp.icon.symbol.Settings
-import top.yukonga.miuix.kmp.icon.symbol.SimilarFilter
+import top.yukonga.miuix.kmp.icon.symbol.Filter
 import top.yukonga.miuix.kmp.symbol.toImageVector
 import top.yukonga.miuix.kmp.nav.core.NavDisplay
 import top.yukonga.miuix.kmp.nav.core.NavKey
@@ -182,7 +183,7 @@ private fun HomeScreen(
                                 GlassSymbol(MiuixIcons.Symbol.Add, "新建规则")
                             }
                             1 -> GlassIconButton(onClick = { haptic(); showLogFilter = true }) {
-                                GlassSymbol(MiuixIcons.Symbol.SimilarFilter, "筛选记录")
+                                GlassSymbol(MiuixIcons.Symbol.Filter, "筛选记录")
                             }
                         }
                     }
@@ -255,10 +256,16 @@ private fun HomeScreen(
         title = "隐私说明",
     ) {
         Text(
-            text = "NotiLab 只在本机读取通知，并按你设定的规则改写或转发。规则、记录和平台配置都保存在本机，不会自动上传。\n\n• 通知使用权可在系统设置中随时关闭。\n• 导出的平台配置包含平台凭证，请勿分享给陌生人，以免泄露。\n• 可以关闭本应用的联网权限，继续使用本地功能，但关闭后将无法使用转发功能。",
+            text = "NotiLab 只在本机读取通知，并按你设定的规则改写或转发。规则、记录和平台配置都保存在本机，不会自动上传。",
             style = MiuixTheme.textStyles.body2,
             textAlign = TextAlign.Start,
         )
+        Spacer(Modifier.height(16.dp))
+        PrivacyBullet("通知使用权可在系统设置中随时关闭。")
+        Spacer(Modifier.height(12.dp))
+        PrivacyBullet("导出的平台配置包含平台凭证，请勿分享给陌生人，以免泄露。")
+        Spacer(Modifier.height(12.dp))
+        PrivacyBullet("可以关闭本应用的联网权限，继续使用本地功能，但关闭后将无法使用转发功能。")
         GlassDialogButton(
             onClick = onAcceptPrivacy,
             role = GlassDialogButtonRole.Primary,

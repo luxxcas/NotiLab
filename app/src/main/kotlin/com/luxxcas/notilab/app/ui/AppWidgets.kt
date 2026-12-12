@@ -14,6 +14,7 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -21,6 +22,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -228,11 +230,10 @@ fun loadInstalledApps(context: Context): List<AppChoice> {
         .sortedBy { it.label }
 }
 
-/** 屏蔽 NumberPicker 自带的 TextHandleMove 振动，避免与外层的短促反馈重复或边界丢振。 */
-private object SilentHapticFeedback : HapticFeedback {
-    override fun performHapticFeedback(hapticFeedbackType: HapticFeedbackType) = Unit
-}
-
+/**
+ * 保留 NumberPicker 内置的逐格 TextHandleMove 振动（快拨时同频哒哒），
+ * 仅在边界/回拨等内置反馈缺失时补一次，避免丢振或重复。
+ */
 @Composable
 fun NumberPickerWithHaptics(
     value: Int,
@@ -241,17 +242,30 @@ fun NumberPickerWithHaptics(
     label: (Int) -> String,
     enabled: Boolean,
     modifier: Modifier = Modifier,
-    visibleItemCount: Int = 3,
+    visibleItemCount: Int = 5,
 ) {
-    val feedback = LocalHapticFeedback.current
+    val baseFeedback = LocalHapticFeedback.current
     var previousValue by remember { mutableIntStateOf(value) }
+    val lastBuiltInTick = remember { mutableLongStateOf(0L) }
+    val trackingFeedback = remember(baseFeedback, enabled, lastBuiltInTick) {
+        object : HapticFeedback {
+            override fun performHapticFeedback(hapticFeedbackType: HapticFeedbackType) {
+                if (hapticFeedbackType == HapticFeedbackType.TextHandleMove) {
+                    lastBuiltInTick.value = System.currentTimeMillis()
+                }
+                if (enabled) baseFeedback.performHapticFeedback(hapticFeedbackType)
+            }
+        }
+    }
     LaunchedEffect(value) {
         if (value != previousValue) {
             previousValue = value
-            if (enabled) feedback.performHapticFeedback(HapticFeedbackType.SegmentTick)
+            if (enabled && System.currentTimeMillis() - lastBuiltInTick.value > 350L) {
+                baseFeedback.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+            }
         }
     }
-    CompositionLocalProvider(LocalHapticFeedback provides SilentHapticFeedback) {
+    CompositionLocalProvider(LocalHapticFeedback provides trackingFeedback) {
         NumberPicker(
             value = value,
             onValueChange = onValueChange,
@@ -260,6 +274,18 @@ fun NumberPickerWithHaptics(
             visibleItemCount = visibleItemCount,
             modifier = modifier,
         )
+    }
+}
+
+@Composable
+fun PrivacyBullet(text: String) {
+    Row(modifier = Modifier.fillMaxWidth()) {
+        Text(
+            text = "•",
+            style = MiuixTheme.textStyles.body2,
+            modifier = Modifier.width(20.dp),
+        )
+        Text(text = text, style = MiuixTheme.textStyles.body2, modifier = Modifier.weight(1f))
     }
 }
 

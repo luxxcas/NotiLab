@@ -130,6 +130,7 @@ fun LogsScreen(
     var dateSelected by remember { mutableStateOf(false) }
     var aggregated by remember { mutableStateOf(false) }
     var expandedPackages by remember { mutableStateOf(setOf<String>()) }
+    var selectionResetKey by remember { mutableIntStateOf(0) }
 
     val oldest = remember(logs) {
         logs.filter { it.stage == "通知" }.minOfOrNull { it.at } ?: System.currentTimeMillis() - 7L * 24 * 60 * 60 * 1000
@@ -202,7 +203,10 @@ fun LogsScreen(
         modifier = Modifier
             .fillMaxWidth()
             .glassAmbient(backdrop)
-            .nestedScroll(scrollBehavior.nestedScrollConnection),
+            .nestedScroll(scrollBehavior.nestedScrollConnection)
+            .pointerInput(Unit) {
+                detectTapGestures(onTap = { selectionResetKey++ })
+            },
         contentPadding = PaddingValues(
             top = contentPadding.calculateTopPadding() + 12.dp,
             bottom = contentPadding.calculateBottomPadding() + 72.dp,
@@ -253,7 +257,6 @@ fun LogsScreen(
                 }
                 val expanded = entry.id in expandedIds
                 val grouped = aggregated && view.count > 1 && entry.packageName !in expandedPackages
-                var selectionResetKey by remember(entry.id) { mutableIntStateOf(0) }
                 var suppressSelectionHapticsUntil by remember(entry.id) { mutableLongStateOf(0L) }
                 val baseFeedback = LocalHapticFeedback.current
                 val selectionFeedback = remember(entry.id, baseFeedback) {
@@ -294,7 +297,7 @@ fun LogsScreen(
                             verticalAlignment = androidx.compose.ui.Alignment.Top,
                         ) {
                         appIcons[entry.packageName]?.let { icon ->
-                            Box(modifier = Modifier.size(37.dp)) {
+                            Box(modifier = Modifier.size(37.dp).align(androidx.compose.ui.Alignment.CenterVertically)) {
                                 AppIcon(icon, 37.dp)
                                 if (grouped) {
                                     Badge(
@@ -545,6 +548,7 @@ private fun DateRangeSheet(
     onConfirm: (Long, Long) -> Unit,
     onDismiss: () -> Unit,
 ) {
+    val currentYear = Calendar.getInstance().get(Calendar.YEAR)
     GlassBottomSheet(
         show = show,
         onDismissRequest = onDismiss,
@@ -572,14 +576,14 @@ private fun DateRangeSheet(
                 color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                 modifier = Modifier.padding(horizontal = 4.dp),
             )
-            DatePickers(startYear, onStartYear, startMonth, onStartMonth, startDay, onStartDay, hapticsEnabled)
+            DatePickers(startYear, onStartYear, startMonth, onStartMonth, startDay, onStartDay, hapticsEnabled, (currentYear - 5)..currentYear)
             Text(
                 text = "结束",
                 style = MiuixTheme.textStyles.footnote1,
                 color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                 modifier = Modifier.padding(horizontal = 4.dp),
             )
-            DatePickers(endYear, onEndYear, endMonth, onEndMonth, endDay, onEndDay, hapticsEnabled)
+            DatePickers(endYear, onEndYear, endMonth, onEndMonth, endDay, onEndDay, hapticsEnabled, (currentYear - 5)..currentYear)
             Spacer(Modifier.height(64.dp))
         }
     }
@@ -591,11 +595,12 @@ private fun DatePickers(
     month: Int, onMonth: (Int) -> Unit,
     day: Int, onDay: (Int) -> Unit,
     hapticsEnabled: Boolean,
+    yearRange: IntRange,
 ) {
     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-        NumberPickerWithHaptics(value = year, onValueChange = onYear, range = 2020..2035, label = { "$it" }, enabled = hapticsEnabled, modifier = Modifier.weight(1f))
-        NumberPickerWithHaptics(value = month, onValueChange = onMonth, range = 1..12, label = { "$it" }, enabled = hapticsEnabled, modifier = Modifier.weight(1f))
-        NumberPickerWithHaptics(value = day, onValueChange = onDay, range = 1..31, label = { "$it" }, enabled = hapticsEnabled, modifier = Modifier.weight(1f))
+        NumberPickerWithHaptics(value = year, onValueChange = onYear, range = yearRange, label = { "$it" }, enabled = hapticsEnabled, visibleItemCount = 3, modifier = Modifier.weight(1f))
+        NumberPickerWithHaptics(value = month, onValueChange = onMonth, range = 1..12, label = { "$it" }, enabled = hapticsEnabled, visibleItemCount = 3, modifier = Modifier.weight(1f))
+        NumberPickerWithHaptics(value = day, onValueChange = onDay, range = 1..31, label = { "$it" }, enabled = hapticsEnabled, visibleItemCount = 3, modifier = Modifier.weight(1f))
     }
 }
 

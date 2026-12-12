@@ -240,7 +240,7 @@ class AppState(
     companion object {
         fun newRule(): Rule = Rule(
             id = UUID.randomUUID().toString(),
-            name = "新规则",
+            name = "",
         )
     }
 }
