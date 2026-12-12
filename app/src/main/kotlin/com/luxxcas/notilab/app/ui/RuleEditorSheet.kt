@@ -268,17 +268,28 @@ fun RuleEditorScreen(
                 isContentScrolled = listState.canScrollBackward,
                 subtitle = "按三步完成配置",
                 backdrop = backdrop,
+                material = appBarGlassMaterial(),
                 scrollBehavior = scrollBehavior,
                 progressiveBlur = true,
                 navigationIcon = {
-                    GlassIconButton(onClick = onBack) { GlassSymbol(MiuixIcons.Symbol.Back, "返回") }
+                    GlassIconButton(
+                        onClick = onBack,
+                        backdrop = backdrop,
+                        surfaceAlpha = if (listState.canScrollBackward) 1f else 0f,
+                        fill = MiuixTheme.colorScheme.surfaceContainerHigh,
+                    ) { GlassSymbol(MiuixIcons.Symbol.Back, "返回") }
                 },
                 actions = {
-                    GlassIconButton(onClick = {
-                        haptic()
-                        state.saveRule(draft())
-                        onBack()
-                    }) { GlassSymbol(MiuixIcons.Symbol.Ok, "保存") }
+                    GlassIconButton(
+                        onClick = {
+                            haptic()
+                            state.saveRule(draft())
+                            onBack()
+                        },
+                        backdrop = backdrop,
+                        surfaceAlpha = if (listState.canScrollBackward) 1f else 0f,
+                        fill = MiuixTheme.colorScheme.surfaceContainerHigh,
+                    ) { GlassSymbol(MiuixIcons.Symbol.Ok, "保存") }
                 },
                 bottomContent = {
                     GlassTabRow(
