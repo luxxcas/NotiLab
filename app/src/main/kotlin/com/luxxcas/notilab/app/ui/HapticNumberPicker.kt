@@ -244,8 +244,14 @@ fun HapticNumberPicker(
         contentAlignment = Alignment.Center,
     ) {
         if (itemHeightPx > 0) {
+            // 惯性位移保留原始值用于逐格振动，但渲染必须 clamp，避免快速滑动时数字滑飞/空白。
+            val visualOffset = if (wrapAround) {
+                totalOffset
+            } else {
+                totalOffset.coerceIn(-currentIndex.toFloat(), (itemCount - 1 - currentIndex).toFloat())
+            }
             val roundedOffsetState = remember {
-                computedStateOf { totalOffset.fastRoundToInt() }
+                computedStateOf { visualOffset.fastRoundToInt() }
             }
             val roundedOffset by roundedOffsetState
             val selectedColor = colors.selectedTextColor(enabled)
@@ -266,7 +272,7 @@ fun HapticNumberPicker(
                     if (wrapAround || itemIndex in 0..<itemCount) {
                         val textColor = remember(i, halfSpan, selectedColor, unselectedColor) {
                             ColorProducer {
-                                val distanceFromCenter = i.toFloat() - (totalOffset - roundedOffsetState.value)
+                                val distanceFromCenter = i.toFloat() - (visualOffset - roundedOffsetState.value)
                                 val normalizedDistance = (abs(distanceFromCenter) / halfSpan).coerceIn(0f, 1f)
                                 Color(
                                     red = lerp(selectedColor.red, unselectedColor.red, normalizedDistance),
@@ -279,7 +285,7 @@ fun HapticNumberPicker(
 
                         val itemGraphicsModifier = remember(i, halfSpan) {
                             Modifier.graphicsLayer {
-                                val distanceFromCenter = i.toFloat() - (totalOffset - roundedOffsetState.value)
+                                val distanceFromCenter = i.toFloat() - (visualOffset - roundedOffsetState.value)
                                 val normalizedDistance = (abs(distanceFromCenter) / halfSpan).coerceIn(0f, 1f)
                                 this.alpha = (1f - normalizedDistance) * (1f - normalizedDistance * 0.5f)
                                 val scale = 1f - 0.2f * normalizedDistance

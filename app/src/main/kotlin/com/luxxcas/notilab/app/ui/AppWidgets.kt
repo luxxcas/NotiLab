@@ -362,7 +362,7 @@ fun AppPickerSheet(
                 modifier = Modifier.fillMaxWidth(),
             )
             Spacer(Modifier.height(12.dp))
-            GlassCard(colors = CardDefaults.defaultColors(color = Color.White)) {
+            GlassCard(colors = CardDefaults.defaultColors(color = MiuixTheme.colorScheme.surface)) {
                 SwitchPreferenceRow("显示系统应用", showSystem) { showSystem = it; haptic() }
                 LazyColumn(
                     modifier = Modifier.heightIn(max = 420.dp),

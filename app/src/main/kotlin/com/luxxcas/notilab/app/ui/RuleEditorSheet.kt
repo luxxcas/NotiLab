@@ -204,7 +204,7 @@ fun RuleEditorScreen(
     val categoryValue = categories.trim().lowercase()
     val categoryIndex = CATEGORY_OPTIONS.indexOfFirst { it.first == categoryValue }
     val categorySummary = if (useCustomCategory) {
-        if (customCategory.isBlank()) "自定义（点击输入类别）" else "自定义（${customCategory}）"
+        if (customCategory.isBlank()) "请输入类别，多个类别用英文逗号隔开" else "自定义（${customCategory}）"
     } else if (categoryIndex >= 0) {
         CATEGORY_OPTIONS[categoryIndex].second
     } else {
@@ -363,7 +363,7 @@ fun RuleEditorScreen(
                                 TextField(
                                     value = customCategory,
                                     onValueChange = { customCategory = it },
-                                    label = "请输入通知类别，多个类别用英文逗号隔开",
+                                    label = "请输入类别，多个类别用英文逗号隔开",
                                     colors = appTextFieldColors(),
                                     useLabelAsPlaceholder = true,
                                     insideMargin = DpSize(16.dp, 14.dp),
