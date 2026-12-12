@@ -22,6 +22,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextAlign
@@ -31,6 +32,7 @@ import com.luxxcas.notilab.app.AppState
 import com.luxxcas.notilab.core.model.ForwardPlatformInfo
 import com.luxxcas.notilab.core.model.ForwardPlatforms
 import com.luxxcas.notilab.core.model.PlatformForwardConfig
+import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.basic.Scaffold
@@ -139,6 +141,8 @@ fun ForwardingScreen(state: AppState, onBack: () -> Unit) {
         show = testResult != null,
         onDismissRequest = { testResult = null },
         backdrop = backdrop,
+        maxWidth = 1000.dp,
+        outsideMargin = DpSize(16.dp, 0.dp),
         title = "测试结果",
         summary = testResult.orEmpty(),
     ) {
@@ -179,20 +183,20 @@ private fun PlatformConfigSheet(
         backdrop = backdrop,
         insideMargin = DpSize(0.dp, 0.dp),
         title = info.name,
-        startAction = { IconButton(onClick = { haptic(); onDismiss() }) { GlassSymbol(MiuixIcons.Symbol.Close3, "关闭") } },
+        startAction = { IconButton(onClick = { haptic(); onDismiss() }) { GlassSymbol(MiuixIcons.Symbol.Close1, "关闭") } },
         endAction = {
             IconButton(onClick = {
                 haptic()
                 savePlatform(state, info, config, credentialInput, secretInput, targetInput)
                 onDismiss()
-            }) { GlassSymbol(MiuixIcons.Symbol.LikeSelected, "保存") }
+            }) { GlassSymbol(MiuixIcons.Symbol.Ok, "保存") }
         },
     ) { padding ->
         Column(
             modifier = Modifier.padding(padding).padding(horizontal = 16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            GlassCard {
+            GlassCard(colors = CardDefaults.defaultColors(color = Color.White)) {
                 SwitchPreference(
                     checked = config.enabled,
                     onCheckedChange = { checked -> haptic(); state.updatePlatform(info.id) { it.copy(enabled = checked) } },
@@ -203,8 +207,9 @@ private fun PlatformConfigSheet(
             TextField(
                 value = credentialInput,
                 onValueChange = { credentialInput = it },
-                label = if (info.credentialLabel.length > 8) "凭证" else info.credentialLabel,
+                label = "请输入 ${info.credentialLabel}",
                 colors = appTextFieldColors(),
+                useLabelAsPlaceholder = true,
                 insideMargin = DpSize(16.dp, 14.dp),
                 modifier = Modifier.fillMaxWidth(),
             )
@@ -218,8 +223,9 @@ private fun PlatformConfigSheet(
                 TextField(
                     value = secretInput,
                     onValueChange = { secretInput = it },
-                    label = "密钥",
+                    label = "请输入加签密钥（可选）",
                     colors = appTextFieldColors(),
+                    useLabelAsPlaceholder = true,
                     insideMargin = DpSize(16.dp, 14.dp),
                     modifier = Modifier.fillMaxWidth(),
                 )
@@ -228,8 +234,9 @@ private fun PlatformConfigSheet(
                 TextField(
                     value = targetInput,
                     onValueChange = { targetInput = it },
-                    label = label,
+                    label = "请输入 $label",
                     colors = appTextFieldColors(),
+                    useLabelAsPlaceholder = true,
                     insideMargin = DpSize(16.dp, 14.dp),
                     modifier = Modifier.fillMaxWidth(),
                 )
@@ -240,7 +247,7 @@ private fun PlatformConfigSheet(
                     modifier = Modifier.padding(horizontal = 4.dp),
                 )
             }
-            GlassCard {
+            GlassCard(colors = CardDefaults.defaultColors(color = Color.White)) {
                 if (info.modes.isNotEmpty()) {
                     GlassDropdownPreference(
                         items = info.modes.map { it.second },
@@ -258,7 +265,8 @@ private fun PlatformConfigSheet(
                     onSelectedIndexChange = { index -> haptic(); state.updatePlatform(info.id) { it.copy(contentType = info.contentTypes[index].first) } },
                 )
             }
-            TextButton(
+            Spacer(Modifier.height(20.dp))
+            PrimaryTextButton(
                 text = "保存并测试发送",
                 onClick = {
                     haptic()

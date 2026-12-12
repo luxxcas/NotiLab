@@ -62,7 +62,7 @@ import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.preference.SwitchPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
-private val MATCH_LABELS = listOf("标题", "正文", "标题/正文")
+private val MATCH_LABELS = listOf("仅标题", "仅正文", "标题或正文")
 private val MATCH_FIELDS = listOf(MatchField.TITLE, MatchField.TEXT, MatchField.ALL)
 private val LOGIC_LABELS = listOf("全部满足", "任一满足")
 private val CATEGORY_OPTIONS = listOf(
@@ -183,6 +183,11 @@ fun RuleEditorScreen(
                 )
             },
     )
+    val fieldMenu = DropdownEntry(
+        items = MATCH_LABELS.mapIndexed { index, label ->
+            DropdownItem(text = label, selected = index == fieldIndex, onClick = { haptic(); fieldIndex = index })
+        },
+    )
     val logicMenu = DropdownEntry(
         items = LOGIC_LABELS.mapIndexed { index, label ->
             DropdownItem(text = label, selected = index == logicIndex, onClick = { haptic(); logicIndex = index })
@@ -258,7 +263,7 @@ fun RuleEditorScreen(
                         haptic()
                         state.saveRule(draft())
                         onBack()
-                    }) { GlassSymbol(MiuixIcons.Symbol.LikeSelected, "保存") }
+                    }) { GlassSymbol(MiuixIcons.Symbol.Ok, "保存") }
                 },
                 bottomContent = {
                     GlassTabRow(
@@ -294,8 +299,9 @@ fun RuleEditorScreen(
                         TextField(
                             value = name,
                             onValueChange = { name = it },
-                            label = "名称",
+                            label = "请输入规则名称",
                             colors = appTextFieldColors(),
+                            useLabelAsPlaceholder = true,
                             insideMargin = DpSize(16.dp, 14.dp),
                             modifier = Modifier.fillMaxWidth(),
                         )
@@ -317,28 +323,18 @@ fun RuleEditorScreen(
                         TextField(
                             value = keywordInput,
                             onValueChange = { keywordInput = it },
-                            label = "关键词",
+                            label = "请输入关键词，多个词用英文逗号隔开",
                             colors = appTextFieldColors(),
+                            useLabelAsPlaceholder = true,
                             insideMargin = DpSize(16.dp, 14.dp),
                             modifier = Modifier.fillMaxWidth(),
                         )
                         Spacer(Modifier.height(8.dp))
-                        Row(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)) {
-                            MATCH_LABELS.forEachIndexed { index, label ->
-                                Button(
-                                    onClick = { haptic(); fieldIndex = index },
-                                    modifier = Modifier.weight(1f),
-                                    insideMargin = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
-                                    colors = if (fieldIndex == index) {
-                                        ButtonDefaults.buttonColorsPrimary()
-                                    } else {
-                                        ButtonDefaults.buttonColors()
-                                    },
-                                ) {
-                                    Text(text = label, style = MiuixTheme.textStyles.body2, maxLines = 1)
-                                }
-                            }
-                        }
+                        OverlayDropdownMenu(
+                            title = "匹配位置",
+                            summary = MATCH_LABELS[fieldIndex],
+                            entry = fieldMenu,
+                        )
                         MiuixGroup("更多条件") {
                             SwitchPreference(
                                 checked = caseSensitive,
@@ -397,8 +393,9 @@ fun RuleEditorScreen(
                             TextField(
                                 value = titleTemplate,
                                 onValueChange = { titleTemplate = it },
-                                label = "新标题",
+                                label = "请输入新标题，{{title}}=原标题",
                                 colors = appTextFieldColors(),
+                                useLabelAsPlaceholder = true,
                                 insideMargin = DpSize(16.dp, 14.dp),
                                 modifier = Modifier.fillMaxWidth(),
                             )
@@ -406,8 +403,9 @@ fun RuleEditorScreen(
                             TextField(
                                 value = bodyTemplate,
                                 onValueChange = { bodyTemplate = it },
-                                label = "新正文",
+                                label = "请输入新正文，{{body}}=原正文",
                                 colors = appTextFieldColors(),
+                                useLabelAsPlaceholder = true,
                                 insideMargin = DpSize(16.dp, 14.dp),
                                 modifier = Modifier.fillMaxWidth(),
                             )

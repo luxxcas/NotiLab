@@ -17,10 +17,13 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.selection.SelectionContainer
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.key
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -31,6 +34,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.hapticfeedback.HapticFeedback
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -46,6 +53,7 @@ import top.yukonga.miuix.kmp.basic.Badge
 import top.yukonga.miuix.kmp.basic.Button
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Card
+import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.Checkbox
 import top.yukonga.miuix.kmp.basic.HorizontalDivider
 import top.yukonga.miuix.kmp.basic.IconButton
@@ -245,11 +253,24 @@ fun LogsScreen(
                 }
                 val expanded = entry.id in expandedIds
                 val grouped = aggregated && view.count > 1 && entry.packageName !in expandedPackages
+                var selectionResetKey by remember(entry.id) { mutableIntStateOf(0) }
+                var suppressSelectionHapticsUntil by remember(entry.id) { mutableLongStateOf(0L) }
+                val baseFeedback = LocalHapticFeedback.current
+                val selectionFeedback = remember(entry.id, baseFeedback) {
+                    object : HapticFeedback {
+                        override fun performHapticFeedback(hapticFeedbackType: HapticFeedbackType) {
+                            if (hapticFeedbackType == HapticFeedbackType.TextHandleMove &&
+                                System.currentTimeMillis() < suppressSelectionHapticsUntil
+                            ) return
+                            baseFeedback.performHapticFeedback(hapticFeedbackType)
+                        }
+                    }
+                }
                 Card(
                     modifier = Modifier
                         .fillMaxWidth()
                         .weight(1f)
-                        .then(if (expanded) Modifier.heightIn(min = 100.dp) else Modifier.height(100.dp))
+                        .then(if (expanded) Modifier.heightIn(min = 78.dp) else Modifier.height(78.dp))
                         .animateContentSize(),
                     insideMargin = PaddingValues(horizontal = 12.dp, vertical = 12.dp),
                     onClick = {
@@ -261,19 +282,25 @@ fun LogsScreen(
                         }
                     },
                 ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                        verticalAlignment = androidx.compose.ui.Alignment.Top,
-                    ) {
+                    Box(Modifier.fillMaxWidth()) {
+                        Box(
+                            Modifier.matchParentSize().pointerInput(selectionResetKey) {
+                                detectTapGestures(onTap = { selectionResetKey++ })
+                            }
+                        )
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            verticalAlignment = androidx.compose.ui.Alignment.Top,
+                        ) {
                         appIcons[entry.packageName]?.let { icon ->
-                            Box(modifier = Modifier.size(44.dp)) {
-                                AppIcon(icon, 44.dp)
+                            Box(modifier = Modifier.size(37.dp)) {
+                                AppIcon(icon, 37.dp)
                                 if (grouped) {
                                     Badge(
                                         modifier = Modifier
                                             .align(androidx.compose.ui.Alignment.TopEnd)
-                                            .offset(x = 2.dp, y = (-2).dp),
+                                            .offset(x = 4.dp, y = (-4).dp),
                                         containerColor = MiuixTheme.colorScheme.primary,
                                         contentColor = Color.White,
                                     ) { Text(text = view.count.toString()) }
@@ -291,7 +318,7 @@ fun LogsScreen(
                                     style = MiuixTheme.textStyles.headline1,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis,
-                                    modifier = Modifier.weight(1f),
+                                    modifier = Modifier.weight(1f).height(20.dp),
                                 )
                                 Spacer(Modifier.width(8.dp))
                                 Text(
@@ -300,26 +327,37 @@ fun LogsScreen(
                                     color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                                 )
                             }
-                            Spacer(Modifier.height(4.dp))
                             val body = if (grouped) {
                                 "共 ${view.count} 条 · ${entry.title.orEmpty()}"
                             } else {
                                 entry.text.orEmpty()
                             }
-                            SelectionContainer {
-                                Text(
-                                    text = body.ifBlank { "无正文" },
-                                    style = MiuixTheme.textStyles.body2,
-                                    maxLines = if (expanded) Int.MAX_VALUE else 2,
-                                    overflow = TextOverflow.Ellipsis,
-                                    modifier = if (expanded) Modifier else Modifier.height(44.dp),
-                                )
+                            key(selectionResetKey) {
+                                CompositionLocalProvider(LocalHapticFeedback provides selectionFeedback) {
+                                    SelectionContainer {
+                                        Text(
+                                            text = body.ifBlank { "无正文" },
+                                            style = MiuixTheme.textStyles.body2,
+                                            maxLines = if (expanded) Int.MAX_VALUE else 2,
+                                            overflow = TextOverflow.Ellipsis,
+                                            modifier = Modifier
+                                                .pointerInput(entry.id) {
+                                                    detectTapGestures(onLongPress = {
+                                                        baseFeedback.performHapticFeedback(HapticFeedbackType.SegmentTick)
+                                                        suppressSelectionHapticsUntil = System.currentTimeMillis() + 400L
+                                                    })
+                                                }
+                                                .then(if (expanded) Modifier else Modifier.height(34.dp)),
+                                        )
+                                    }
+                                }
                             }
                         }
                     }
                 }
             }
         }
+    }
     }
 
     GlassBottomSheet(
@@ -328,11 +366,11 @@ fun LogsScreen(
         backdrop = backdrop,
         insideMargin = DpSize(0.dp, 0.dp),
         title = "筛选记录",
-        startAction = { IconButton(onClick = { haptic(); onShowFilterChange(false) }) { GlassSymbol(MiuixIcons.Symbol.Close3, "关闭") } },
-        endAction = { IconButton(onClick = { haptic(); onShowFilterChange(false) }) { GlassSymbol(MiuixIcons.Symbol.LikeSelected, "完成") } },
+        startAction = { IconButton(onClick = { haptic(); onShowFilterChange(false) }) { GlassSymbol(MiuixIcons.Symbol.Close1, "关闭") } },
+        endAction = { IconButton(onClick = { haptic(); onShowFilterChange(false) }) { GlassSymbol(MiuixIcons.Symbol.Ok, "完成") } },
     ) { padding ->
         Column(Modifier.padding(padding).padding(horizontal = 16.dp)) {
-            GlassCard {
+            GlassCard(colors = CardDefaults.defaultColors(color = Color.White)) {
                 ArrowPreference(
                     title = "按应用",
                     summary = appSummary,
@@ -350,7 +388,7 @@ fun LogsScreen(
                 )
             }
             Spacer(Modifier.height(12.dp))
-            GlassCard {
+            GlassCard(colors = CardDefaults.defaultColors(color = Color.White)) {
                 SwitchPreference(
                     title = "按应用聚合",
                     summary = "收拢同一应用的连续通知",
@@ -358,6 +396,7 @@ fun LogsScreen(
                     onCheckedChange = { haptic(); aggregated = it },
                 )
             }
+            Spacer(Modifier.height(12.dp))
             Button(
                 onClick = { haptic(); resetFilters() },
                 colors = ButtonDefaults.buttonColorsPrimary(),
@@ -453,15 +492,15 @@ private fun RulePickerSheet(
         backdrop = backdrop,
         insideMargin = DpSize(0.dp, 0.dp),
         title = "命中规则",
-        startAction = { GlassIconButton(onClick = { haptic(); onDismiss() }) { GlassSymbol(MiuixIcons.Symbol.Close3, "关闭") } },
+        startAction = { GlassIconButton(onClick = { haptic(); onDismiss() }) { GlassSymbol(MiuixIcons.Symbol.Close1, "关闭") } },
         endAction = {
             GlassIconButton(onClick = { haptic(); onSelectAll(draft, true); onDismiss() }) {
-                GlassSymbol(MiuixIcons.Symbol.LikeSelected, "确定")
+                GlassSymbol(MiuixIcons.Symbol.Ok, "确定")
             }
         },
     ) { padding ->
         Column(Modifier.padding(padding).padding(horizontal = 16.dp)) {
-            GlassCard {
+            GlassCard(colors = CardDefaults.defaultColors(color = Color.White)) {
                 LazyColumn(Modifier.heightIn(max = 420.dp)) {
                     items(rules, key = { it.id }) { rule ->
                         Row(
@@ -478,8 +517,8 @@ private fun RulePickerSheet(
                     }
                 }
             }
-            Spacer(Modifier.height(12.dp))
-            TextButton(
+            Spacer(Modifier.height(20.dp))
+            PrimaryTextButton(
                 text = if (allSelected) "取消全选" else "全选",
                 onClick = {
                     haptic()
@@ -512,7 +551,7 @@ private fun DateRangeSheet(
         backdrop = backdrop,
         insideMargin = DpSize(0.dp, 0.dp),
         title = "日期范围",
-        startAction = { IconButton(onClick = { haptic(); onDismiss() }) { GlassSymbol(MiuixIcons.Symbol.Close3, "关闭") } },
+        startAction = { IconButton(onClick = { haptic(); onDismiss() }) { GlassSymbol(MiuixIcons.Symbol.Close1, "关闭") } },
         endAction = {
             IconButton(onClick = {
                 haptic()
@@ -520,16 +559,27 @@ private fun DateRangeSheet(
                     dateMillis(startYear, startMonth, startDay, true),
                     dateMillis(endYear, endMonth, endDay, false),
                 )
-            }) { GlassSymbol(MiuixIcons.Symbol.LikeSelected, "确定") }
+            }) { GlassSymbol(MiuixIcons.Symbol.Ok, "确定") }
         },
     ) { padding ->
-        Column(Modifier.padding(padding).padding(horizontal = 16.dp)) {
-            GlassCard {
-                Text(text = "开始", style = MiuixTheme.textStyles.footnote1, color = MiuixTheme.colorScheme.onSurfaceVariantSummary)
-                DatePickers(startYear, onStartYear, startMonth, onStartMonth, startDay, onStartDay, hapticsEnabled)
-                Text(text = "结束", style = MiuixTheme.textStyles.footnote1, color = MiuixTheme.colorScheme.onSurfaceVariantSummary)
-                DatePickers(endYear, onEndYear, endMonth, onEndMonth, endDay, onEndDay, hapticsEnabled)
-            }
+        Column(
+            modifier = Modifier.padding(padding).padding(horizontal = 16.dp),
+            verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(12.dp),
+        ) {
+            Text(
+                text = "开始",
+                style = MiuixTheme.textStyles.footnote1,
+                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                modifier = Modifier.padding(horizontal = 4.dp),
+            )
+            DatePickers(startYear, onStartYear, startMonth, onStartMonth, startDay, onStartDay, hapticsEnabled)
+            Text(
+                text = "结束",
+                style = MiuixTheme.textStyles.footnote1,
+                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                modifier = Modifier.padding(horizontal = 4.dp),
+            )
+            DatePickers(endYear, onEndYear, endMonth, onEndMonth, endDay, onEndDay, hapticsEnabled)
             Spacer(Modifier.height(64.dp))
         }
     }
@@ -543,9 +593,9 @@ private fun DatePickers(
     hapticsEnabled: Boolean,
 ) {
     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-        NumberPickerWithHaptics(value = year, onValueChange = onYear, range = 2020..2035, label = { "$it" }, enabled = hapticsEnabled, modifier = Modifier.weight(1.2f))
-        NumberPickerWithHaptics(value = month, onValueChange = onMonth, range = 1..12, label = { "$it" }, enabled = hapticsEnabled, modifier = Modifier.weight(0.8f))
-        NumberPickerWithHaptics(value = day, onValueChange = onDay, range = 1..31, label = { "$it" }, enabled = hapticsEnabled, modifier = Modifier.weight(0.8f))
+        NumberPickerWithHaptics(value = year, onValueChange = onYear, range = 2020..2035, label = { "$it" }, enabled = hapticsEnabled, modifier = Modifier.weight(1f))
+        NumberPickerWithHaptics(value = month, onValueChange = onMonth, range = 1..12, label = { "$it" }, enabled = hapticsEnabled, modifier = Modifier.weight(1f))
+        NumberPickerWithHaptics(value = day, onValueChange = onDay, range = 1..31, label = { "$it" }, enabled = hapticsEnabled, modifier = Modifier.weight(1f))
     }
 }
 

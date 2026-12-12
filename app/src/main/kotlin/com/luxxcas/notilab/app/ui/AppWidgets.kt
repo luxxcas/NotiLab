@@ -63,6 +63,7 @@ import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Card
+import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.HorizontalDivider
 import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.NumberPicker
@@ -265,7 +266,7 @@ fun NumberPickerWithHaptics(
 @Composable
 fun appTextFieldColors() = TextFieldDefaults.textFieldColors(
     backgroundColor = Color.White,
-    labelColor = MiuixTheme.colorScheme.onSurface,
+    labelColor = MiuixTheme.colorScheme.onSurfaceVariantSummary,
 )
 
 @Composable
@@ -301,8 +302,8 @@ fun AppPickerSheet(
         backdrop = backdrop,
         insideMargin = DpSize(0.dp, 0.dp),
         title = title,
-        startAction = { GlassIconButton(onClick = { haptic(); onDismiss() }) { GlassSymbol(MiuixIcons.Symbol.Close3, "关闭") } },
-        endAction = { GlassIconButton(onClick = { haptic(); onConfirm(draft) }) { GlassSymbol(MiuixIcons.Symbol.LikeSelected, "确定") } },
+        startAction = { GlassIconButton(onClick = { haptic(); onDismiss() }) { GlassSymbol(MiuixIcons.Symbol.Close1, "关闭") } },
+        endAction = { GlassIconButton(onClick = { haptic(); onConfirm(draft) }) { GlassSymbol(MiuixIcons.Symbol.Ok, "确定") } },
     ) { padding ->
         Column(modifier = Modifier.padding(padding).padding(horizontal = 16.dp)) {
             InputField(
@@ -316,7 +317,7 @@ fun AppPickerSheet(
                 modifier = Modifier.fillMaxWidth(),
             )
             Spacer(Modifier.height(12.dp))
-            GlassCard {
+            GlassCard(colors = CardDefaults.defaultColors(color = Color.White)) {
                 SwitchPreferenceRow("显示系统应用", showSystem) { showSystem = it; haptic() }
                 LazyColumn(
                     modifier = Modifier.heightIn(max = 420.dp),
@@ -338,8 +339,8 @@ fun AppPickerSheet(
                     }
                 }
             }
-            Spacer(Modifier.height(12.dp))
-            TextButton(
+            Spacer(Modifier.height(20.dp))
+            PrimaryTextButton(
                 text = if (allSelected) "取消全选" else "全选",
                 onClick = {
                     haptic()

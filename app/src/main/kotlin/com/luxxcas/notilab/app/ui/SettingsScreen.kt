@@ -33,6 +33,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -50,6 +51,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
+import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.ScrollBehavior
 import top.yukonga.miuix.kmp.basic.NumberPicker
@@ -355,7 +357,7 @@ fun SettingsScreen(
         backdrop = backdrop,
         insideMargin = DpSize(0.dp, 0.dp),
         title = "通知记录保存时间",
-        startAction = { IconButton(onClick = { haptic(); showRetentionPicker = false }) { GlassSymbol(MiuixIcons.Symbol.Close3, "关闭") } },
+        startAction = { IconButton(onClick = { haptic(); showRetentionPicker = false }) { GlassSymbol(MiuixIcons.Symbol.Close1, "关闭") } },
         endAction = {
             IconButton(onClick = {
                 haptic()
@@ -365,32 +367,30 @@ fun SettingsScreen(
                     state.updateSettings { current -> current.copy(logRetentionDays = days) }
                 }
                 showRetentionPicker = false
-            }) { GlassSymbol(MiuixIcons.Symbol.LikeSelected, "确定") }
+            }) { GlassSymbol(MiuixIcons.Symbol.Ok, "确定") }
         },
     ) { padding ->
         Column(
             modifier = Modifier.padding(padding).padding(horizontal = 16.dp),
             verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(12.dp),
         ) {
-            GlassCard {
-                NumberPickerWithHaptics(
-                    value = retentionDraft,
-                    onValueChange = { value ->
-                        retentionDraft = value
-                        state.updateSettings { current -> current.copy(logRetentionDays = value) }
-                    },
-                    range = 1..30,
-                    label = { "$it 天" },
-                    enabled = settings.hapticEnabled,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-            }
+            NumberPickerWithHaptics(
+                value = retentionDraft,
+                onValueChange = { value ->
+                    retentionDraft = value
+                    state.updateSettings { current -> current.copy(logRetentionDays = value) }
+                },
+                range = 1..30,
+                label = { "$it 天" },
+                enabled = settings.hapticEnabled,
+                modifier = Modifier.fillMaxWidth(),
+            )
             TextField(
                 value = customDaysInput,
                 onValueChange = { customDaysInput = it },
-                label = "天数",
-                useLabelAsPlaceholder = false,
+                label = "请输入天数",
                 colors = appTextFieldColors(),
+                useLabelAsPlaceholder = true,
                 insideMargin = DpSize(16.dp, 14.dp),
                 modifier = Modifier.fillMaxWidth(),
             )
@@ -402,6 +402,8 @@ fun SettingsScreen(
         show = dialog != null,
         onDismissRequest = { dialog = null },
         backdrop = backdrop,
+        maxWidth = 1000.dp,
+        outsideMargin = DpSize(16.dp, 0.dp),
         title = dialog?.first.orEmpty(),
     ) {
         Text(
@@ -423,6 +425,8 @@ fun SettingsScreen(
         show = updateDialog != null,
         onDismissRequest = { updateDialog = null },
         backdrop = backdrop,
+        maxWidth = 1000.dp,
+        outsideMargin = DpSize(16.dp, 0.dp),
         title = "发现新版本 ${updateDialog?.first.orEmpty()}",
     ) {
         Text(
