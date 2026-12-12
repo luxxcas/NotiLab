@@ -188,6 +188,35 @@ class AppState(
         refreshLogs()
     }
 
+    /** 仅用于本地调试：写入若干历史通知，便于验证保存时间缩短的误删提示。 */
+    fun appendFakeHistoryLogsForDebug() {
+        val now = System.currentTimeMillis()
+        val samples = listOf(
+            1 to ("测试应用A" to "一天前的历史通知"),
+            2 to ("测试应用B" to "两天前的历史通知"),
+            4 to ("测试应用C" to "四天前的历史通知"),
+            7 to ("测试应用D" to "七天前的历史通知"),
+            10 to ("测试应用E" to "十天前的历史通知"),
+            15 to ("测试应用F" to "十五天前的历史通知"),
+        )
+        samples.forEach { (days, content) ->
+            val at = now - days * 24L * 60 * 60 * 1000
+            logRepository.append(
+                LogEntry(
+                    id = "debug-history-$days",
+                    at = at,
+                    time = java.time.Instant.ofEpochMilli(at).toString(),
+                    packageName = "com.luxxcas.notilab.debug",
+                    stage = "通知",
+                    detail = "",
+                    title = content.first,
+                    text = content.second,
+                ),
+            )
+        }
+        refreshLogs()
+    }
+
     fun clearLogs() {
         logRepository.clear()
         refreshLogs()

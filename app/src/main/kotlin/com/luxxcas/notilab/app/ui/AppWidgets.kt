@@ -347,12 +347,13 @@ fun AppPickerSheet(
         onDismissRequest = onDismiss,
         backdrop = backdrop,
         insideMargin = DpSize(16.dp, 0.dp),
-        progressiveBlur = false,
+        progressiveBlur = true,
         title = title,
         startAction = { IconButton(onClick = { haptic(); onDismiss() }) { GlassSymbol(MiuixIcons.Symbol.Close1, "关闭") } },
         endAction = { IconButton(onClick = { haptic(); onConfirm(draft) }) { GlassSymbol(MiuixIcons.Symbol.Ok, "确定") } },
     ) { padding ->
         Column(modifier = Modifier.padding(padding)) {
+            Spacer(Modifier.height(24.dp))
             InputField(
                 query = search,
                 onQueryChange = { search = it },

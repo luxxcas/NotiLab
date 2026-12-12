@@ -4,6 +4,7 @@
  */
 package com.luxxcas.notilab.app.ui
 
+import java.io.File
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -18,6 +19,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -75,6 +77,14 @@ private val TAB_ICONS = listOf(
 @Composable
 fun AppRoot(state: AppState) {
     val settings by state.settings.collectAsState()
+    val context = LocalContext.current
+    LaunchedEffect(Unit) {
+        val marker = File(context.filesDir, "seed_fake_history")
+        if (marker.exists()) {
+            marker.delete()
+            state.appendFakeHistoryLogsForDebug()
+        }
+    }
     NotiLabTheme(themeMode = settings.themeMode) {
         val backStack = rememberNavBackStack<Route>(Route.Home)
         val systemHaptic = LocalHapticFeedback.current

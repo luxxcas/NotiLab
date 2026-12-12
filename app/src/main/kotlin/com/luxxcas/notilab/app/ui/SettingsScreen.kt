@@ -429,7 +429,7 @@ fun SettingsScreen(
         title = "修改保存日期",
     ) {
         Text(
-            text = "检测该保存日期之前的历史通知记录，修改保存日期将会删除之前的历史通知记录，请慎重",
+            text = "检测到存在保存日期之前的历史通知记录，修改保存日期将会删除之前的历史通知记录，请慎重",
             style = MiuixTheme.textStyles.body2,
             textAlign = TextAlign.Start,
         )
