@@ -46,7 +46,6 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.luxxcas.notilab.app.AppState
 import com.luxxcas.notilab.core.model.LogEntry
@@ -254,7 +253,7 @@ fun LogsScreen(
                     text = appLabels[entry.packageName].orEmpty(),
                     style = MiuixTheme.textStyles.footnote1,
                     color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                    modifier = Modifier.padding(start = 4.dp, bottom = 2.dp),
+                    modifier = Modifier.padding(start = 12.dp, bottom = 2.dp),
                 )
             }
             Row(
@@ -352,7 +351,7 @@ fun LogsScreen(
                                     } else {
                                         entry.title.orEmpty().ifBlank { appLabels[entry.packageName].orEmpty() }
                                     },
-                                    style = MiuixTheme.textStyles.body1.copy(fontWeight = FontWeight.SemiBold),
+                                    style = MiuixTheme.textStyles.body1,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis,
                                     modifier = Modifier.weight(1f).height(18.dp),
