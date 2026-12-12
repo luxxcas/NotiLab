@@ -23,6 +23,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -230,10 +231,16 @@ fun loadInstalledApps(context: Context): List<AppChoice> {
         .sortedBy { it.label }
 }
 
-/**
- * 保留 NumberPicker 内置的逐格 TextHandleMove 振动（快拨时同频哒哒），
- * 仅在边界/回拨等内置反馈缺失时补一次，避免丢振或重复。
- */
+/** 全局关闭振动时使用的空实现。 */
+object NoOpHapticFeedback : HapticFeedback {
+    override fun performHapticFeedback(hapticFeedbackType: HapticFeedbackType) = Unit
+}
+
+/** 绕过应用振动开关的系统原始反馈，仅用于开关本身由关到开的一次确认。 */
+val LocalSystemHapticFeedback = staticCompositionLocalOf<HapticFeedback> {
+    error("LocalSystemHapticFeedback not provided")
+}
+
 @Composable
 fun NumberPickerWithHaptics(
     value: Int,
@@ -244,37 +251,15 @@ fun NumberPickerWithHaptics(
     modifier: Modifier = Modifier,
     visibleItemCount: Int = 5,
 ) {
-    val baseFeedback = LocalHapticFeedback.current
-    var previousValue by remember { mutableIntStateOf(value) }
-    val lastBuiltInTick = remember { mutableLongStateOf(0L) }
-    val trackingFeedback = remember(baseFeedback, enabled, lastBuiltInTick) {
-        object : HapticFeedback {
-            override fun performHapticFeedback(hapticFeedbackType: HapticFeedbackType) {
-                if (hapticFeedbackType == HapticFeedbackType.TextHandleMove) {
-                    lastBuiltInTick.value = System.currentTimeMillis()
-                }
-                if (enabled) baseFeedback.performHapticFeedback(hapticFeedbackType)
-            }
-        }
-    }
-    LaunchedEffect(value) {
-        if (value != previousValue) {
-            previousValue = value
-            if (enabled && System.currentTimeMillis() - lastBuiltInTick.value > 350L) {
-                baseFeedback.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-            }
-        }
-    }
-    CompositionLocalProvider(LocalHapticFeedback provides trackingFeedback) {
-        NumberPicker(
-            value = value,
-            onValueChange = onValueChange,
-            range = range,
-            label = label,
-            visibleItemCount = visibleItemCount,
-            modifier = modifier,
-        )
-    }
+    HapticNumberPicker(
+        value = value,
+        onValueChange = onValueChange,
+        range = range,
+        label = label,
+        enabled = enabled,
+        visibleItemCount = visibleItemCount,
+        modifier = modifier,
+    )
 }
 
 @Composable
@@ -339,7 +324,7 @@ fun AppPickerSheet(
                 expanded = false,
                 onExpandedChange = {},
                 label = "搜索应用",
-                color = MiuixTheme.colorScheme.surfaceContainerHighest,
+                color = MiuixTheme.colorScheme.surfaceVariant,
                 modifier = Modifier.fillMaxWidth(),
             )
             Spacer(Modifier.height(12.dp))
@@ -351,7 +336,7 @@ fun AppPickerSheet(
                 ) {
                     items(items = filtered, key = { it.packageName }) { app ->
                         Row(
-                            modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
                             horizontalArrangement = Arrangement.spacedBy(16.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {

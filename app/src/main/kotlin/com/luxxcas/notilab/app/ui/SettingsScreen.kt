@@ -42,6 +42,7 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -118,6 +119,7 @@ fun SettingsScreen(
     val listenerConnected by state.listenerConnected.collectAsState()
     val forwarding by state.forwarding.collectAsState()
     val haptic = rememberActionHaptics(settings.hapticEnabled)
+    val systemHaptic = LocalSystemHapticFeedback.current
 
     var lifecycleTick by remember { mutableIntStateOf(0) }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { lifecycleTick++ }
@@ -133,6 +135,7 @@ fun SettingsScreen(
     var updateDialog by remember { mutableStateOf<Pair<String, String>?>(null) }
     var showRetentionPicker by remember { mutableStateOf(false) }
     var showRewardSheet by remember { mutableStateOf(false) }
+    var showOpenHomeDialog by remember { mutableStateOf(false) }
     var pendingExportRules by remember { mutableStateOf(true) }
     var pendingExportPlatforms by remember { mutableStateOf(true) }
     var pendingExportLogs by remember { mutableStateOf(false) }
@@ -245,7 +248,7 @@ fun SettingsScreen(
                 )
                 ArrowPreference(
                     title = "后台运行",
-                    summary = "接收不稳定时，请允许自启动与后台运行",
+                    summary = "允许自启、省电策略无限制，能让软件更稳定",
                     onClick = {
                         haptic()
                         context.startActivity(
@@ -269,7 +272,10 @@ fun SettingsScreen(
                 )
                 SwitchPreference(
                     checked = settings.hapticEnabled,
-                    onCheckedChange = { checked -> haptic(); state.updateSettings { it.copy(hapticEnabled = checked) } },
+                    onCheckedChange = { checked ->
+                        state.updateSettings { it.copy(hapticEnabled = checked) }
+                        if (checked) systemHaptic.performHapticFeedback(HapticFeedbackType.ToggleOn)
+                    },
                     title = "操作振动反馈",
                     summary = "点击、切换与确认时提供短促振动",
                 )
@@ -345,13 +351,7 @@ fun SettingsScreen(
                 ArrowPreference(
                     title = "项目主页",
                     summary = "github.com/luxxcas/NotiLab",
-                    onClick = {
-                        haptic()
-                        context.startActivity(
-                            Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/luxxcas/NotiLab"))
-                                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
-                        )
-                    },
+                    onClick = { haptic(); showOpenHomeDialog = true },
                 )
                 ArrowPreference(
                     title = "检查更新",
@@ -430,15 +430,17 @@ fun SettingsScreen(
         }
     }
 
-    GlassBottomSheet(
+    GlassDialog(
         show = showRewardSheet,
         onDismissRequest = { showRewardSheet = false },
         backdrop = backdrop,
-        insideMargin = DpSize(0.dp, 0.dp),
+        largeScreen = true,
+        maxWidth = 1000.dp,
+        outsideMargin = DpSize(16.dp, 0.dp),
         title = "给作者打Call",
-    ) { padding ->
+    ) {
         Column(
-            modifier = Modifier.padding(padding).padding(horizontal = 16.dp),
+            modifier = Modifier.padding(horizontal = 16.dp),
             horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally,
         ) {
             Image(
@@ -447,6 +449,42 @@ fun SettingsScreen(
                 modifier = Modifier.fillMaxWidth(),
             )
             Spacer(Modifier.height(64.dp))
+        }
+    }
+
+    GlassDialog(
+        show = showOpenHomeDialog,
+        onDismissRequest = { showOpenHomeDialog = false },
+        backdrop = backdrop,
+        maxWidth = 1000.dp,
+        outsideMargin = DpSize(16.dp, 0.dp),
+        title = "打开项目主页",
+    ) {
+        Text(
+            text = "将在浏览器中打开 github.com/luxxcas/NotiLab，是否继续？",
+            style = MiuixTheme.textStyles.body2,
+            textAlign = TextAlign.Start,
+        )
+        Spacer(Modifier.height(12.dp))
+        GlassDialogButton(
+            onClick = {
+                context.startActivity(
+                    Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/luxxcas/NotiLab"))
+                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                )
+                showOpenHomeDialog = false
+            },
+            role = GlassDialogButtonRole.Primary,
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Text(text = "打开浏览器", style = MiuixTheme.textStyles.button)
+        }
+        Spacer(Modifier.height(8.dp))
+        GlassDialogButton(
+            onClick = { showOpenHomeDialog = false },
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Text(text = "取消", style = MiuixTheme.textStyles.button)
         }
     }
 

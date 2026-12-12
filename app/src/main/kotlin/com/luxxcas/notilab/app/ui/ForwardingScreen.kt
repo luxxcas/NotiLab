@@ -65,6 +65,7 @@ fun ForwardingScreen(state: AppState, onBack: () -> Unit) {
     val forwarding by state.forwarding.collectAsState()
     val context = LocalContext.current
     var selectedPlatform by remember { mutableStateOf<ForwardPlatformInfo?>(null) }
+    var showPlatformSheet by remember { mutableStateOf(false) }
     var testResult by remember { mutableStateOf<String?>(null) }
     val scrollBehavior = MiuixScrollBehavior()
     val listState = rememberLazyListState()
@@ -112,7 +113,7 @@ fun ForwardingScreen(state: AppState, onBack: () -> Unit) {
                         ArrowPreference(
                             title = info.name,
                             summary = if (configured) "已配置" else "点击配置",
-                            onClick = { selectedPlatform = info },
+                            onClick = { selectedPlatform = info; showPlatformSheet = true },
                         )
                     }
                 }
@@ -127,11 +128,12 @@ fun ForwardingScreen(state: AppState, onBack: () -> Unit) {
             }
         }
         PlatformConfigSheet(
-            show = platform != null,
+            show = showPlatformSheet,
             backdrop = backdrop,
             state = state,
             info = platform ?: ForwardPlatforms.all.first(),
-            onDismiss = { selectedPlatform = null },
+            onDismiss = { showPlatformSheet = false },
+            onDismissFinished = { selectedPlatform = null },
             onTestResult = { testResult = it },
         )
         }
@@ -163,6 +165,7 @@ private fun PlatformConfigSheet(
     state: AppState,
     info: ForwardPlatformInfo,
     onDismiss: () -> Unit,
+    onDismissFinished: () -> Unit,
     onTestResult: (String) -> Unit,
 ) {
     val context = LocalContext.current
@@ -180,6 +183,7 @@ private fun PlatformConfigSheet(
     GlassBottomSheet(
         show = show,
         onDismissRequest = onDismiss,
+        onDismissFinished = onDismissFinished,
         backdrop = backdrop,
         insideMargin = DpSize(0.dp, 0.dp),
         title = info.name,
@@ -267,11 +271,19 @@ private fun PlatformConfigSheet(
             }
             Spacer(Modifier.height(20.dp))
             PrimaryTextButton(
-                text = "保存并测试发送",
+                text = "测试发送",
                 onClick = {
                     haptic()
+                    // 仅用当前输入临时试发，回调后恢复原配置；真正的保存由右上角“√”完成。
+                    val previousCredential = state.credential(info.id, info.credentialField)
+                    val previousSecret = info.secretField?.let { state.credential(info.id, it) }
+                    val previousTarget = config.target
+                    val previousEnabled = config.enabled
                     savePlatform(state, info, config, credentialInput, secretInput, targetInput)
                     state.testForwarding(info.id) { results ->
+                        state.setCredential(info.id, info.credentialField, previousCredential)
+                        info.secretField?.let { state.setCredential(info.id, it, previousSecret.orEmpty()) }
+                        state.updatePlatform(info.id) { it.copy(target = previousTarget, enabled = previousEnabled) }
                         onTestResult(results.joinToString("\n") { it.detail })
                     }
                 },

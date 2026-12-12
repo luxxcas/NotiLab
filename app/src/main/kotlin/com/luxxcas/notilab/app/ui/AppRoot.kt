@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -76,6 +77,14 @@ fun AppRoot(state: AppState) {
     val settings by state.settings.collectAsState()
     NotiLabTheme(themeMode = settings.themeMode) {
         val backStack = rememberNavBackStack<Route>(Route.Home)
+        val systemHaptic = LocalHapticFeedback.current
+        val appHaptic = remember(settings.hapticEnabled, systemHaptic) {
+            if (settings.hapticEnabled) systemHaptic else NoOpHapticFeedback
+        }
+        CompositionLocalProvider(
+            LocalSystemHapticFeedback provides systemHaptic,
+            LocalHapticFeedback provides appHaptic,
+        ) {
         NavDisplay(
             backStack = backStack,
             onBack = { backStack.removeLastOrNull() },
@@ -106,6 +115,7 @@ fun AppRoot(state: AppState) {
                     onBack = { backStack.removeLastOrNull() },
                 )
             }
+        }
         }
     }
 }

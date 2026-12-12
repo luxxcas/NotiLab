@@ -23,6 +23,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
@@ -38,6 +39,7 @@ import com.luxxcas.notilab.notification.NotificationChannelManager
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import top.yukonga.miuix.kmp.basic.Button
+import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.DropdownEntry
 import top.yukonga.miuix.kmp.basic.DropdownItem
@@ -46,6 +48,7 @@ import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.blur.LayerBackdrop
 import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
+import top.yukonga.miuix.kmp.glass.GlassCard
 import top.yukonga.miuix.kmp.glass.GlassIconButton
 import top.yukonga.miuix.kmp.glass.GlassTabRow
 import top.yukonga.miuix.kmp.glass.GlassTopAppBar
@@ -135,6 +138,11 @@ fun RuleEditorScreen(
     var fieldIndex by remember(ruleId) { mutableIntStateOf(form.fieldIndex) }
     var caseSensitive by remember(ruleId) { mutableStateOf(form.caseSensitive) }
     var categories by remember(ruleId) { mutableStateOf(form.categories) }
+    val initialCategoryCustom = remember(ruleId) {
+        form.categories.isNotBlank() && CATEGORY_OPTIONS.none { it.first == form.categories.trim().lowercase() }
+    }
+    var useCustomCategory by remember(ruleId) { mutableStateOf(initialCategoryCustom) }
+    var customCategory by remember(ruleId) { mutableStateOf(if (initialCategoryCustom) form.categories else "") }
     var logicIndex by remember(ruleId) { mutableIntStateOf(form.logicIndex) }
     var sources by remember(ruleId) { mutableStateOf(initial.sourcePackages) }
     var suppress by remember(ruleId) { mutableStateOf(initial.actions.any { it is RuleAction.Suppress }) }
@@ -195,12 +203,20 @@ fun RuleEditorScreen(
     )
     val categoryValue = categories.trim().lowercase()
     val categoryIndex = CATEGORY_OPTIONS.indexOfFirst { it.first == categoryValue }
-    val categorySummary = if (categoryIndex >= 0) CATEGORY_OPTIONS[categoryIndex].second else "自定义（${categories}）"
+    val categorySummary = if (useCustomCategory) {
+        if (customCategory.isBlank()) "自定义（点击输入类别）" else "自定义（${customCategory}）"
+    } else if (categoryIndex >= 0) {
+        CATEGORY_OPTIONS[categoryIndex].second
+    } else {
+        "不限"
+    }
     val categoryMenu = DropdownEntry(
         items = CATEGORY_OPTIONS.mapIndexed { index, (_, label) ->
-            DropdownItem(text = label, selected = index == categoryIndex, onClick = { haptic(); categories = CATEGORY_OPTIONS[index].first })
+            DropdownItem(text = label, selected = !useCustomCategory && index == categoryIndex, onClick = {
+                haptic(); useCustomCategory = false; categories = CATEGORY_OPTIONS[index].first
+            })
         } + listOf(
-            DropdownItem(text = "自定义（保留原值）", selected = categoryIndex < 0, onClick = {}),
+            DropdownItem(text = "自定义（手动输入类别）", selected = useCustomCategory, onClick = { haptic(); useCustomCategory = true }),
         ),
     )
     val priorityMenu = DropdownEntry(
@@ -212,7 +228,7 @@ fun RuleEditorScreen(
     fun draft(): Rule {
         val parts = buildList<Condition> {
             keywords.forEach { add(Condition.Keyword(it, MATCH_FIELDS[fieldIndex], caseSensitive)) }
-            categories.split(',', '，').map { it.trim() }.filter { it.isNotEmpty() }.toSet()
+            (if (useCustomCategory) customCategory else categories).split(',', '，').map { it.trim() }.filter { it.isNotEmpty() }.toSet()
                 .let { if (it.isNotEmpty()) add(Condition.Category(it)) }
         }
         val condition = when {
@@ -330,11 +346,13 @@ fun RuleEditorScreen(
                             modifier = Modifier.fillMaxWidth(),
                         )
                         Spacer(Modifier.height(8.dp))
-                        OverlayDropdownMenu(
-                            title = "匹配位置",
-                            summary = MATCH_LABELS[fieldIndex],
-                            entry = fieldMenu,
-                        )
+                        GlassCard(colors = CardDefaults.defaultColors(color = Color.White)) {
+                            OverlayDropdownMenu(
+                                title = "匹配位置",
+                                summary = MATCH_LABELS[fieldIndex],
+                                entry = fieldMenu,
+                            )
+                        }
                         MiuixGroup("更多条件") {
                             SwitchPreference(
                                 checked = caseSensitive,
@@ -351,6 +369,17 @@ fun RuleEditorScreen(
                                 summary = categorySummary,
                                 entry = categoryMenu,
                             )
+                            if (useCustomCategory) {
+                                TextField(
+                                    value = customCategory,
+                                    onValueChange = { customCategory = it },
+                                    label = "请输入通知类别，多个类别用英文逗号隔开",
+                                    colors = appTextFieldColors(),
+                                    useLabelAsPlaceholder = true,
+                                    insideMargin = DpSize(16.dp, 14.dp),
+                                    modifier = Modifier.fillMaxWidth(),
+                                )
+                            }
                             OverlayDropdownMenu(
                                 title = "优先级（数字越小越优先）",
                                 summary = (priority.toIntOrNull() ?: 0).toString(),

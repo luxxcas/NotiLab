@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
@@ -257,6 +258,15 @@ fun LogsScreen(
                 }
                 val expanded = entry.id in expandedIds
                 val grouped = aggregated && view.count > 1 && entry.packageName !in expandedPackages
+                var bodyOverflows by remember(entry.id) { mutableStateOf(false) }
+                fun toggleExpand() {
+                    haptic()
+                    if (grouped) {
+                        expandedPackages = expandedPackages + entry.packageName
+                    } else if (bodyOverflows || expanded) {
+                        expandedIds = if (expanded) expandedIds - entry.id else expandedIds + entry.id
+                    }
+                }
                 var suppressSelectionHapticsUntil by remember(entry.id) { mutableLongStateOf(0L) }
                 val baseFeedback = LocalHapticFeedback.current
                 val selectionFeedback = remember(entry.id, baseFeedback) {
@@ -273,22 +283,13 @@ fun LogsScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .weight(1f)
-                        .then(if (expanded) Modifier.heightIn(min = 78.dp) else Modifier.height(78.dp))
                         .animateContentSize(),
                     insideMargin = PaddingValues(horizontal = 12.dp, vertical = 12.dp),
-                    onClick = {
-                        haptic()
-                        if (grouped) {
-                            expandedPackages = expandedPackages + entry.packageName
-                        } else {
-                            expandedIds = if (expanded) expandedIds - entry.id else expandedIds + entry.id
-                        }
-                    },
                 ) {
                     Box(Modifier.fillMaxWidth()) {
                         Box(
                             Modifier.matchParentSize().pointerInput(selectionResetKey) {
-                                detectTapGestures(onTap = { selectionResetKey++ })
+                                detectTapGestures(onTap = { selectionResetKey++; toggleExpand() })
                             }
                         )
                         Row(
@@ -297,7 +298,14 @@ fun LogsScreen(
                             verticalAlignment = androidx.compose.ui.Alignment.Top,
                         ) {
                         appIcons[entry.packageName]?.let { icon ->
-                            Box(modifier = Modifier.size(37.dp).align(androidx.compose.ui.Alignment.CenterVertically)) {
+                            Box(modifier = Modifier
+                                .size(37.dp)
+                                .align(androidx.compose.ui.Alignment.CenterVertically)
+                                .clickable {
+                                    haptic()
+                                    aggregated = !aggregated
+                                    if (!aggregated) expandedPackages = emptySet()
+                                }) {
                                 AppIcon(icon, 37.dp)
                                 if (grouped) {
                                     Badge(
@@ -343,12 +351,19 @@ fun LogsScreen(
                                             style = MiuixTheme.textStyles.body2,
                                             maxLines = if (expanded) Int.MAX_VALUE else 2,
                                             overflow = TextOverflow.Ellipsis,
+                                            onTextLayout = { result ->
+                                                bodyOverflows = result.lineCount > 2 ||
+                                                    (result.lineCount == 2 && result.getLineEnd(1, true) < body.length)
+                                            },
                                             modifier = Modifier
-                                                .pointerInput(entry.id) {
-                                                    detectTapGestures(onLongPress = {
-                                                        baseFeedback.performHapticFeedback(HapticFeedbackType.SegmentTick)
-                                                        suppressSelectionHapticsUntil = System.currentTimeMillis() + 400L
-                                                    })
+                                                .pointerInput(entry.id, expanded) {
+                                                    detectTapGestures(
+                                                        onTap = { toggleExpand() },
+                                                        onLongPress = {
+                                                            baseFeedback.performHapticFeedback(HapticFeedbackType.SegmentTick)
+                                                            suppressSelectionHapticsUntil = System.currentTimeMillis() + 400L
+                                                        },
+                                                    )
                                                 }
                                                 .then(if (expanded) Modifier else Modifier.height(34.dp)),
                                         )
@@ -394,7 +409,7 @@ fun LogsScreen(
             GlassCard(colors = CardDefaults.defaultColors(color = Color.White)) {
                 SwitchPreference(
                     title = "按应用聚合",
-                    summary = "收拢同一应用的连续通知",
+                    summary = "点击应用图标可聚合应用通知",
                     checked = aggregated,
                     onCheckedChange = { haptic(); aggregated = it },
                 )
@@ -507,7 +522,7 @@ private fun RulePickerSheet(
                 LazyColumn(Modifier.heightIn(max = 420.dp)) {
                     items(rules, key = { it.id }) { rule ->
                         Row(
-                            modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
                             horizontalArrangement = Arrangement.spacedBy(16.dp),
                             verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
                         ) {
