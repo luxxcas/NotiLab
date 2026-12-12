@@ -174,18 +174,22 @@ fun LogsScreen(
 
     data class LogView(val entry: LogEntry, val count: Int, val expandedHeader: Boolean = false)
 
+    data class AppGroup(val packageName: String, val items: List<LogEntry>)
+
     val views = if (aggregated) {
+        // 先按应用分组排序，再把展开应用的条目整体展开，避免同数字的其他应用插到列表中间。
         visible.groupBy { it.packageName }
-            .flatMap { (_, items) ->
-                if (items.first().packageName in expandedPackages) {
-                    items.mapIndexed { index, item -> LogView(item, items.size, index == 0) }
+            .map { (packageName, items) -> AppGroup(packageName, items.sortedByDescending { it.at }) }
+            .sortedWith(compareByDescending<AppGroup> { it.items.size }.thenByDescending { it.items.first().at })
+            .flatMap { group ->
+                if (group.packageName in expandedPackages) {
+                    group.items.mapIndexed { index, item -> LogView(item, group.items.size, index == 0) }
                 } else {
-                    listOf(LogView(items.first(), items.size))
+                    listOf(LogView(group.items.first(), group.items.size))
                 }
             }
-            .sortedWith(compareByDescending<LogView> { it.count }.thenByDescending { it.entry.at })
     } else {
-        visible.map { LogView(it, 1) }
+        visible.sortedByDescending { it.at }.map { LogView(it, 1) }
     }
 
     fun resetFilters() {
