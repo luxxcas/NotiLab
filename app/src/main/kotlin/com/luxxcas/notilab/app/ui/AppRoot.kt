@@ -80,9 +80,16 @@ fun AppRoot(state: AppState) {
     val context = LocalContext.current
     LaunchedEffect(Unit) {
         val marker = File(context.filesDir, "seed_fake_history")
-        if (marker.exists()) {
-            marker.delete()
-            state.appendFakeHistoryLogsForDebug()
+        val v2Marker = File(context.filesDir, "seed_fake_history_v2")
+        when {
+            v2Marker.exists() -> {
+                v2Marker.delete()
+                state.prepareFakeHistoryTest()
+            }
+            marker.exists() -> {
+                marker.delete()
+                state.appendFakeHistoryLogsForDebug()
+            }
         }
     }
     NotiLabTheme(themeMode = settings.themeMode) {

@@ -268,7 +268,6 @@ fun RuleEditorScreen(
                 isContentScrolled = listState.canScrollBackward,
                 subtitle = "按三步完成配置",
                 backdrop = backdrop,
-                material = appBarGlassMaterial(),
                 scrollBehavior = scrollBehavior,
                 progressiveBlur = true,
                 navigationIcon = {

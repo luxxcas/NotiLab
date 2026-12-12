@@ -188,6 +188,12 @@ class AppState(
         refreshLogs()
     }
 
+    /** 仅用于本地调试：先把保存期调到 30 天，再写入历史通知，避免启动时被 1 天策略清掉。 */
+    fun prepareFakeHistoryTest() {
+        updateSettings { current -> current.copy(logRetentionDays = 30) }
+        appendFakeHistoryLogsForDebug()
+    }
+
     /** 仅用于本地调试：写入若干历史通知，便于验证保存时间缩短的误删提示。 */
     fun appendFakeHistoryLogsForDebug() {
         val now = System.currentTimeMillis()
