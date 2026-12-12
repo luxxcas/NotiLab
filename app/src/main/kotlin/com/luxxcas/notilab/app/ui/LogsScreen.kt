@@ -46,6 +46,7 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.luxxcas.notilab.app.AppState
 import com.luxxcas.notilab.core.model.LogEntry
@@ -351,7 +352,7 @@ fun LogsScreen(
                                     } else {
                                         entry.title.orEmpty().ifBlank { appLabels[entry.packageName].orEmpty() }
                                     },
-                                    style = MiuixTheme.textStyles.body1,
+                                    style = MiuixTheme.textStyles.body1.copy(fontWeight = FontWeight.Medium),
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis,
                                     modifier = Modifier.weight(1f).height(18.dp),
@@ -365,7 +366,7 @@ fun LogsScreen(
                             }
                             Spacer(Modifier.height(6.dp))
                             val body = if (grouped) {
-                                "共 ${view.count} 条 · ${entry.title.orEmpty()}"
+                                entry.text.orEmpty().ifBlank { entry.title.orEmpty() }
                             } else {
                                 entry.text.orEmpty()
                             }

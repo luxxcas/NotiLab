@@ -347,7 +347,7 @@ fun AppPickerSheet(
         onDismissRequest = onDismiss,
         backdrop = backdrop,
         insideMargin = DpSize(16.dp, 0.dp),
-        progressiveBlur = true,
+        progressiveBlur = false,
         title = title,
         startAction = { IconButton(onClick = { haptic(); onDismiss() }) { GlassSymbol(MiuixIcons.Symbol.Close1, "关闭") } },
         endAction = { IconButton(onClick = { haptic(); onConfirm(draft) }) { GlassSymbol(MiuixIcons.Symbol.Ok, "确定") } },

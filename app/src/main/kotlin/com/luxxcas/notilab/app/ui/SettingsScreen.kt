@@ -116,6 +116,7 @@ fun SettingsScreen(
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val settings by state.settings.collectAsState()
+    val logs by state.logs.collectAsState()
     val listenerConnected by state.listenerConnected.collectAsState()
     val forwarding by state.forwarding.collectAsState()
     val haptic = rememberActionHaptics(settings.hapticEnabled)
@@ -134,6 +135,7 @@ fun SettingsScreen(
     var dialog by remember { mutableStateOf<Pair<String, String>?>(null) }
     var updateDialog by remember { mutableStateOf<Pair<String, String>?>(null) }
     var showRetentionPicker by remember { mutableStateOf(false) }
+    var pendingRetentionDays by remember { mutableIntStateOf(0) }
     var showRewardSheet by remember { mutableStateOf(false) }
     var showOpenHomeDialog by remember { mutableStateOf(false) }
     var pendingExportRules by remember { mutableStateOf(true) }
@@ -379,12 +381,17 @@ fun SettingsScreen(
         endAction = {
             IconButton(onClick = {
                 haptic()
-                val days = customDaysInput.toIntOrNull()?.coerceIn(1, 365)
-                if (days != null) {
-                    retentionDraft = days
-                    state.updateSettings { current -> current.copy(logRetentionDays = days) }
-                }
+                val days = customDaysInput.toIntOrNull()?.coerceIn(1, 365) ?: retentionDraft
+                retentionDraft = days
+                val cutoff = System.currentTimeMillis() - days * 24L * 60 * 60 * 1000
+                val hasOldRecords = logs.any { it.at < cutoff }
                 showRetentionPicker = false
+                if (days < settings.logRetentionDays && hasOldRecords) {
+                    pendingRetentionDays = days
+                } else {
+                    state.updateSettings { current -> current.copy(logRetentionDays = days) }
+                    state.pruneLogs(days)
+                }
             }) { GlassSymbol(MiuixIcons.Symbol.Ok, "确定") }
         },
     ) { padding ->
@@ -394,10 +401,7 @@ fun SettingsScreen(
         ) {
             NumberPickerWithHaptics(
                 value = retentionDraft,
-                onValueChange = { value ->
-                    retentionDraft = value
-                    state.updateSettings { current -> current.copy(logRetentionDays = value) }
-                },
+                onValueChange = { value -> retentionDraft = value },
                 range = 1..30,
                 label = { "$it 天" },
                 enabled = settings.hapticEnabled,
@@ -413,6 +417,41 @@ fun SettingsScreen(
                 modifier = Modifier.fillMaxWidth(),
             )
             Spacer(Modifier.height(64.dp))
+        }
+    }
+
+    GlassDialog(
+        show = pendingRetentionDays > 0,
+        onDismissRequest = { pendingRetentionDays = 0 },
+        backdrop = backdrop,
+        maxWidth = 1000.dp,
+        outsideMargin = DpSize(16.dp, 0.dp),
+        title = "修改保存日期",
+    ) {
+        Text(
+            text = "检测该保存日期之前的历史通知记录，修改保存日期将会删除之前的历史通知记录，请慎重",
+            style = MiuixTheme.textStyles.body2,
+            textAlign = TextAlign.Start,
+        )
+        Spacer(Modifier.height(12.dp))
+        GlassDialogButton(
+            onClick = {
+                val days = pendingRetentionDays
+                state.updateSettings { current -> current.copy(logRetentionDays = days) }
+                state.pruneLogs(days)
+                pendingRetentionDays = 0
+            },
+            role = GlassDialogButtonRole.Primary,
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Text(text = "确认修改", style = MiuixTheme.textStyles.button)
+        }
+        Spacer(Modifier.height(8.dp))
+        GlassDialogButton(
+            onClick = { pendingRetentionDays = 0 },
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Text(text = "取消", style = MiuixTheme.textStyles.button)
         }
     }
 
