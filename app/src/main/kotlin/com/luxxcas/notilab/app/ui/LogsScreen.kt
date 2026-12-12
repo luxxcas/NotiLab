@@ -217,7 +217,7 @@ fun LogsScreen(
                 detectTapGestures(onTap = { selectionResetKey++ })
             },
         contentPadding = PaddingValues(
-            top = contentPadding.calculateTopPadding() + 12.dp,
+            top = contentPadding.calculateTopPadding(),
             bottom = contentPadding.calculateBottomPadding() + 72.dp,
             start = 16.dp,
             end = 16.dp,

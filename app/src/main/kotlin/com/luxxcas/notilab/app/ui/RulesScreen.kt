@@ -56,7 +56,7 @@ fun RulesScreen(
             .glassAmbient(backdrop)
             .nestedScroll(scrollBehavior.nestedScrollConnection),
         contentPadding = PaddingValues(
-            top = contentPadding.calculateTopPadding() + 12.dp,
+            top = contentPadding.calculateTopPadding(),
             bottom = contentPadding.calculateBottomPadding() + 32.dp,
             start = 16.dp,
             end = 16.dp,
