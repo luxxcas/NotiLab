@@ -34,6 +34,7 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.state.ToggleableState
+import androidx.compose.ui.text.style.TextAlign
 import top.yukonga.miuix.kmp.basic.Checkbox
 import top.yukonga.miuix.kmp.basic.InputField
 import top.yukonga.miuix.kmp.basic.Switch
@@ -71,6 +72,7 @@ import top.yukonga.miuix.kmp.basic.HorizontalDivider
 import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.NumberPicker
 import top.yukonga.miuix.kmp.basic.SmallTitle
+import top.yukonga.miuix.kmp.basic.SmallTitleDefaults
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.icon.MiuixIcons
@@ -164,7 +166,7 @@ fun MiuixGroup(
 ) {
     SmallTitle(
         text = title,
-        insideMargin = PaddingValues(start = 16.dp, top = 8.dp, end = 16.dp, bottom = 8.dp),
+        insideMargin = SmallTitleDefaults.InsideMargin,
     )
     Card(
         modifier = Modifier.fillMaxWidth(),
@@ -268,6 +270,7 @@ fun PrivacyBullet(text: String) {
         Text(
             text = "•",
             style = MiuixTheme.textStyles.body2,
+            textAlign = TextAlign.Center,
             modifier = Modifier.width(20.dp),
         )
         Text(text = text, style = MiuixTheme.textStyles.body2, modifier = Modifier.weight(1f))
@@ -311,12 +314,13 @@ fun AppPickerSheet(
         show = show,
         onDismissRequest = onDismiss,
         backdrop = backdrop,
-        insideMargin = DpSize(0.dp, 0.dp),
+        insideMargin = DpSize(16.dp, 0.dp),
+        progressiveBlur = true,
         title = title,
-        startAction = { GlassIconButton(onClick = { haptic(); onDismiss() }) { GlassSymbol(MiuixIcons.Symbol.Close1, "关闭") } },
-        endAction = { GlassIconButton(onClick = { haptic(); onConfirm(draft) }) { GlassSymbol(MiuixIcons.Symbol.Ok, "确定") } },
+        startAction = { IconButton(onClick = { haptic(); onDismiss() }) { GlassSymbol(MiuixIcons.Symbol.Close1, "关闭") } },
+        endAction = { IconButton(onClick = { haptic(); onConfirm(draft) }) { GlassSymbol(MiuixIcons.Symbol.Ok, "确定") } },
     ) { padding ->
-        Column(modifier = Modifier.padding(padding).padding(horizontal = 16.dp)) {
+        Column(modifier = Modifier.padding(padding)) {
             InputField(
                 query = search,
                 onQueryChange = { search = it },
@@ -324,7 +328,7 @@ fun AppPickerSheet(
                 expanded = false,
                 onExpandedChange = {},
                 label = "搜索应用",
-                color = MiuixTheme.colorScheme.surfaceVariant,
+                color = MiuixTheme.colorScheme.surfaceContainerHighest,
                 modifier = Modifier.fillMaxWidth(),
             )
             Spacer(Modifier.height(12.dp))

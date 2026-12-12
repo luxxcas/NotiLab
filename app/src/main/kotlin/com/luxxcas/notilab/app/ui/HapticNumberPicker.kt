@@ -3,6 +3,11 @@
 
 package com.luxxcas.notilab.app.ui
 
+import android.content.Context
+import android.os.Build
+import android.os.VibrationEffect
+import android.os.Vibrator
+
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.exponentialDecay
 import androidx.compose.animation.core.spring
@@ -32,10 +37,9 @@ import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorProducer
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
@@ -95,7 +99,6 @@ fun HapticNumberPicker(
     val coercedValue = value.coerceIn(range)
     val currentIndex = coercedValue - range.first
     val halfVisibleCount = visibleItemCount / 2
-    val hapticFeedback = LocalHapticFeedback.current
     val density = LocalDensity.current
     val initialItemHeightPx = with(density) { itemHeight.roundToPx() }
 
@@ -130,6 +133,8 @@ fun HapticNumberPicker(
         }
     }
 
+    val context = LocalContext.current
+    val vibrator = remember(context) { context.getSystemService(Context.VIBRATOR_SERVICE) as? Vibrator }
     var lastHapticIndex by remember { mutableIntStateOf(currentIndex) }
     LaunchedEffect(Unit) {
         snapshotFlow { effectiveIndex }
@@ -138,7 +143,13 @@ fun HapticNumberPicker(
                 if (index != lastHapticIndex) {
                     // 拖动态与 fling/spring 动画态都逐格反馈，保证快拨同频、慢拨逐格。
                     if (enabled && (isDragging || flingAnimatable.value != 0f)) {
-                        hapticFeedback.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        // 直接调用 Vibrator，避免系统 HapticFeedback 在高频连续调用时被合并丢弃。
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                            vibrator?.vibrate(VibrationEffect.createOneShot(8, 80))
+                        } else {
+                            @Suppress("DEPRECATION")
+                            vibrator?.vibrate(8L)
+                        }
                     }
                     lastHapticIndex = index
                 }
@@ -223,11 +234,12 @@ fun HapticNumberPicker(
                                     (currentIndex + offsetInt).coerceIn(0, itemCount - 1)
                                 }
                                 val newValue = range.first + newIndex
+                                // 先把偏移归零再提交新值，避免边界处用旧偏移渲染产生残影数字。
+                                flingAnimatable.snapTo(0f)
                                 if (newValue != coercedValue) {
                                     currentOnValueChange(newValue)
                                 }
                                 isUserScrolling = false
-                                flingAnimatable.snapTo(0f)
                             }
                         },
                     )

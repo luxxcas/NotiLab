@@ -185,7 +185,8 @@ private fun PlatformConfigSheet(
         onDismissRequest = onDismiss,
         onDismissFinished = onDismissFinished,
         backdrop = backdrop,
-        insideMargin = DpSize(0.dp, 0.dp),
+        insideMargin = DpSize(16.dp, 0.dp),
+        progressiveBlur = true,
         title = info.name,
         startAction = { IconButton(onClick = { haptic(); onDismiss() }) { GlassSymbol(MiuixIcons.Symbol.Close1, "关闭") } },
         endAction = {
@@ -197,7 +198,7 @@ private fun PlatformConfigSheet(
         },
     ) { padding ->
         Column(
-            modifier = Modifier.padding(padding).padding(horizontal = 16.dp),
+            modifier = Modifier.padding(padding),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             GlassCard(colors = CardDefaults.defaultColors(color = Color.White)) {

@@ -248,7 +248,7 @@ fun SettingsScreen(
                 )
                 ArrowPreference(
                     title = "后台运行",
-                    summary = "允许自启、省电策略无限制，能让软件更稳定",
+                    summary = "允许自启、省电策略无限制，以保证规则稳定生效",
                     onClick = {
                         haptic()
                         context.startActivity(
@@ -358,27 +358,12 @@ fun SettingsScreen(
                     summary = "当前版本 $versionName · 点击检查",
                     onClick = { haptic(); checkUpdate() },
                 )
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable { haptic(); showRewardSheet = true }
-                        .padding(horizontal = 16.dp, vertical = 12.dp),
-                    verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
-                ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(text = "给作者打Call", style = MiuixTheme.textStyles.body1)
-                        Text(
-                            text = buildAnnotatedString {
-                                append("Buy Me a ")
-                                withStyle(SpanStyle(textDecoration = TextDecoration.LineThrough)) { append("Coffee") }
-                                append(" Mixue")
-                            },
-                            style = MiuixTheme.textStyles.footnote1,
-                            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                        )
-                    }
-                    GlassSymbol(MiuixIcons.Symbol.ChevronForward, "查看赞赏码")
-                }
+                ArrowPreference(
+                    title = "给作者打Call",
+                    bottomAction = { RewardHint() },
+                    onClick = { haptic(); showRewardSheet = true },
+                    holdDownState = showRewardSheet,
+                )
             }
         }
     }
@@ -387,7 +372,8 @@ fun SettingsScreen(
         show = showRetentionPicker,
         onDismissRequest = { showRetentionPicker = false },
         backdrop = backdrop,
-        insideMargin = DpSize(0.dp, 0.dp),
+        insideMargin = DpSize(16.dp, 0.dp),
+        progressiveBlur = true,
         title = "通知记录保存时间",
         startAction = { IconButton(onClick = { haptic(); showRetentionPicker = false }) { GlassSymbol(MiuixIcons.Symbol.Close1, "关闭") } },
         endAction = {
@@ -403,7 +389,7 @@ fun SettingsScreen(
         },
     ) { padding ->
         Column(
-            modifier = Modifier.padding(padding).padding(horizontal = 16.dp),
+            modifier = Modifier.padding(padding),
             verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(12.dp),
         ) {
             NumberPickerWithHaptics(
@@ -448,6 +434,8 @@ fun SettingsScreen(
                 contentDescription = "赞赏码",
                 modifier = Modifier.fillMaxWidth(),
             )
+            Spacer(Modifier.height(12.dp))
+            RewardHint()
             Spacer(Modifier.height(64.dp))
         }
     }
@@ -545,6 +533,19 @@ fun SettingsScreen(
             Text(text = "稍后", style = MiuixTheme.textStyles.button)
         }
     }
+}
+
+@Composable
+private fun RewardHint() {
+    Text(
+        text = buildAnnotatedString {
+            append("Buy Me a ")
+            withStyle(SpanStyle(textDecoration = TextDecoration.LineThrough)) { append("Coffee") }
+            append(" Mixue")
+        },
+        style = MiuixTheme.textStyles.footnote1,
+        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+    )
 }
 
 private const val PRIVACY_SUMMARY =

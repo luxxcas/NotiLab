@@ -61,6 +61,7 @@ import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.InputField
 import top.yukonga.miuix.kmp.basic.NumberPicker
 import top.yukonga.miuix.kmp.basic.ScrollBehavior
+import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.blur.LayerBackdrop
@@ -185,6 +186,7 @@ fun LogsScreen(
     } else {
         visible.map { LogView(it, 1) }
     }
+    val groupablePackages = remember(views) { views.filter { it.count > 1 }.map { it.entry.packageName }.toSet() }
 
     fun resetFilters() {
         query = ""
@@ -299,14 +301,26 @@ fun LogsScreen(
                         ) {
                         appIcons[entry.packageName]?.let { icon ->
                             Box(modifier = Modifier
-                                .size(37.dp)
+                                .size(40.dp)
                                 .align(androidx.compose.ui.Alignment.CenterVertically)
                                 .clickable {
                                     haptic()
-                                    aggregated = !aggregated
-                                    if (!aggregated) expandedPackages = emptySet()
+                                    val pkg = entry.packageName
+                                    if (!aggregated) {
+                                        aggregated = true
+                                        expandedPackages = emptySet()
+                                    } else if (pkg in expandedPackages) {
+                                        expandedPackages = expandedPackages - pkg
+                                    } else if (groupablePackages.size > 1 &&
+                                        expandedPackages.size + 1 >= groupablePackages.size
+                                    ) {
+                                        aggregated = false
+                                        expandedPackages = emptySet()
+                                    } else {
+                                        expandedPackages = expandedPackages + pkg
+                                    }
                                 }) {
-                                AppIcon(icon, 37.dp)
+                                AppIcon(icon, 40.dp)
                                 if (grouped) {
                                     Badge(
                                         modifier = Modifier
@@ -364,8 +378,7 @@ fun LogsScreen(
                                                             suppressSelectionHapticsUntil = System.currentTimeMillis() + 400L
                                                         },
                                                     )
-                                                }
-                                                .then(if (expanded) Modifier else Modifier.height(34.dp)),
+                                                },
                                         )
                                     }
                                 }
@@ -382,12 +395,13 @@ fun LogsScreen(
         show = showFilter,
         onDismissRequest = { onShowFilterChange(false) },
         backdrop = backdrop,
-        insideMargin = DpSize(0.dp, 0.dp),
+        insideMargin = DpSize(16.dp, 0.dp),
+        progressiveBlur = true,
         title = "筛选记录",
         startAction = { IconButton(onClick = { haptic(); onShowFilterChange(false) }) { GlassSymbol(MiuixIcons.Symbol.Close1, "关闭") } },
         endAction = { IconButton(onClick = { haptic(); onShowFilterChange(false) }) { GlassSymbol(MiuixIcons.Symbol.Ok, "完成") } },
     ) { padding ->
-        Column(Modifier.padding(padding).padding(horizontal = 16.dp)) {
+        Column(Modifier.padding(padding)) {
             GlassCard(colors = CardDefaults.defaultColors(color = Color.White)) {
                 ArrowPreference(
                     title = "按应用",
@@ -508,16 +522,17 @@ private fun RulePickerSheet(
         show = show,
         onDismissRequest = onDismiss,
         backdrop = backdrop,
-        insideMargin = DpSize(0.dp, 0.dp),
+        insideMargin = DpSize(16.dp, 0.dp),
+        progressiveBlur = true,
         title = "命中规则",
-        startAction = { GlassIconButton(onClick = { haptic(); onDismiss() }) { GlassSymbol(MiuixIcons.Symbol.Close1, "关闭") } },
+        startAction = { IconButton(onClick = { haptic(); onDismiss() }) { GlassSymbol(MiuixIcons.Symbol.Close1, "关闭") } },
         endAction = {
             GlassIconButton(onClick = { haptic(); onSelectAll(draft, true); onDismiss() }) {
                 GlassSymbol(MiuixIcons.Symbol.Ok, "确定")
             }
         },
     ) { padding ->
-        Column(Modifier.padding(padding).padding(horizontal = 16.dp)) {
+        Column(Modifier.padding(padding)) {
             GlassCard(colors = CardDefaults.defaultColors(color = Color.White)) {
                 LazyColumn(Modifier.heightIn(max = 420.dp)) {
                     items(rules, key = { it.id }) { rule ->
@@ -568,7 +583,8 @@ private fun DateRangeSheet(
         show = show,
         onDismissRequest = onDismiss,
         backdrop = backdrop,
-        insideMargin = DpSize(0.dp, 0.dp),
+        insideMargin = DpSize(16.dp, 0.dp),
+        progressiveBlur = true,
         title = "日期范围",
         startAction = { IconButton(onClick = { haptic(); onDismiss() }) { GlassSymbol(MiuixIcons.Symbol.Close1, "关闭") } },
         endAction = {
@@ -582,22 +598,12 @@ private fun DateRangeSheet(
         },
     ) { padding ->
         Column(
-            modifier = Modifier.padding(padding).padding(horizontal = 16.dp),
+            modifier = Modifier.padding(padding),
             verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(12.dp),
         ) {
-            Text(
-                text = "开始",
-                style = MiuixTheme.textStyles.footnote1,
-                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                modifier = Modifier.padding(horizontal = 4.dp),
-            )
+            SmallTitle(text = "开始")
             DatePickers(startYear, onStartYear, startMonth, onStartMonth, startDay, onStartDay, hapticsEnabled, (currentYear - 5)..currentYear)
-            Text(
-                text = "结束",
-                style = MiuixTheme.textStyles.footnote1,
-                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                modifier = Modifier.padding(horizontal = 4.dp),
-            )
+            SmallTitle(text = "结束")
             DatePickers(endYear, onEndYear, endMonth, onEndMonth, endDay, onEndDay, hapticsEnabled, (currentYear - 5)..currentYear)
             Spacer(Modifier.height(64.dp))
         }
