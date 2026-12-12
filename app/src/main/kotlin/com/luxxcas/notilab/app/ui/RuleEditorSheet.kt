@@ -260,13 +260,12 @@ fun RuleEditorScreen(
         )
     }
 
-    val headerScrolled = listState.canScrollBackward || scrollBehavior.state.collapsedFraction > 0.01f
     Scaffold(
         containerColor = MiuixTheme.colorScheme.surface,
         topBar = {
             GlassTopAppBar(
                 title = if (ruleId == "new") "新建规则" else "编辑规则",
-                isContentScrolled = headerScrolled,
+                isContentScrolled = listState.canScrollBackward,
                 subtitle = "按三步完成配置",
                 backdrop = backdrop,
                 material = appBarGlassMaterial(),
@@ -276,7 +275,7 @@ fun RuleEditorScreen(
                     GlassIconButton(
                         onClick = onBack,
                         backdrop = backdrop,
-                        surfaceAlpha = if (headerScrolled) 1f else 0f,
+                        surfaceAlpha = if (listState.canScrollBackward) 1f else 0f,
                         fill = MiuixTheme.colorScheme.surfaceContainerHigh,
                     ) { GlassSymbol(MiuixIcons.Symbol.Back, "返回") }
                 },
@@ -288,7 +287,7 @@ fun RuleEditorScreen(
                             onBack()
                         },
                         backdrop = backdrop,
-                        surfaceAlpha = if (headerScrolled) 1f else 0f,
+                        surfaceAlpha = if (listState.canScrollBackward) 1f else 0f,
                         fill = MiuixTheme.colorScheme.surfaceContainerHigh,
                     ) { GlassSymbol(MiuixIcons.Symbol.Ok, "保存") }
                 },
