@@ -46,6 +46,7 @@ class AppContainer(context: Context) : NotificationProcessorProvider {
         engine = engine,
         selfPackage = appContext.packageName,
         forwardingGateway = forwardingGateway,
+        onLogChanged = { state.refreshLogs() },
     )
 
     fun init(onReady: () -> Unit) {

@@ -31,6 +31,7 @@ class NotificationProcessor(
     private val engine: RuleEngine,
     private val selfPackage: String,
     private val forwardingGateway: ForwardingGateway? = null,
+    private val onLogChanged: (() -> Unit)? = null,
 ) {
     private val notificationManager: NotificationManager =
         context.getSystemService(NotificationManager::class.java)
@@ -182,6 +183,7 @@ class NotificationProcessor(
                 matched = matched,
             ),
         )
+        onLogChanged?.invoke()
     }
 
     /** 保存规则处理阶段记录，例如命中、影子模式、替换成功或失败降级。 */
@@ -197,6 +199,7 @@ class NotificationProcessor(
                 detail = detail,
             ),
         )
+        onLogChanged?.invoke()
     }
     private data class LiveState(var lastAt: Long = 0L, var lastContent: String = "")
 
