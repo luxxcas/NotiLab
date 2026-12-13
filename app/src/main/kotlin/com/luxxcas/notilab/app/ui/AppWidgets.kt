@@ -85,14 +85,15 @@ import top.yukonga.miuix.kmp.icon.MiuixIcons
  * 全局排版度量：对齐 Miuix / HyperOS 现行规范。
  * - 卡片距屏幕左右 12.dp；
  * - 小标题文字与卡片内文字同为 28.dp（12 + 16）；
- * - 小标题上方留白 16.dp、下方 0.dp，贴近 HyperOS 原版“标题靠下”的分区感；
+ * - 小标题遵循 Miuix SmallTitle 字号与颜色；仅采用自主设计：上方留白 16.dp、下方 4.dp，
+ *   使标题相对靠近下方功能区，同时保留正常呼吸空间。
  * - 卡片/分区之间保持 12.dp 呼吸间距。
  */
 object AppLayout {
     val ScreenHorizontal = 12.dp
     val SectionTitleInset = 16.dp
     val SectionTitleTop = 16.dp
-    val SectionTitleBottom = 0.dp
+    val SectionTitleBottom = 4.dp
     val SectionSpacing = 12.dp
     // GlassTopAppBar 的标题默认从 26.dp 开始，补足 2.dp 与卡片内文字对齐。
     val TopBarTitleInsetAdjustment = 2.dp
@@ -108,13 +109,13 @@ fun PrimaryTextButton(text: String, onClick: () -> Unit, modifier: Modifier = Mo
     )
 }
 
-/** 统一功能区小标题：字号/颜色贴近 HyperOS 原版，位置靠近下方卡片并与卡片内容左对齐。 */
+/** 统一功能区小标题：字号与颜色遵循 Miuix SmallTitle，位置相对靠近下方卡片并与卡片内容左对齐。 */
 @Composable
 fun SectionTitle(text: String) {
     Text(
         text = text,
-        style = MiuixTheme.textStyles.footnote1,
-        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+        style = MiuixTheme.textStyles.subtitle,
+        color = MiuixTheme.colorScheme.onBackgroundVariant,
         modifier = Modifier
             .fillMaxWidth()
             .padding(
