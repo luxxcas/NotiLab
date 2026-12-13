@@ -144,6 +144,11 @@ fun RuleEditorScreen(
     var forwardOnly by remember(ruleId) { mutableStateOf(initial.forwardOnly) }
     var forwardPlatforms by remember(ruleId) { mutableStateOf(initial.forwardPlatforms) }
     var priority by remember(ruleId) { mutableStateOf(initial.priority.toString()) }
+    val nameState = rememberMiuixTextFieldState(ruleId, initial.name) { name = it }
+    val keywordState = rememberMiuixTextFieldState(ruleId, keywordInput) { keywordInput = it }
+    val customCategoryState = rememberMiuixTextFieldState(ruleId, customCategory) { customCategory = it }
+    val titleTemplateState = rememberMiuixTextFieldState(ruleId, titleTemplate) { titleTemplate = it }
+    val bodyTemplateState = rememberMiuixTextFieldState(ruleId, bodyTemplate) { bodyTemplate = it }
     var step by remember(ruleId) { mutableIntStateOf(0) }
     var showAppPicker by remember(ruleId) { mutableStateOf(false) }
     val scrollBehavior = MiuixScrollBehavior()
@@ -303,8 +308,7 @@ fun RuleEditorScreen(
                     0 -> item {
                         SectionTitle("基本信息")
                         TextField(
-                            value = name,
-                            onValueChange = { name = it },
+                            state = nameState,
                             label = "请输入规则名称",
                             colors = appTextFieldColors(),
                             useLabelAsPlaceholder = true,
@@ -321,8 +325,7 @@ fun RuleEditorScreen(
                     1 -> item {
                         SectionTitle("关键词")
                         TextField(
-                            value = keywordInput,
-                            onValueChange = { keywordInput = it },
+                            state = keywordState,
                             label = "请输入关键词，多个词用英文逗号隔开",
                             colors = appTextFieldColors(),
                             useLabelAsPlaceholder = true,
@@ -354,8 +357,7 @@ fun RuleEditorScreen(
                             )
                             if (useCustomCategory) {
                                 TextField(
-                                    value = customCategory,
-                                    onValueChange = { customCategory = it },
+                                    state = customCategoryState,
                                     label = "请输入类别，多个类别用英文逗号隔开",
                                     colors = appTextFieldColors(),
                                     useLabelAsPlaceholder = true,
@@ -403,8 +405,7 @@ fun RuleEditorScreen(
                         if (rewrite && !forwardOnly) {
                             Spacer(Modifier.height(12.dp))
                             TextField(
-                                value = titleTemplate,
-                                onValueChange = { titleTemplate = it },
+                                state = titleTemplateState,
                                 label = "请输入新标题，{{title}}=原标题",
                                 colors = appTextFieldColors(),
                                 useLabelAsPlaceholder = true,
@@ -412,8 +413,7 @@ fun RuleEditorScreen(
                             )
                             Spacer(Modifier.height(12.dp))
                             TextField(
-                                value = bodyTemplate,
-                                onValueChange = { bodyTemplate = it },
+                                state = bodyTemplateState,
                                 label = "请输入新正文，{{body}}=原正文",
                                 colors = appTextFieldColors(),
                                 useLabelAsPlaceholder = true,

@@ -9,6 +9,7 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.drawable.Drawable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.Row
@@ -16,9 +17,12 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.hapticfeedback.HapticFeedback
@@ -30,6 +34,7 @@ import androidx.compose.ui.text.ParagraphStyle
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.text.style.TextIndent
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.flow.collect
 import top.yukonga.miuix.kmp.basic.Checkbox
 import top.yukonga.miuix.kmp.basic.InputField
 import top.yukonga.miuix.kmp.basic.Switch
@@ -62,7 +67,6 @@ import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.basic.TopAppBarDefaults
 import top.yukonga.miuix.kmp.theme.MiuixTheme
-import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 
 /**
@@ -83,6 +87,21 @@ object AppLayout {
     val TabRowHorizontal = 16.dp
     val DialogMaxWidth = 1000.dp
     val DialogOutsideMargin = DpSize(ScreenHorizontal, 0.dp)
+}
+
+/** 创建 Miuix 状态版输入框状态，并把文本变更同步回现有草稿变量。 */
+@Composable
+fun rememberMiuixTextFieldState(
+    key: Any?,
+    initial: String,
+    onValueChange: (String) -> Unit,
+): TextFieldState {
+    val state = remember(key) { TextFieldState(initial) }
+    val currentOnValueChange = rememberUpdatedState(onValueChange)
+    LaunchedEffect(state) {
+        snapshotFlow { state.text.toString() }.collect { currentOnValueChange.value(it) }
+    }
+    return state
 }
 
 /** 顶栏标题默认 26.dp，按 Miuix 默认值动态补足到卡片文字位置，升级后自动跟随。 */

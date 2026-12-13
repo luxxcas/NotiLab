@@ -1,5 +1,12 @@
 # 更新日志
 
+## [0.1.0-beta78] - 测试版
+
+- 将 9 处 `TextField` 全部迁移到 Miuix 状态版 `TextFieldState` API，移除废弃的 `value / onValueChange` 调用；新增统一辅助函数同步草稿状态。
+- 移除 `HapticNumberPicker` 中已废弃的 `FLAG_IGNORE_GLOBAL_SETTING`，改为遵循系统触感设置。
+- 修复转发平台配置：点击“√”保存时不再把用户刚关闭的平台重新启用；测试发送仍会临时启用平台并在回调后恢复。
+- UI 层编译告警已清零（无废弃 API、无未用导入）。
+
 ## [0.1.0-beta77] - 测试版
 
 - UI 层全局二次审视：批量清理未使用导入，统一主页面触感入口，移除 `MiuixGroup` 未使用的内边距参数。

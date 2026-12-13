@@ -133,8 +133,7 @@ fun HapticNumberPicker(
         if (!enabled) return
         hostView.performHapticFeedback(
             HapticFeedbackConstants.TEXT_HANDLE_MOVE,
-            HapticFeedbackConstants.FLAG_IGNORE_GLOBAL_SETTING or
-                HapticFeedbackConstants.FLAG_IGNORE_VIEW_SETTING,
+            HapticFeedbackConstants.FLAG_IGNORE_VIEW_SETTING,
         )
     }
 

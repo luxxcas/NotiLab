@@ -119,6 +119,7 @@ fun SettingsScreen(
     var pendingExportCredentials by remember { mutableStateOf(false) }
     var retentionDraft by remember(settings.logRetentionDays) { mutableIntStateOf(settings.logRetentionDays) }
     var customDaysInput by remember { mutableStateOf("") }
+    val customDaysState = rememberMiuixTextFieldState(Unit, customDaysInput) { customDaysInput = it }
 
     val versionName = remember {
         runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrDefault("未知").orEmpty()
@@ -379,8 +380,7 @@ fun SettingsScreen(
                 modifier = Modifier.fillMaxWidth(),
             )
             TextField(
-                value = customDaysInput,
-                onValueChange = { customDaysInput = it },
+                state = customDaysState,
                 label = "请输入数值（天数：1-365）",
                 colors = appTextFieldColors(),
                 useLabelAsPlaceholder = true,

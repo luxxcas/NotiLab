@@ -5,6 +5,7 @@ package com.luxxcas.notilab.app.ui
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -164,11 +165,11 @@ private fun PlatformConfigSheet(
     val haptic = rememberActionHaptics(settings.hapticEnabled)
     val config = forwarding.platforms[info.id] ?: PlatformForwardConfig()
 
-    var credentialInput by remember(info.id, show) { mutableStateOf(state.credential(info.id, info.credentialField)) }
-    var secretInput by remember(info.id, show) {
-        mutableStateOf(info.secretField?.let { state.credential(info.id, it) }.orEmpty())
+    val credentialInput = remember(info.id, show) { TextFieldState(state.credential(info.id, info.credentialField)) }
+    val secretInput = remember(info.id, show) {
+        TextFieldState(info.secretField?.let { state.credential(info.id, it) }.orEmpty())
     }
-    var targetInput by remember(info.id, config.target, show) { mutableStateOf(config.target) }
+    val targetInput = remember(info.id, config.target, show) { TextFieldState(config.target) }
 
     GlassBottomSheet(
         show = show,
@@ -181,7 +182,7 @@ private fun PlatformConfigSheet(
         endAction = {
             GlassIconButton(onClick = {
                 haptic()
-                savePlatform(state, info, config, credentialInput, secretInput, targetInput)
+                savePlatform(state, info, config, credentialInput.text.toString(), secretInput.text.toString(), targetInput.text.toString())
                 onDismiss()
             }) { GlassSymbol(MiuixIcons.Symbol.Ok, "保存") }
         },
@@ -198,8 +199,7 @@ private fun PlatformConfigSheet(
                 )
             }
             TextField(
-                value = credentialInput,
-                onValueChange = { credentialInput = it },
+                state = credentialInput,
                 label = "请输入 ${info.credentialLabel}",
                 colors = appTextFieldColors(),
                 useLabelAsPlaceholder = true,
@@ -213,8 +213,7 @@ private fun PlatformConfigSheet(
             )
             if (info.secretField != null) {
                 TextField(
-                    value = secretInput,
-                    onValueChange = { secretInput = it },
+                    state = secretInput,
                     label = "请输入加签密钥（可选）",
                     colors = appTextFieldColors(),
                     useLabelAsPlaceholder = true,
@@ -223,8 +222,7 @@ private fun PlatformConfigSheet(
             }
             info.targetLabel?.let { label ->
                 TextField(
-                    value = targetInput,
-                    onValueChange = { targetInput = it },
+                    state = targetInput,
                     label = "请输入 $label",
                     colors = appTextFieldColors(),
                     useLabelAsPlaceholder = true,
@@ -265,7 +263,15 @@ private fun PlatformConfigSheet(
                     val previousSecret = info.secretField?.let { state.credential(info.id, it) }
                     val previousTarget = config.target
                     val previousEnabled = config.enabled
-                    savePlatform(state, info, config, credentialInput, secretInput, targetInput)
+                    savePlatform(
+                        state,
+                        info,
+                        config,
+                        credentialInput.text.toString(),
+                        secretInput.text.toString(),
+                        targetInput.text.toString(),
+                        enabled = true,
+                    )
                     state.testForwarding(info.id) { results ->
                         state.setCredential(info.id, info.credentialField, previousCredential)
                         info.secretField?.let { state.setCredential(info.id, it, previousSecret.orEmpty()) }
@@ -287,8 +293,10 @@ private fun savePlatform(
     credential: String,
     secret: String,
     target: String,
+    enabled: Boolean? = null,
 ) {
     state.setCredential(info.id, info.credentialField, credential)
     info.secretField?.let { state.setCredential(info.id, it, secret) }
-    state.updatePlatform(info.id) { it.copy(target = target.trim(), enabled = true) }
+    // 普通保存不写 enabled：开关切换已经即时落库，避免用旧配置覆盖用户刚切换的状态。
+    state.updatePlatform(info.id) { current -> current.copy(target = target.trim(), enabled = enabled ?: current.enabled) }
 }
