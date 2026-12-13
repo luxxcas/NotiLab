@@ -222,7 +222,7 @@ fun LogsScreen(
             start = AppLayout.ScreenHorizontal,
             end = AppLayout.ScreenHorizontal,
         ),
-        verticalArrangement = Arrangement.spacedBy(AppLayout.SectionSpacing),
+        verticalArrangement = Arrangement.spacedBy(AppLayout.CardSpacing),
     ) {
         item {
             InputField(
@@ -614,7 +614,6 @@ private fun DateRangeSheet(
         Column(modifier = Modifier.padding(padding)) {
             SectionTitle("开始")
             DatePickers(startYear, onStartYear, startMonth, onStartMonth, startDay, onStartDay, hapticsEnabled, (currentYear - 5)..currentYear)
-            Spacer(Modifier.height(AppLayout.SectionSpacing))
             SectionTitle("结束")
             DatePickers(endYear, onEndYear, endMonth, onEndMonth, endDay, onEndDay, hapticsEnabled, (currentYear - 5)..currentYear)
             Spacer(Modifier.height(64.dp))

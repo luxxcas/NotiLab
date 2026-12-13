@@ -313,7 +313,6 @@ fun RuleEditorScreen(
                 top = padding.calculateTopPadding() + 8.dp,
                 bottom = padding.calculateBottomPadding() + 64.dp,
             ),
-            verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(AppLayout.SectionSpacing),
         ) {
                 when (step) {
                     0 -> item {

@@ -85,16 +85,17 @@ import top.yukonga.miuix.kmp.icon.MiuixIcons
  * 全局排版度量：对齐 Miuix / HyperOS 现行规范。
  * - 卡片距屏幕左右 12.dp；
  * - 小标题文字与卡片内文字同为 28.dp（12 + 16）；
- * - 小标题遵循 Miuix SmallTitle 字号与颜色；仅采用自主设计：上方留白 16.dp、下方 8.dp，
- *   让标题相对靠近下方功能区，同时保留呼吸空间；功能区之间仍用 12.dp 规范间距。
+ * - 小标题遵循 Miuix SmallTitle 字号与颜色；仅采用自主设计：下方留白 8.dp，让标题相对靠近下方功能区；
+ * - 功能区之间通过标题上方 20.dp 留白实现（等价于 Miuix SmallTitle 8.dp + 卡片底部 12.dp）；
+ * - 独立卡片列表内部保持 12.dp 间距。
  * - 卡片/分区之间保持 12.dp 呼吸间距。
  */
 object AppLayout {
     val ScreenHorizontal = 12.dp
     val SectionTitleInset = 16.dp
-    val SectionTitleTop = 16.dp
+    val SectionTitleTop = 20.dp
     val SectionTitleBottom = 8.dp
-    val SectionSpacing = 12.dp
+    val CardSpacing = 12.dp
     // GlassTopAppBar 的标题默认从 26.dp 开始，补足 2.dp 与卡片内文字对齐。
     val TopBarTitleInsetAdjustment = 2.dp
 }

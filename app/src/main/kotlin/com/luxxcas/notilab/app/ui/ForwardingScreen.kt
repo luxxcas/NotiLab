@@ -3,7 +3,6 @@
  */
 package com.luxxcas.notilab.app.ui
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -200,7 +199,6 @@ private fun PlatformConfigSheet(
     ) { padding ->
         Column(
             modifier = Modifier.padding(padding),
-            verticalArrangement = Arrangement.spacedBy(AppLayout.SectionSpacing),
         ) {
             GlassCard(colors = CardDefaults.defaultColors(color = Color.White)) {
                 SwitchPreference(

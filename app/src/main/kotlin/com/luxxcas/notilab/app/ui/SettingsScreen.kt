@@ -210,7 +210,6 @@ fun SettingsScreen(
     LazyColumn(
         state = listState,
         modifier = Modifier.fillMaxWidth().glassAmbient(backdrop).nestedScroll(scrollBehavior.nestedScrollConnection),
-        verticalArrangement = Arrangement.spacedBy(AppLayout.SectionSpacing),
         contentPadding = PaddingValues(
             top = contentPadding.calculateTopPadding(),
             bottom = contentPadding.calculateBottomPadding() + 64.dp,
@@ -399,7 +398,7 @@ fun SettingsScreen(
     ) { padding ->
         Column(
             modifier = Modifier.padding(padding),
-            verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(AppLayout.SectionSpacing),
+            verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(AppLayout.CardSpacing),
         ) {
             NumberPickerWithHaptics(
                 value = retentionDraft,

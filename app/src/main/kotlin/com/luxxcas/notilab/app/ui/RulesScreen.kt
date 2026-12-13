@@ -76,7 +76,7 @@ fun RulesScreen(
                         modifier = Modifier.padding(16.dp),
                     )
                 }
-                Spacer(Modifier.height(AppLayout.SectionSpacing))
+                Spacer(Modifier.height(AppLayout.CardSpacing))
             }
         }
         items(items = rules, key = { it.id }) { rule ->
@@ -118,7 +118,7 @@ fun RulesScreen(
                     )
                 }
             }
-            Spacer(Modifier.height(AppLayout.SectionSpacing))
+            Spacer(Modifier.height(AppLayout.CardSpacing))
         }
     }
 
