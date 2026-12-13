@@ -141,7 +141,6 @@ fun SettingsScreen(
         }
     }
     val customDaysValue = customDaysInput.toIntOrNull()
-    val customDaysValid = customDaysValue != null && customDaysValue in 31..365
     val showCustomDaysError = showInvalidHint
 
     val versionName = remember {
@@ -207,7 +206,7 @@ fun SettingsScreen(
         modifier = Modifier.fillMaxWidth().glassAmbient(backdrop).nestedScroll(scrollBehavior.nestedScrollConnection),
         contentPadding = PaddingValues(
             top = contentPadding.calculateTopPadding(),
-            bottom = contentPadding.calculateBottomPadding() + 64.dp,
+            bottom = contentPadding.calculateBottomPadding() + AppLayout.ListBottom,
             start = AppLayout.ScreenHorizontal,
             end = AppLayout.ScreenHorizontal,
         ),
@@ -366,6 +365,7 @@ fun SettingsScreen(
         }
     }
 
+    // 关闭/确认前先 clearFocus，避免输入法在浮层退场瞬间闪烁。
     GlassBottomSheet(
         show = showRetentionPicker,
         onDismissRequest = { focusManager.clearFocus(); showRetentionPicker = false },
@@ -407,6 +407,7 @@ fun SettingsScreen(
             modifier = Modifier.padding(padding),
             verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(AppLayout.CardSpacing),
         ) {
+            // 自主设计（非 Miuix 原生）：X 天为第 31 个轮盘档；仅保存时才写回持久化值。
             NumberPickerWithHaptics(
                 value = retentionWheelValue,
                 onValueChange = { slot ->
@@ -420,6 +421,7 @@ fun SettingsScreen(
                 enabled = settings.hapticEnabled,
                 modifier = Modifier.fillMaxWidth(),
             )
+            // 自主设计：提示置于输入框上方居左；非法输入时原地替换文案与颜色，不改输入框内容。
             Text(
                 text = if (showCustomDaysError) "请正确输入有效数字" else "自定义X天数，数值仅31~365有效",
                 style = MiuixTheme.textStyles.footnote1,
@@ -435,6 +437,7 @@ fun SettingsScreen(
                 label = "请输入数值（天数：31-365）",
                 colors = appSheetTextFieldColors(),
                 useLabelAsPlaceholder = true,
+                // 自主设计（未采用 Miuix TextField 默认边框）：1.dp outline 描边用于解决玻璃浮层边界不清。
                 modifier = Modifier
                     .fillMaxWidth()
                     .border(1.dp, MiuixTheme.colorScheme.outline, RoundedCornerShape(16.dp)),
@@ -460,7 +463,12 @@ fun SettingsScreen(
         GlassDialogButton(
             onClick = {
                 val days = pendingRetentionDays
-                state.updateSettings { current -> current.copy(logRetentionDays = days) }
+                state.updateSettings { current ->
+                    current.copy(
+                        logRetentionDays = days,
+                        customRetentionDays = if (days > 30) days else current.customRetentionDays,
+                    )
+                }
                 state.pruneLogs(days)
                 pendingRetentionDays = 0
             },
@@ -498,7 +506,7 @@ fun SettingsScreen(
             )
             Spacer(Modifier.height(12.dp))
             RewardHint()
-            Spacer(Modifier.height(64.dp))
+            Spacer(Modifier.height(AppLayout.SheetBottomSpacer))
         }
     }
 

@@ -203,7 +203,7 @@ fun LogsScreen(
             },
         contentPadding = PaddingValues(
             top = contentPadding.calculateTopPadding(),
-            bottom = contentPadding.calculateBottomPadding() + 72.dp,
+            bottom = contentPadding.calculateBottomPadding() + AppLayout.ListBottom,
             start = AppLayout.ScreenHorizontal,
             end = AppLayout.ScreenHorizontal,
         ),
@@ -267,6 +267,7 @@ fun LogsScreen(
                         expandedIds = if (expanded) expandedIds - entry.id else expandedIds + entry.id
                     }
                 }
+                // 自主设计：长按文本选择时抑制 Miuix 默认 TextHandleMove 反馈，避免连续振动；不改动主题级触感。
                 var suppressSelectionHapticsUntil by remember(entry.id) { mutableLongStateOf(0L) }
                 val baseFeedback = LocalHapticFeedback.current
                 val selectionFeedback = remember(entry.id, baseFeedback) {
@@ -433,7 +434,7 @@ fun LogsScreen(
             ) {
                 Text(text = "重置筛选", style = MiuixTheme.textStyles.button)
             }
-            Spacer(Modifier.height(64.dp))
+            Spacer(Modifier.height(AppLayout.SheetBottomSpacer))
         }
     }
 
@@ -556,7 +557,7 @@ private fun RulePickerSheet(
                 },
                 modifier = Modifier.fillMaxWidth(),
             )
-            Spacer(Modifier.height(64.dp))
+            Spacer(Modifier.height(AppLayout.SheetBottomSpacer))
         }
     }
 }
@@ -597,7 +598,7 @@ private fun DateRangeSheet(
             DatePickers(startYear, onStartYear, startMonth, onStartMonth, startDay, onStartDay, hapticsEnabled, (currentYear - 5)..currentYear)
             SectionTitle("结束")
             DatePickers(endYear, onEndYear, endMonth, onEndMonth, endDay, onEndDay, hapticsEnabled, (currentYear - 5)..currentYear)
-            Spacer(Modifier.height(64.dp))
+            Spacer(Modifier.height(AppLayout.SheetBottomSpacer))
         }
     }
 }

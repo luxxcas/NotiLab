@@ -301,12 +301,13 @@ fun RuleEditorScreen(
                 start = AppLayout.ScreenHorizontal,
                 end = AppLayout.ScreenHorizontal,
                 top = padding.calculateTopPadding() + 8.dp,
-                bottom = padding.calculateBottomPadding() + 64.dp,
+                bottom = padding.calculateBottomPadding() + AppLayout.ListBottom,
             ),
         ) {
                 when (step) {
                     0 -> item {
                         SectionTitle("基本信息")
+                        // 提示文字为自主设计灰色（appTextFieldColors），背景与形状仍为 Miuix 默认。
                         TextField(
                             state = nameState,
                             label = "请输入规则名称",
@@ -361,7 +362,7 @@ fun RuleEditorScreen(
                                     label = "请输入类别，多个类别用英文逗号隔开",
                                     colors = appTextFieldColors(),
                                     useLabelAsPlaceholder = true,
-                                            modifier = Modifier.fillMaxWidth(),
+                                modifier = Modifier.fillMaxWidth(),
                                 )
                             }
                             OverlayDropdownMenu(
@@ -409,7 +410,7 @@ fun RuleEditorScreen(
                                 label = "请输入新标题，{{title}}=原标题",
                                 colors = appTextFieldColors(),
                                 useLabelAsPlaceholder = true,
-                                    modifier = Modifier.fillMaxWidth(),
+                                modifier = Modifier.fillMaxWidth(),
                             )
                             Spacer(Modifier.height(12.dp))
                             TextField(
@@ -417,7 +418,7 @@ fun RuleEditorScreen(
                                 label = "请输入新正文，{{body}}=原正文",
                                 colors = appTextFieldColors(),
                                 useLabelAsPlaceholder = true,
-                                    modifier = Modifier.fillMaxWidth(),
+                                modifier = Modifier.fillMaxWidth(),
                             )
                         }
                         MiuixGroup("转发处理") {

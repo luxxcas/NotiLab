@@ -38,7 +38,6 @@ import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.drop
 import top.yukonga.miuix.kmp.basic.Checkbox
 import top.yukonga.miuix.kmp.basic.InputField
-import top.yukonga.miuix.kmp.basic.Switch
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.basic.TextFieldDefaults
@@ -69,6 +68,7 @@ import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.basic.TopAppBarDefaults
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.preference.SwitchPreference
 
 /**
  * 全局排版度量：以 Miuix 规范为基准，保留少量统一自主设计。
@@ -84,11 +84,15 @@ object AppLayout {
     val SectionTitleTop = 20.dp
     val SectionTitleBottom = 8.dp
     val CardSpacing = 12.dp
+    /** 长列表底部呼吸区；统一各页，避免不同页签滚动到底的留白不一致。 */
+    val ListBottom = 64.dp
     val NavigationBarHorizontal = 24.dp
     val TabRowHorizontal = 16.dp
     val DialogMaxWidth = 1000.dp
     val DialogOutsideMargin = DpSize(ScreenHorizontal, 0.dp)
+    /** 自主设计：浮层底部留白按内容类型区分，未沿用统一的 64.dp，防止键盘弹出时顶栏被挤出屏幕。 */
     val SheetBottomSpacer = 16.dp
+    /** 自主设计：带轮盘的输入浮层额外抬高输入框，避免贴底。 */
     val WheelSheetBottomSpacer = 48.dp
 }
 
@@ -210,6 +214,10 @@ val LocalSystemHapticFeedback = staticCompositionLocalOf<HapticFeedback> {
     error("LocalSystemHapticFeedback not provided")
 }
 
+/**
+ * 自主设计（未直接采用 Miuix NumberPicker）：在 Miuix NumberPicker 的视觉与交互结构上增加逐格触觉反馈，
+ * 并限制快速滑动时的视觉偏移；颜色、字号仍来自 NumberPickerDefaults / MiuixTheme。
+ */
 @Composable
 fun NumberPickerWithHaptics(
     value: Int,
@@ -252,7 +260,10 @@ fun appTextFieldColors() = TextFieldDefaults.textFieldColors(
     labelColor = MiuixTheme.colorScheme.onSurfaceVariantSummary,
 )
 
-/** 玻璃浮层内的输入框：加深底色，避免与浮层背景糊在一起；占位色与普通输入框一致。 */
+/**
+ * 自主设计（未采用 Miuix 默认 secondaryContainer）：玻璃浮层内输入框改用 surfaceContainerHighest。
+ * 原因：用户反馈默认底色与玻璃浮层背景几乎一致，边界难以辨认；调用处再补 1.dp outline 描边。
+ */
 @Composable
 fun appSheetTextFieldColors() = TextFieldDefaults.textFieldColors(
     backgroundColor = MiuixTheme.colorScheme.surfaceContainerHighest,
@@ -308,7 +319,11 @@ fun AppPickerSheet(
             )
             Spacer(Modifier.height(12.dp))
             GlassCard {
-                SwitchPreferenceRow("显示系统应用", showSystem) { showSystem = it; haptic() }
+                SwitchPreference(
+                    title = "显示系统应用",
+                    checked = showSystem,
+                    onCheckedChange = { showSystem = it; haptic() },
+                )
                 LazyColumn(
                     modifier = Modifier.fillMaxHeight(0.6f).heightIn(max = 420.dp),
                     contentPadding = PaddingValues(bottom = 8.dp),
@@ -341,18 +356,6 @@ fun AppPickerSheet(
             )
             Spacer(Modifier.height(AppLayout.SheetBottomSpacer))
         }
-    }
-}
-
-@Composable
-private fun SwitchPreferenceRow(title: String, checked: Boolean, onChange: (Boolean) -> Unit) {
-    Row(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        Text(text = title, style = MiuixTheme.textStyles.body1, modifier = Modifier.weight(1f))
-        Switch(checked = checked, onCheckedChange = onChange)
     }
 }
 

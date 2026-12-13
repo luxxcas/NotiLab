@@ -86,7 +86,7 @@ fun ForwardingScreen(state: AppState, onBack: () -> Unit) {
             modifier = Modifier.fillMaxWidth().glassAmbient(backdrop).nestedScroll(scrollBehavior.nestedScrollConnection),
             contentPadding = PaddingValues(
                 top = padding.calculateTopPadding(),
-                bottom = padding.calculateBottomPadding() + 64.dp,
+                bottom = padding.calculateBottomPadding() + AppLayout.ListBottom,
                 start = AppLayout.ScreenHorizontal,
                 end = AppLayout.ScreenHorizontal,
             ),

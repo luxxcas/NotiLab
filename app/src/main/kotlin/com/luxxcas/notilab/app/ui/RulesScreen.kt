@@ -58,7 +58,7 @@ fun RulesScreen(
             .nestedScroll(scrollBehavior.nestedScrollConnection),
         contentPadding = PaddingValues(
             top = contentPadding.calculateTopPadding(),
-            bottom = contentPadding.calculateBottomPadding() + 32.dp,
+            bottom = contentPadding.calculateBottomPadding() + AppLayout.ListBottom,
             start = AppLayout.ScreenHorizontal,
             end = AppLayout.ScreenHorizontal,
         ),

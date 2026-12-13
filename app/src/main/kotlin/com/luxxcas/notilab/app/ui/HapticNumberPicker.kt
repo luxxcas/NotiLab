@@ -2,8 +2,9 @@
 // SPDX-License-Identifier: Apache-2.0
 
 /**
- * 数字轮盘：基于 Miuix NumberPicker 改写，按原始手势位移逐格触发短促振动，
- * 同时把视觉偏移限制在合法范围内，避免快速滑动时出现空白或数字飞出。
+ * 数字轮盘：自主设计（未直接采用 Miuix NumberPicker），基于其视觉与手势结构改写，
+ * 按原始手势位移逐格触发短促振动，并把视觉偏移限制在合法范围内，避免快速滑动时出现空白或数字飞出。
+ * 颜色与字号仍来自 Miuix NumberPickerDefaults / MiuixTheme，不引入自定义配色。
  */
 package com.luxxcas.notilab.app.ui
 

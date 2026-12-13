@@ -26,7 +26,11 @@ import top.yukonga.miuix.kmp.symbol.VariableSymbol
 import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
-/** 在内容层记录柔光背景，供同页玻璃顶栏、导航栏与弹层采样。 */
+/**
+ * 在内容层记录柔光背景，供同页玻璃顶栏、导航栏与弹层采样。
+ * 背景色使用 surface 而非 background：遵循 Miuix Glass 官方示例的不透明采样层做法，
+ * 也与 surfaceContainer 卡片在浅色/深色主题下保持稳定层级差；颜色本身仍来自 MiuixTheme。
+ */
 @Composable
 fun Modifier.glassAmbient(backdrop: LayerBackdrop): Modifier {
     return this
@@ -34,7 +38,10 @@ fun Modifier.glassAmbient(backdrop: LayerBackdrop): Modifier {
         .background(MiuixTheme.colorScheme.surface)
 }
 
-/** 顶栏悬浮按钮材质：保留 Miuix 模糊，同时让纯色页面上的圆形轮廓可见。 */
+/**
+ * 自主设计（未采用 Miuix 默认玻璃材质原色）：在 puredThinGlass 上叠加 surfaceContainerHighest 72%。
+ * 原因：用户要求纯色页面上顶栏圆形图标按钮的轮廓必须可见；模糊与形状仍由 Miuix 提供。
+ */
 @Composable
 fun appBarGlassMaterial(): GlassMaterial {
     val isDark = MiuixTheme.colorScheme.background.luminance() < 0.5f
