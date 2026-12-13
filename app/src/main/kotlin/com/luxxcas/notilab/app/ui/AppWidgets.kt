@@ -40,7 +40,6 @@ import top.yukonga.miuix.kmp.basic.Checkbox
 import top.yukonga.miuix.kmp.basic.InputField
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
-import top.yukonga.miuix.kmp.basic.TextFieldDefaults
 import top.yukonga.miuix.kmp.icon.symbol.Close1
 import top.yukonga.miuix.kmp.icon.symbol.Ok
 import top.yukonga.miuix.kmp.blur.LayerBackdrop
@@ -64,6 +63,7 @@ import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Card
+import top.yukonga.miuix.kmp.basic.NumberPicker
 import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.basic.TopAppBarDefaults
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -129,15 +129,8 @@ fun PrimaryTextButton(text: String, onClick: () -> Unit, modifier: Modifier = Mo
 /** 统一功能区小标题：字号与颜色遵循 Miuix SmallTitle，位置相对靠近下方卡片并与卡片内容左对齐。 */
 @Composable
 fun SectionTitle(text: String) {
-    SmallTitle(
-        text = text,
-        insideMargin = PaddingValues(
-            start = AppLayout.SectionTitleInset,
-            top = AppLayout.SectionTitleTop,
-            end = AppLayout.SectionTitleInset,
-            bottom = AppLayout.SectionTitleBottom,
-        ),
-    )
+    // 标准玻璃试验：完全使用 Miuix SmallTitle 默认边距。
+    SmallTitle(text = text)
 }
 
 @Composable
@@ -228,7 +221,8 @@ fun NumberPickerWithHaptics(
     modifier: Modifier = Modifier,
     visibleItemCount: Int = 5,
 ) {
-    HapticNumberPicker(
+    // 标准玻璃试验：改用 Miuix 原生 NumberPicker。
+    NumberPicker(
         value = value,
         onValueChange = onValueChange,
         range = range,
@@ -253,22 +247,6 @@ fun privacySummaryAnnotated() = buildAnnotatedString {
         }
     }
 }
-
-@Composable
-/** 普通输入框：沿用 Miuix 背景与形状，统一占位标签为灰色提示。 */
-fun appTextFieldColors() = TextFieldDefaults.textFieldColors(
-    labelColor = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-)
-
-/**
- * 自主设计（未采用 Miuix 默认 secondaryContainer）：玻璃浮层内输入框改用 surfaceContainerHighest。
- * 原因：用户反馈默认底色与玻璃浮层背景几乎一致，边界难以辨认；调用处再补 1.dp outline 描边。
- */
-@Composable
-fun appSheetTextFieldColors() = TextFieldDefaults.textFieldColors(
-    backgroundColor = MiuixTheme.colorScheme.surfaceContainerHighest,
-    labelColor = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-)
 
 @Composable
 fun rememberActionHaptics(enabled: Boolean): () -> Unit {
