@@ -88,6 +88,7 @@ object AppLayout {
     val TabRowHorizontal = 16.dp
     val DialogMaxWidth = 1000.dp
     val DialogOutsideMargin = DpSize(ScreenHorizontal, 0.dp)
+    val SheetBottomSpacer = 16.dp
 }
 
 /** 创建 Miuix 状态版输入框状态，并把文本变更同步回现有草稿变量。 */
@@ -337,7 +338,7 @@ fun AppPickerSheet(
                 },
                 modifier = Modifier.fillMaxWidth(),
             )
-            Spacer(Modifier.height(64.dp))
+            Spacer(Modifier.height(AppLayout.SheetBottomSpacer))
         }
     }
 }

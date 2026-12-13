@@ -435,7 +435,7 @@ fun SettingsScreen(
                 },
                 modifier = Modifier.padding(horizontal = 4.dp),
             )
-            Spacer(Modifier.height(64.dp))
+            Spacer(Modifier.height(AppLayout.SheetBottomSpacer))
         }
     }
 

@@ -267,7 +267,7 @@ private fun PlatformConfigSheet(
                 },
                 modifier = Modifier.fillMaxWidth(),
             )
-            Spacer(Modifier.height(64.dp))
+            Spacer(Modifier.height(AppLayout.SheetBottomSpacer))
         }
     }
 }
