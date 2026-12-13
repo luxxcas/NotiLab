@@ -53,6 +53,8 @@ data class AppSettings(
     val shadowMode: Boolean = false,
     val logLimit: Int = 500,
     val logRetentionDays: Int = 7,
+    /** X 天自定义档的默认值；用户输入新的合法天数后会更新。 */
+    val customRetentionDays: Int = 90,
     val themeMode: String = "system",
     val hapticEnabled: Boolean = true,
     val privacyAccepted: Boolean = false,

@@ -245,18 +245,16 @@ fun privacySummaryAnnotated() = buildAnnotatedString {
 }
 
 @Composable
-fun appTextFieldColors() = TextFieldDefaults.textFieldColors()
-
-/** 规则名称输入框：保留 Miuix 背景与形状，仅把占位标签改为灰色。 */
-@Composable
-fun appGrayLabelTextFieldColors() = TextFieldDefaults.textFieldColors(
+/** 普通输入框：沿用 Miuix 背景与形状，统一占位标签为灰色提示。 */
+fun appTextFieldColors() = TextFieldDefaults.textFieldColors(
     labelColor = MiuixTheme.colorScheme.onSurfaceVariantSummary,
 )
 
-/** 玻璃浮层内的输入框：加深底色，避免与浮层背景糊在一起。 */
+/** 玻璃浮层内的输入框：加深底色，避免与浮层背景糊在一起；占位色与普通输入框一致。 */
 @Composable
 fun appSheetTextFieldColors() = TextFieldDefaults.textFieldColors(
     backgroundColor = MiuixTheme.colorScheme.surfaceContainerHighest,
+    labelColor = MiuixTheme.colorScheme.onSurfaceVariantSummary,
 )
 
 @Composable

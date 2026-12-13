@@ -118,11 +118,12 @@ fun SettingsScreen(
     var pendingImportPlatforms by remember { mutableStateOf(true) }
     var pendingImportCredentials by remember { mutableStateOf(false) }
     var pendingExportCredentials by remember { mutableStateOf(false) }
+    val customDefaultDays = settings.customRetentionDays
     var retentionDraft by remember(settings.logRetentionDays) { mutableIntStateOf(settings.logRetentionDays) }
     var retentionWheelValue by remember(settings.logRetentionDays) {
         mutableIntStateOf(if (settings.logRetentionDays <= 30) settings.logRetentionDays else 31)
     }
-    var customDaysInput by remember(settings.logRetentionDays) {
+    var customDaysInput by remember(settings.logRetentionDays, customDefaultDays) {
         mutableStateOf(settings.logRetentionDays.toString())
     }
     var syncingInputFromWheel by remember { mutableStateOf(false) }
@@ -132,8 +133,18 @@ fun SettingsScreen(
             syncingInputFromWheel = false
         } else {
             retentionWheelValue = 31
-            text.toIntOrNull()?.takeIf { it in 31..365 }?.let { retentionDraft = it }
+            text.toIntOrNull()?.takeIf { it in 31..365 }?.let { days ->
+                retentionDraft = days
+                if (customDefaultDays != days) {
+                    state.updateSettings { current -> current.copy(customRetentionDays = days) }
+                }
+            }
         }
+    }
+    fun setCustomInputFromWheel(value: String) {
+        customDaysInput = value
+        syncingInputFromWheel = true
+        customDaysState.setTextAndPlaceCursorAtEnd(value)
     }
     val customDaysValue = customDaysInput.toIntOrNull()
     val customDaysValid = customDaysValue != null && customDaysValue in 31..365
@@ -379,7 +390,12 @@ fun SettingsScreen(
                 if (days < settings.logRetentionDays && hasOldRecords) {
                     pendingRetentionDays = days
                 } else {
-                    state.updateSettings { current -> current.copy(logRetentionDays = days) }
+                    state.updateSettings { current ->
+                        current.copy(
+                            logRetentionDays = days,
+                            customRetentionDays = if (days > 30) days else current.customRetentionDays,
+                        )
+                    }
                     state.pruneLogs(days)
                 }
             }) { GlassSymbol(MiuixIcons.Symbol.Ok, "确定") }
@@ -395,11 +411,10 @@ fun SettingsScreen(
                     retentionWheelValue = slot
                     if (slot <= 30) {
                         retentionDraft = slot
-                        customDaysInput = slot.toString()
-                        syncingInputFromWheel = true
-                        customDaysState.setTextAndPlaceCursorAtEnd(slot.toString())
+                        setCustomInputFromWheel(slot.toString())
                     } else {
-                        customDaysValue?.takeIf { it in 31..365 }?.let { retentionDraft = it }
+                        retentionDraft = customDefaultDays
+                        setCustomInputFromWheel(customDefaultDays.toString())
                     }
                 },
                 range = 1..31,

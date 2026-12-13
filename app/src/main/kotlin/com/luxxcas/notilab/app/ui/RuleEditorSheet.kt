@@ -310,7 +310,7 @@ fun RuleEditorScreen(
                         TextField(
                             state = nameState,
                             label = "请输入规则名称",
-                            colors = appGrayLabelTextFieldColors(),
+                            colors = appTextFieldColors(),
                             useLabelAsPlaceholder = true,
                             modifier = Modifier.fillMaxWidth(),
                         )
@@ -331,7 +331,7 @@ fun RuleEditorScreen(
                             useLabelAsPlaceholder = true,
                             modifier = Modifier.fillMaxWidth(),
                         )
-                        Spacer(Modifier.height(8.dp))
+                        Spacer(Modifier.height(AppLayout.CardSpacing))
                         Card {
                             OverlayDropdownMenu(
                                 title = "匹配位置",
