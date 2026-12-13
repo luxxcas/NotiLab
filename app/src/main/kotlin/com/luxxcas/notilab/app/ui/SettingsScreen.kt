@@ -15,10 +15,7 @@ import android.util.Log
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -128,7 +125,6 @@ fun SettingsScreen(
     var customDaysInput by remember(showRetentionPicker, xDays) { mutableStateOf(xDays.toString()) }
     var showInvalidHint by remember(showRetentionPicker) { mutableStateOf(false) }
     var inputEpoch by remember { mutableIntStateOf(0) }
-    val focusManager = LocalFocusManager.current
     val customDaysState = rememberMiuixTextFieldState(showRetentionPicker to inputEpoch, customDaysInput) { text ->
         customDaysInput = text
         val days = text.toIntOrNull()
@@ -207,8 +203,6 @@ fun SettingsScreen(
         contentPadding = PaddingValues(
             top = contentPadding.calculateTopPadding(),
             bottom = contentPadding.calculateBottomPadding() + AppLayout.ListBottom,
-            start = AppLayout.ScreenHorizontal,
-            end = AppLayout.ScreenHorizontal,
         ),
     ) {
         item {
@@ -365,14 +359,13 @@ fun SettingsScreen(
         }
     }
 
-    // 关闭/确认前先 clearFocus，避免输入法在浮层退场瞬间闪烁。
     GlassBottomSheet(
         show = showRetentionPicker,
-        onDismissRequest = { focusManager.clearFocus(); showRetentionPicker = false },
+        onDismissRequest = { showRetentionPicker = false },
         backdrop = backdrop,
         progressiveBlur = true,
         title = "通知记录保存时间",
-        startAction = { GlassIconButton(onClick = { haptic(); focusManager.clearFocus(); showRetentionPicker = false }) { GlassSymbol(MiuixIcons.Symbol.Close1, "关闭") } },
+        startAction = { GlassIconButton(onClick = { haptic(); showRetentionPicker = false }) { GlassSymbol(MiuixIcons.Symbol.Close1, "关闭") } },
         endAction = {
             GlassIconButton(onClick = {
                 haptic()
@@ -383,7 +376,6 @@ fun SettingsScreen(
                     inputEpoch++
                 } else {
                     val days = if (retentionWheelValue == 31) customDays!! else retentionDraft
-                    focusManager.clearFocus()
                     retentionDraft = days
                     val cutoff = System.currentTimeMillis() - days * 24L * 60 * 60 * 1000
                     val hasOldRecords = logs.any { it.at < cutoff }
@@ -405,7 +397,7 @@ fun SettingsScreen(
     ) { padding ->
         Column(
             modifier = Modifier.padding(padding),
-            verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(AppLayout.CardSpacing),
+            verticalArrangement = Arrangement.spacedBy(AppLayout.CardSpacing),
         ) {
             // 自主设计（非 Miuix 原生）：X 天为第 31 个轮盘档；仅保存时才写回持久化值。
             NumberPickerWithHaptics(
@@ -419,6 +411,8 @@ fun SettingsScreen(
                     if (slot <= 30) "$slot 天" else "${customDaysInput.toIntOrNull()?.takeIf { it in 31..365 } ?: xDays} 天"
                 },
                 enabled = settings.hapticEnabled,
+                // 实机核实：5 行轮盘叠加输入法高度会把浮层顶栏推出屏幕；压缩为 3 行以保留标题可见。
+                visibleItemCount = 3,
                 modifier = Modifier.fillMaxWidth(),
             )
             // 自主设计：提示置于输入框上方居左；非法输入时原地替换文案与颜色，不改输入框内容。
@@ -430,19 +424,16 @@ fun SettingsScreen(
                 } else {
                     MiuixTheme.colorScheme.onSurfaceVariantSummary
                 },
-                modifier = Modifier.padding(horizontal = 4.dp),
+                modifier = Modifier.padding(horizontal = AppLayout.SpacingTiny),
             )
             TextField(
                 state = customDaysState,
                 label = "请输入数值（天数：31-365）",
-                colors = appSheetTextFieldColors(),
                 useLabelAsPlaceholder = true,
-                // 自主设计（未采用 Miuix TextField 默认边框）：1.dp outline 描边用于解决玻璃浮层边界不清。
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .border(1.dp, MiuixTheme.colorScheme.outline, RoundedCornerShape(16.dp)),
+                // 当前使用 Miuix TextField 默认背景与边框，未做组件级自定义配色。
+                modifier = Modifier.fillMaxWidth(),
             )
-            Spacer(Modifier.height(AppLayout.WheelSheetBottomSpacer))
+            Spacer(Modifier.height(AppLayout.SheetBottomSpacer))
         }
     }
 
@@ -459,7 +450,7 @@ fun SettingsScreen(
             style = MiuixTheme.textStyles.body2,
             textAlign = TextAlign.Start,
         )
-        Spacer(Modifier.height(12.dp))
+        Spacer(Modifier.height(AppLayout.SpacingMedium))
         GlassDialogButton(
             onClick = {
                 val days = pendingRetentionDays
@@ -477,7 +468,7 @@ fun SettingsScreen(
         ) {
             Text(text = "确认修改", style = MiuixTheme.textStyles.button)
         }
-        Spacer(Modifier.height(8.dp))
+        Spacer(Modifier.height(AppLayout.SpacingSmall))
         GlassDialogButton(
             onClick = { pendingRetentionDays = 0 },
             modifier = Modifier.fillMaxWidth(),
@@ -496,7 +487,7 @@ fun SettingsScreen(
         title = "给作者打Call",
     ) {
         Column(
-            modifier = Modifier.padding(horizontal = 16.dp),
+            modifier = Modifier.padding(horizontal = AppLayout.SpacingLarge),
             horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally,
         ) {
             Image(
@@ -504,7 +495,7 @@ fun SettingsScreen(
                 contentDescription = "赞赏码",
                 modifier = Modifier.fillMaxWidth(),
             )
-            Spacer(Modifier.height(12.dp))
+            Spacer(Modifier.height(AppLayout.SpacingMedium))
             RewardHint()
             Spacer(Modifier.height(AppLayout.SheetBottomSpacer))
         }
@@ -523,7 +514,7 @@ fun SettingsScreen(
             style = MiuixTheme.textStyles.body2,
             textAlign = TextAlign.Start,
         )
-        Spacer(Modifier.height(12.dp))
+        Spacer(Modifier.height(AppLayout.SpacingMedium))
         GlassDialogButton(
             onClick = {
                 context.startActivity(
@@ -537,7 +528,7 @@ fun SettingsScreen(
         ) {
             Text(text = "打开浏览器", style = MiuixTheme.textStyles.button)
         }
-        Spacer(Modifier.height(8.dp))
+        Spacer(Modifier.height(AppLayout.SpacingSmall))
         GlassDialogButton(
             onClick = { showOpenHomeDialog = false },
             modifier = Modifier.fillMaxWidth(),
@@ -560,7 +551,7 @@ fun SettingsScreen(
                 style = MiuixTheme.textStyles.body2,
                 textAlign = TextAlign.Start,
             )
-            Spacer(Modifier.height(16.dp))
+            Spacer(Modifier.height(AppLayout.SpacingLarge))
             Text(text = privacySummaryAnnotated(), style = MiuixTheme.textStyles.body2)
         } else {
             Text(
@@ -569,7 +560,7 @@ fun SettingsScreen(
                 textAlign = TextAlign.Start,
             )
         }
-        Spacer(Modifier.height(12.dp))
+        Spacer(Modifier.height(AppLayout.SpacingMedium))
         GlassDialogButton(
             onClick = { dialog = null },
             role = GlassDialogButtonRole.Primary,
@@ -592,7 +583,7 @@ fun SettingsScreen(
             style = MiuixTheme.textStyles.body2,
             textAlign = TextAlign.Start,
         )
-        Spacer(Modifier.height(12.dp))
+        Spacer(Modifier.height(AppLayout.SpacingMedium))
         GlassDialogButton(
             onClick = {
                 context.startActivity(
@@ -630,6 +621,6 @@ private fun RewardHint() {
 
 private const val PRIVACY_SUMMARY =
     "NotiLab 只在本机读取通知，并按你设定的规则改写或转发。规则、记录和平台配置都保存在本机，不会自动上传。\n\n" +
-        "• 通知使用权可在系统设置中随时关闭。\n\n" +
-        "• 导出的平台配置包含平台凭证，请勿分享给陌生人，以免泄露。\n\n" +
-        "• 可以关闭本应用的联网权限，继续使用本地功能，但关闭后将无法使用转发功能。"
+        "- 通知使用权可在系统设置中随时关闭。\n\n" +
+        "- 导出的平台配置包含平台凭证，请勿分享给陌生人，以免泄露。\n\n" +
+        "- 可以关闭本应用的联网权限，继续使用本地功能，但关闭后将无法使用转发功能。"
