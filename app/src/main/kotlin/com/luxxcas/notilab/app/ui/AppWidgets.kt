@@ -40,7 +40,6 @@ import top.yukonga.miuix.kmp.basic.Checkbox
 import top.yukonga.miuix.kmp.basic.InputField
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
-import top.yukonga.miuix.kmp.basic.TextFieldDefaults
 import top.yukonga.miuix.kmp.icon.symbol.Close1
 import top.yukonga.miuix.kmp.icon.symbol.Ok
 import top.yukonga.miuix.kmp.blur.LayerBackdrop
@@ -126,7 +125,11 @@ fun PrimaryTextButton(text: String, onClick: () -> Unit, modifier: Modifier = Mo
     )
 }
 
-/** 统一功能区小标题：字号与颜色遵循 Miuix SmallTitle，位置相对靠近下方卡片并与卡片内容左对齐。 */
+/**
+ * 统一功能区小标题：字号与颜色遵循 Miuix SmallTitle。
+ * 用户实机核实：Miuix 默认 start=28.dp 会让标题比卡片文字多缩进 12.dp，且功能区之间的留白不足；
+ * 因此恢复本项目的自主边距（start=16.dp、top=20.dp、bottom=8.dp），未采用 SmallTitle 默认边距。
+ */
 @Composable
 fun SectionTitle(text: String) {
     SmallTitle(
@@ -228,6 +231,7 @@ fun NumberPickerWithHaptics(
     modifier: Modifier = Modifier,
     visibleItemCount: Int = 5,
 ) {
+    // 用户实机核实：Miuix 原生 NumberPicker 在连续滑动中会丢失逐格触感反馈；恢复项目自研的逐格触感轮盘。
     HapticNumberPicker(
         value = value,
         onValueChange = onValueChange,
@@ -253,22 +257,6 @@ fun privacySummaryAnnotated() = buildAnnotatedString {
         }
     }
 }
-
-@Composable
-/** 普通输入框：沿用 Miuix 背景与形状，统一占位标签为灰色提示。 */
-fun appTextFieldColors() = TextFieldDefaults.textFieldColors(
-    labelColor = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-)
-
-/**
- * 自主设计（未采用 Miuix 默认 secondaryContainer）：玻璃浮层内输入框改用 surfaceContainerHighest。
- * 原因：用户反馈默认底色与玻璃浮层背景几乎一致，边界难以辨认；调用处再补 1.dp outline 描边。
- */
-@Composable
-fun appSheetTextFieldColors() = TextFieldDefaults.textFieldColors(
-    backgroundColor = MiuixTheme.colorScheme.surfaceContainerHighest,
-    labelColor = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-)
 
 @Composable
 fun rememberActionHaptics(enabled: Boolean): () -> Unit {
