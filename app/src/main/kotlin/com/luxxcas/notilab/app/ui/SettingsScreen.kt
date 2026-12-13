@@ -25,6 +25,8 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.Image
 import androidx.compose.runtime.Composable
+import kotlinx.coroutines.delay
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -123,16 +125,31 @@ fun SettingsScreen(
         mutableIntStateOf(if (settings.logRetentionDays <= 30) settings.logRetentionDays else 31)
     }
     var customDaysInput by remember(showRetentionPicker, xDays) { mutableStateOf(xDays.toString()) }
-    val customDaysState = rememberMiuixTextFieldState(showRetentionPicker, customDaysInput) { text ->
+    var showInvalidHint by remember(showRetentionPicker) { mutableStateOf(false) }
+    var lastValidInput by remember(showRetentionPicker, xDays) { mutableStateOf(xDays.toString()) }
+    var inputEpoch by remember { mutableIntStateOf(0) }
+    val customDaysState = rememberMiuixTextFieldState(showRetentionPicker to inputEpoch, customDaysInput) { text ->
         customDaysInput = text
-        text.toIntOrNull()?.takeIf { it in 31..365 }?.let { days ->
+        val days = text.toIntOrNull()
+        if (days != null && days in 31..365) {
             retentionWheelValue = 31
             retentionDraft = days
+            lastValidInput = days.toString()
+            showInvalidHint = false
+        } else if (text.isNotBlank()) {
+            showInvalidHint = true
+        }
+    }
+    LaunchedEffect(customDaysInput) {
+        delay(600)
+        if (showInvalidHint && customDaysInput != lastValidInput) {
+            customDaysInput = lastValidInput
+            inputEpoch++
         }
     }
     val customDaysValue = customDaysInput.toIntOrNull()
     val customDaysValid = customDaysValue != null && customDaysValue in 31..365
-    val showCustomDaysError = customDaysInput.isNotBlank() && !customDaysValid
+    val showCustomDaysError = showInvalidHint
 
     val versionName = remember {
         runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrDefault("未知").orEmpty()
@@ -366,7 +383,7 @@ fun SettingsScreen(
         endAction = {
             GlassIconButton(onClick = {
                 haptic()
-                val days = if (retentionWheelValue == 31) customDaysValue?.takeIf { it in 31..365 } ?: xDays else retentionDraft
+                val days = if (retentionWheelValue == 31) customDaysValue?.takeIf { it in 31..365 } ?: lastValidInput.toIntOrNull() ?: xDays else retentionDraft
                 retentionDraft = days
                 val cutoff = System.currentTimeMillis() - days * 24L * 60 * 60 * 1000
                 val hasOldRecords = logs.any { it.at < cutoff }
@@ -397,7 +414,7 @@ fun SettingsScreen(
                 },
                 range = 1..31,
                 label = { slot ->
-                    if (slot <= 30) "$slot 天" else "$xDays 天"
+                    if (slot <= 30) "$slot 天" else "${customDaysInput.toIntOrNull()?.takeIf { it in 31..365 } ?: xDays} 天"
                 },
                 enabled = settings.hapticEnabled,
                 modifier = Modifier.fillMaxWidth(),
@@ -410,7 +427,7 @@ fun SettingsScreen(
                 modifier = Modifier.fillMaxWidth(),
             )
             Text(
-                text = "自定义X天数，数值仅31~365有效",
+                text = if (showCustomDaysError) "请正确输入有效数字" else "自定义X天数，数值仅31~365有效",
                 style = MiuixTheme.textStyles.footnote1,
                 color = if (showCustomDaysError) {
                     MiuixTheme.colorScheme.error
