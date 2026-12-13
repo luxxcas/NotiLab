@@ -122,15 +122,12 @@ fun SettingsScreen(
     var retentionWheelValue by remember(settings.logRetentionDays) {
         mutableIntStateOf(if (settings.logRetentionDays <= 30) settings.logRetentionDays else 31)
     }
-    var customDaysInput by remember(xDays) { mutableStateOf(xDays.toString()) }
-    val customDaysState = rememberMiuixTextFieldState(Unit, customDaysInput) { text ->
+    var customDaysInput by remember(showRetentionPicker, xDays) { mutableStateOf(xDays.toString()) }
+    val customDaysState = rememberMiuixTextFieldState(showRetentionPicker, customDaysInput) { text ->
         customDaysInput = text
         text.toIntOrNull()?.takeIf { it in 31..365 }?.let { days ->
             retentionWheelValue = 31
             retentionDraft = days
-            if (xDays != days) {
-                state.updateSettings { current -> current.copy(customRetentionDays = days) }
-            }
         }
     }
     val customDaysValue = customDaysInput.toIntOrNull()
@@ -369,7 +366,7 @@ fun SettingsScreen(
         endAction = {
             GlassIconButton(onClick = {
                 haptic()
-                val days = if (retentionWheelValue == 31) xDays else retentionDraft
+                val days = if (retentionWheelValue == 31) customDaysValue?.takeIf { it in 31..365 } ?: xDays else retentionDraft
                 retentionDraft = days
                 val cutoff = System.currentTimeMillis() - days * 24L * 60 * 60 * 1000
                 val hasOldRecords = logs.any { it.at < cutoff }
@@ -413,7 +410,7 @@ fun SettingsScreen(
                 modifier = Modifier.fillMaxWidth(),
             )
             Text(
-                text = "请X天数，数值仅31~365有效",
+                text = "自定义X天数，数值仅31~365有效",
                 style = MiuixTheme.textStyles.footnote1,
                 color = if (showCustomDaysError) {
                     MiuixTheme.colorScheme.error
