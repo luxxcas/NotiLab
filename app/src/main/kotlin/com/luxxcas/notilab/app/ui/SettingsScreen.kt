@@ -16,6 +16,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -124,15 +125,14 @@ fun SettingsScreen(
     }
     var customDaysInput by remember(showRetentionPicker, xDays) { mutableStateOf(xDays.toString()) }
     var showInvalidHint by remember(showRetentionPicker) { mutableStateOf(false) }
-    var lastValidInput by remember(showRetentionPicker, xDays) { mutableStateOf(xDays.toString()) }
     var inputEpoch by remember { mutableIntStateOf(0) }
+    val focusManager = LocalFocusManager.current
     val customDaysState = rememberMiuixTextFieldState(showRetentionPicker to inputEpoch, customDaysInput) { text ->
         customDaysInput = text
         val days = text.toIntOrNull()
         if (days != null && days in 31..365) {
             retentionWheelValue = 31
             retentionDraft = days
-            lastValidInput = days.toString()
             showInvalidHint = false
         } else if (text.isNotBlank()) {
             showInvalidHint = true
@@ -366,21 +366,22 @@ fun SettingsScreen(
 
     GlassBottomSheet(
         show = showRetentionPicker,
-        onDismissRequest = { showRetentionPicker = false },
+        onDismissRequest = { focusManager.clearFocus(); showRetentionPicker = false },
         backdrop = backdrop,
         progressiveBlur = true,
         title = "通知记录保存时间",
-        startAction = { GlassIconButton(onClick = { haptic(); showRetentionPicker = false }) { GlassSymbol(MiuixIcons.Symbol.Close1, "关闭") } },
+        startAction = { GlassIconButton(onClick = { haptic(); focusManager.clearFocus(); showRetentionPicker = false }) { GlassSymbol(MiuixIcons.Symbol.Close1, "关闭") } },
         endAction = {
             GlassIconButton(onClick = {
                 haptic()
                 val customDays = customDaysValue?.takeIf { it in 31..365 }
                 if (retentionWheelValue == 31 && customDays == null) {
                     showInvalidHint = true
-                    customDaysInput = lastValidInput
+                    customDaysInput = xDays.toString()
                     inputEpoch++
                 } else {
                     val days = if (retentionWheelValue == 31) customDays!! else retentionDraft
+                    focusManager.clearFocus()
                     retentionDraft = days
                     val cutoff = System.currentTimeMillis() - days * 24L * 60 * 60 * 1000
                     val hasOldRecords = logs.any { it.at < cutoff }
