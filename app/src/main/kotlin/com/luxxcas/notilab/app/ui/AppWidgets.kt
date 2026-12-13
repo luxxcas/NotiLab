@@ -40,7 +40,6 @@ import top.yukonga.miuix.kmp.basic.Checkbox
 import top.yukonga.miuix.kmp.basic.InputField
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
-import top.yukonga.miuix.kmp.basic.TextFieldDefaults
 import top.yukonga.miuix.kmp.icon.symbol.Close1
 import top.yukonga.miuix.kmp.icon.symbol.Ok
 import top.yukonga.miuix.kmp.blur.LayerBackdrop
@@ -65,7 +64,6 @@ import androidx.compose.ui.unit.dp
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.SmallTitle
-import top.yukonga.miuix.kmp.basic.TopAppBarDefaults
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.preference.SwitchPreference
@@ -84,14 +82,19 @@ object AppLayout {
     val SectionTitleTop = 20.dp
     val SectionTitleBottom = 8.dp
     val CardSpacing = 12.dp
+    /** 小标题水平边距沿用 Miuix SmallTitle 默认 28.dp；垂直间距为自主设计。 */
+    val SmallTitleHorizontal = 28.dp
     /** 长列表底部呼吸区；统一各页，避免不同页签滚动到底的留白不一致。 */
     val ListBottom = 64.dp
     val NavigationBarHorizontal = 24.dp
-    val TabRowHorizontal = 16.dp
     val DialogMaxWidth = 1000.dp
     val DialogOutsideMargin = DpSize(ScreenHorizontal, 0.dp)
-    /** 自主设计：浮层底部留白按内容类型区分，未沿用统一的 64.dp，防止键盘弹出时顶栏被挤出屏幕。 */
-    val SheetBottomSpacer = 16.dp
+    /**
+     * 自主设计：普通浮层底部保留 64.dp。
+     * 用户实机核实：16.dp 会让底部按钮几乎贴住屏幕底部；恢复 64.dp 后留白正常。
+     * 带轮盘的输入浮层单独使用 WheelSheetBottomSpacer，避免键盘弹出时顶栏被挤出屏幕。
+     */
+    val SheetBottomSpacer = 64.dp
     /** 自主设计：带轮盘的输入浮层额外抬高输入框，避免贴底。 */
     val WheelSheetBottomSpacer = 48.dp
 }
@@ -111,11 +114,6 @@ fun rememberMiuixTextFieldState(
     return state
 }
 
-/** 顶栏标题默认 26.dp，按 Miuix 默认值动态补足到卡片文字位置，升级后自动跟随。 */
-@Composable
-fun topBarTitleInsetAdjustment() =
-    (AppLayout.ScreenHorizontal + AppLayout.SectionTitleInset - TopAppBarDefaults.TitlePadding).coerceAtLeast(0.dp)
-
 @Composable
 fun PrimaryTextButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
     TextButton(
@@ -126,15 +124,20 @@ fun PrimaryTextButton(text: String, onClick: () -> Unit, modifier: Modifier = Mo
     )
 }
 
-/** 统一功能区小标题：字号与颜色遵循 Miuix SmallTitle，位置相对靠近下方卡片并与卡片内容左对齐。 */
+/**
+ * 统一功能区小标题：
+ * - 水平边距 28.dp 沿用 Miuix SmallTitle 默认值，与卡片内文字对齐；
+ * - 垂直方向为自主设计：top 20.dp 拉开功能区间距，bottom 8.dp 保持靠近下方功能区。
+ * 该间距调整对所有页面统一生效，不需要各页面单独设置。
+ */
 @Composable
 fun SectionTitle(text: String) {
     SmallTitle(
         text = text,
         insideMargin = PaddingValues(
-            start = AppLayout.SectionTitleInset,
+            start = AppLayout.SmallTitleHorizontal,
             top = AppLayout.SectionTitleTop,
-            end = AppLayout.SectionTitleInset,
+            end = AppLayout.SmallTitleHorizontal,
             bottom = AppLayout.SectionTitleBottom,
         ),
     )
@@ -147,7 +150,7 @@ fun MiuixGroup(
 ) {
     SectionTitle(title)
     Card(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth().padding(horizontal = AppLayout.ScreenHorizontal),
         content = content,
     )
 }
@@ -228,6 +231,7 @@ fun NumberPickerWithHaptics(
     modifier: Modifier = Modifier,
     visibleItemCount: Int = 5,
 ) {
+    // 用户实机核实：Miuix 原生 NumberPicker 在连续滑动中会丢失逐格触感反馈；恢复项目自研的逐格触感轮盘。
     HapticNumberPicker(
         value = value,
         onValueChange = onValueChange,
@@ -255,22 +259,6 @@ fun privacySummaryAnnotated() = buildAnnotatedString {
 }
 
 @Composable
-/** 普通输入框：沿用 Miuix 背景与形状，统一占位标签为灰色提示。 */
-fun appTextFieldColors() = TextFieldDefaults.textFieldColors(
-    labelColor = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-)
-
-/**
- * 自主设计（未采用 Miuix 默认 secondaryContainer）：玻璃浮层内输入框改用 surfaceContainerHighest。
- * 原因：用户反馈默认底色与玻璃浮层背景几乎一致，边界难以辨认；调用处再补 1.dp outline 描边。
- */
-@Composable
-fun appSheetTextFieldColors() = TextFieldDefaults.textFieldColors(
-    backgroundColor = MiuixTheme.colorScheme.surfaceContainerHighest,
-    labelColor = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-)
-
-@Composable
 fun rememberActionHaptics(enabled: Boolean): () -> Unit {
     val feedback = LocalHapticFeedback.current
     return {
@@ -288,6 +276,7 @@ fun AppPickerSheet(
     haptic: () -> Unit,
     onConfirm: (Set<String>) -> Unit,
     onDismiss: () -> Unit,
+    progressiveBlur: Boolean = true,
 ) {
     var draft by remember(show, selected) { mutableStateOf(selected) }
     var search by remember(show) { mutableStateOf("") }
@@ -301,7 +290,7 @@ fun AppPickerSheet(
         show = show,
         onDismissRequest = onDismiss,
         backdrop = backdrop,
-        progressiveBlur = true,
+        progressiveBlur = progressiveBlur,
         title = title,
         startAction = { GlassIconButton(onClick = { haptic(); onDismiss() }) { GlassSymbol(MiuixIcons.Symbol.Close1, "关闭") } },
         endAction = { GlassIconButton(onClick = { haptic(); onConfirm(draft) }) { GlassSymbol(MiuixIcons.Symbol.Ok, "确定") } },

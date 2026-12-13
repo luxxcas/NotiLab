@@ -257,11 +257,9 @@ fun RuleEditorScreen(
         topBar = {
             GlassTopAppBar(
                 title = if (ruleId == "new") "新建规则" else "编辑规则",
-                contentModifier = Modifier.padding(start = topBarTitleInsetAdjustment()),
                 isContentScrolled = listState.canScrollBackward,
                 subtitle = "按三步完成配置",
                 backdrop = backdrop,
-                material = appBarGlassMaterial(),
                 scrollBehavior = scrollBehavior,
                 progressiveBlur = true,
                 navigationIcon = {
@@ -298,8 +296,6 @@ fun RuleEditorScreen(
             state = listState,
             modifier = Modifier.fillMaxSize().glassAmbient(backdrop).nestedScroll(scrollBehavior.nestedScrollConnection),
             contentPadding = PaddingValues(
-                start = AppLayout.ScreenHorizontal,
-                end = AppLayout.ScreenHorizontal,
                 top = padding.calculateTopPadding() + 8.dp,
                 bottom = padding.calculateBottomPadding() + AppLayout.ListBottom,
             ),
@@ -307,13 +303,11 @@ fun RuleEditorScreen(
                 when (step) {
                     0 -> item {
                         SectionTitle("基本信息")
-                        // 提示文字为自主设计灰色（appTextFieldColors），背景与形状仍为 Miuix 默认。
                         TextField(
                             state = nameState,
                             label = "请输入规则名称",
-                            colors = appTextFieldColors(),
                             useLabelAsPlaceholder = true,
-                            modifier = Modifier.fillMaxWidth(),
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = AppLayout.ScreenHorizontal),
                         )
                         MiuixGroup("应用范围") {
                             ArrowPreference(
@@ -328,12 +322,11 @@ fun RuleEditorScreen(
                         TextField(
                             state = keywordState,
                             label = "请输入关键词，多个词用英文逗号隔开",
-                            colors = appTextFieldColors(),
                             useLabelAsPlaceholder = true,
-                            modifier = Modifier.fillMaxWidth(),
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = AppLayout.ScreenHorizontal),
                         )
                         Spacer(Modifier.height(AppLayout.CardSpacing))
-                        Card {
+                        Card(modifier = Modifier.fillMaxWidth().padding(horizontal = AppLayout.ScreenHorizontal)) {
                             OverlayDropdownMenu(
                                 title = "匹配位置",
                                 summary = MATCH_LABELS[fieldIndex],
@@ -360,9 +353,8 @@ fun RuleEditorScreen(
                                 TextField(
                                     state = customCategoryState,
                                     label = "请输入类别，多个类别用英文逗号隔开",
-                                    colors = appTextFieldColors(),
-                                    useLabelAsPlaceholder = true,
-                                modifier = Modifier.fillMaxWidth(),
+                                useLabelAsPlaceholder = true,
+                                modifier = Modifier.fillMaxWidth().padding(horizontal = AppLayout.ScreenHorizontal),
                                 )
                             }
                             OverlayDropdownMenu(
@@ -408,17 +400,15 @@ fun RuleEditorScreen(
                             TextField(
                                 state = titleTemplateState,
                                 label = "请输入新标题，{{title}}=原标题",
-                                colors = appTextFieldColors(),
                                 useLabelAsPlaceholder = true,
-                                modifier = Modifier.fillMaxWidth(),
+                                modifier = Modifier.fillMaxWidth().padding(horizontal = AppLayout.ScreenHorizontal),
                             )
                             Spacer(Modifier.height(12.dp))
                             TextField(
                                 state = bodyTemplateState,
                                 label = "请输入新正文，{{body}}=原正文",
-                                colors = appTextFieldColors(),
                                 useLabelAsPlaceholder = true,
-                                modifier = Modifier.fillMaxWidth(),
+                                modifier = Modifier.fillMaxWidth().padding(horizontal = AppLayout.ScreenHorizontal),
                             )
                         }
                         MiuixGroup("转发处理") {
