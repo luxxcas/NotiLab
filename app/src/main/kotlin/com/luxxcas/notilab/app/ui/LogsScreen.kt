@@ -125,19 +125,22 @@ fun LogsScreen(
     val oldest = remember(logs) {
         logs.filter { it.stage == "通知" }.minOfOrNull { it.at } ?: System.currentTimeMillis() - 7L * 24 * 60 * 60 * 1000
     }
-    val today = remember { Calendar.getInstance() }
-    var startMs by remember { mutableLongStateOf(oldest) }
+    val window = remember { logDateWindow() }
+    val defaultStartMs = remember(window, oldest) {
+        maxOf(oldest, dateMillis(window.minYear, window.minMonth, window.minDay, startOfDay = true))
+    }
+    var startMs by remember { mutableLongStateOf(defaultStartMs) }
     var endMs by remember { mutableLongStateOf(System.currentTimeMillis()) }
-    var startYear by remember { mutableIntStateOf(0) }
-    var startMonth by remember { mutableIntStateOf(1) }
-    var startDay by remember { mutableIntStateOf(1) }
-    var endYear by remember { mutableIntStateOf(today.get(Calendar.YEAR)) }
-    var endMonth by remember { mutableIntStateOf(today.get(Calendar.MONTH) + 1) }
-    var endDay by remember { mutableIntStateOf(today.get(Calendar.DAY_OF_MONTH)) }
+    var startYear by remember { mutableIntStateOf(window.minYear) }
+    var startMonth by remember { mutableIntStateOf(window.minMonth) }
+    var startDay by remember { mutableIntStateOf(window.minDay) }
+    var endYear by remember { mutableIntStateOf(window.maxYear) }
+    var endMonth by remember { mutableIntStateOf(window.maxMonth) }
+    var endDay by remember { mutableIntStateOf(window.maxDay) }
 
-    LaunchedEffect(oldest) {
+    LaunchedEffect(defaultStartMs) {
         if (!dateTouched) {
-            startMs = oldest
+            startMs = defaultStartMs
             endMs = System.currentTimeMillis()
             val calendar = Calendar.getInstance().apply { timeInMillis = startMs }
             startYear = calendar.get(Calendar.YEAR)
@@ -183,7 +186,7 @@ fun LogsScreen(
         query = ""
         selectedApps = emptySet()
         selectedRules = emptySet()
-        startMs = oldest
+        startMs = defaultStartMs
         endMs = System.currentTimeMillis()
         dateTouched = false
         dateSelected = false
@@ -204,8 +207,6 @@ fun LogsScreen(
         contentPadding = PaddingValues(
             top = contentPadding.calculateTopPadding(),
             bottom = contentPadding.calculateBottomPadding() + AppLayout.ListBottom,
-            start = AppLayout.ScreenHorizontal,
-            end = AppLayout.ScreenHorizontal,
         ),
         verticalArrangement = Arrangement.spacedBy(AppLayout.CardSpacing),
     ) {
@@ -217,12 +218,12 @@ fun LogsScreen(
                 expanded = false,
                 onExpandedChange = {},
                 label = "搜索应用或通知内容",
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().padding(horizontal = AppLayout.ScreenHorizontal),
             )
         }
         if (visible.isEmpty()) {
             item {
-                Card(modifier = Modifier.fillMaxWidth()) {
+                Card(modifier = Modifier.fillMaxWidth().padding(horizontal = AppLayout.ScreenHorizontal)) {
                     Text(
                         text = "没有符合条件的通知",
                         style = MiuixTheme.textStyles.body2,
@@ -243,7 +244,7 @@ fun LogsScreen(
                 )
             }
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().padding(horizontal = AppLayout.ScreenHorizontal),
                 verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
@@ -477,6 +478,7 @@ fun LogsScreen(
         onEndDay = { endDay = it },
         haptic = haptic,
         hapticsEnabled = settings.hapticEnabled,
+        window = window,
         onConfirm = { from, to ->
             startMs = from; endMs = to; dateTouched = true; dateSelected = true; showDatePicker = false
         },
@@ -572,10 +574,38 @@ private fun DateRangeSheet(
     onEndYear: (Int) -> Unit, onEndMonth: (Int) -> Unit, onEndDay: (Int) -> Unit,
     haptic: () -> Unit,
     hapticsEnabled: Boolean,
+    window: LogDateWindow,
     onConfirm: (Long, Long) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    val currentYear = Calendar.getInstance().get(Calendar.YEAR)
+    fun applyStartYear(year: Int) {
+        onStartYear(year)
+        val month = startMonth.coerceIn(monthRange(year, window))
+        if (month != startMonth) onStartMonth(month)
+        val day = startDay.coerceIn(dayRange(year, month, window))
+        if (day != startDay) onStartDay(day)
+    }
+    fun applyStartMonth(month: Int) {
+        onStartMonth(month)
+        val day = startDay.coerceIn(dayRange(startYear, month, window))
+        if (day != startDay) onStartDay(day)
+    }
+    fun applyStartDay(day: Int) = onStartDay(day.coerceIn(dayRange(startYear, startMonth, window)))
+
+    fun applyEndYear(year: Int) {
+        onEndYear(year)
+        val month = endMonth.coerceIn(monthRange(year, window))
+        if (month != endMonth) onEndMonth(month)
+        val day = endDay.coerceIn(dayRange(year, month, window))
+        if (day != endDay) onEndDay(day)
+    }
+    fun applyEndMonth(month: Int) {
+        onEndMonth(month)
+        val day = endDay.coerceIn(dayRange(endYear, month, window))
+        if (day != endDay) onEndDay(day)
+    }
+    fun applyEndDay(day: Int) = onEndDay(day.coerceIn(dayRange(endYear, endMonth, window)))
+
     GlassBottomSheet(
         show = show,
         onDismissRequest = onDismiss,
@@ -586,18 +616,33 @@ private fun DateRangeSheet(
         endAction = {
             GlassIconButton(onClick = {
                 haptic()
-                onConfirm(
-                    dateMillis(startYear, startMonth, startDay, true),
-                    dateMillis(endYear, endMonth, endDay, false),
-                )
+                val to = dateMillis(endYear, endMonth, endDay, startOfDay = false)
+                val from = dateMillis(startYear, startMonth, startDay, startOfDay = true).coerceAtMost(to)
+                onConfirm(from, to)
             }) { GlassSymbol(MiuixIcons.Symbol.Ok, "确定") }
         },
     ) { padding ->
         Column(modifier = Modifier.padding(padding)) {
             SectionTitle("开始")
-            DatePickers(startYear, onStartYear, startMonth, onStartMonth, startDay, onStartDay, hapticsEnabled, (currentYear - 5)..currentYear)
+            DatePickers(
+                year = startYear, onYear = ::applyStartYear,
+                month = startMonth, onMonth = ::applyStartMonth,
+                day = startDay, onDay = ::applyStartDay,
+                yearRange = window.minYear..window.maxYear,
+                monthRange = monthRange(startYear, window),
+                dayRange = dayRange(startYear, startMonth, window),
+                hapticsEnabled = hapticsEnabled,
+            )
             SectionTitle("结束")
-            DatePickers(endYear, onEndYear, endMonth, onEndMonth, endDay, onEndDay, hapticsEnabled, (currentYear - 5)..currentYear)
+            DatePickers(
+                year = endYear, onYear = ::applyEndYear,
+                month = endMonth, onMonth = ::applyEndMonth,
+                day = endDay, onDay = ::applyEndDay,
+                yearRange = window.minYear..window.maxYear,
+                monthRange = monthRange(endYear, window),
+                dayRange = dayRange(endYear, endMonth, window),
+                hapticsEnabled = hapticsEnabled,
+            )
             Spacer(Modifier.height(AppLayout.SheetBottomSpacer))
         }
     }
@@ -608,18 +653,58 @@ private fun DatePickers(
     year: Int, onYear: (Int) -> Unit,
     month: Int, onMonth: (Int) -> Unit,
     day: Int, onDay: (Int) -> Unit,
-    hapticsEnabled: Boolean,
     yearRange: IntRange,
+    monthRange: IntRange,
+    dayRange: IntRange,
+    hapticsEnabled: Boolean,
 ) {
     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
         NumberPickerWithHaptics(value = year, onValueChange = onYear, range = yearRange, label = { "$it" }, enabled = hapticsEnabled, visibleItemCount = 3, modifier = Modifier.weight(1f))
-        NumberPickerWithHaptics(value = month, onValueChange = onMonth, range = 1..12, label = { "$it" }, enabled = hapticsEnabled, visibleItemCount = 3, modifier = Modifier.weight(1f))
-        NumberPickerWithHaptics(value = day, onValueChange = onDay, range = 1..31, label = { "$it" }, enabled = hapticsEnabled, visibleItemCount = 3, modifier = Modifier.weight(1f))
+        NumberPickerWithHaptics(value = month, onValueChange = onMonth, range = monthRange, label = { "$it" }, enabled = hapticsEnabled, visibleItemCount = 3, modifier = Modifier.weight(1f))
+        NumberPickerWithHaptics(value = day, onValueChange = onDay, range = dayRange, label = { "$it" }, enabled = hapticsEnabled, visibleItemCount = 3, modifier = Modifier.weight(1f))
     }
+}
+
+private data class LogDateWindow(
+    val minYear: Int, val minMonth: Int, val minDay: Int,
+    val maxYear: Int, val maxMonth: Int, val maxDay: Int,
+)
+
+private fun logDateWindow(): LogDateWindow {
+    val now = Calendar.getInstance()
+    val min = Calendar.getInstance().apply {
+        timeInMillis = now.timeInMillis
+        add(Calendar.DAY_OF_YEAR, -365)
+        set(Calendar.DAY_OF_MONTH, 1)
+    }
+    return LogDateWindow(
+        minYear = min.get(Calendar.YEAR),
+        minMonth = min.get(Calendar.MONTH) + 1,
+        minDay = min.get(Calendar.DAY_OF_MONTH),
+        maxYear = now.get(Calendar.YEAR),
+        maxMonth = now.get(Calendar.MONTH) + 1,
+        maxDay = now.get(Calendar.DAY_OF_MONTH),
+    )
+}
+
+private fun daysInMonth(year: Int, month: Int): Int =
+    Calendar.getInstance().apply { set(year, month - 1, 1) }.getActualMaximum(Calendar.DAY_OF_MONTH)
+
+private fun monthRange(year: Int, window: LogDateWindow): IntRange {
+    val from = if (year == window.minYear) window.minMonth else 1
+    val to = if (year == window.maxYear) window.maxMonth else 12
+    return from..to
+}
+
+private fun dayRange(year: Int, month: Int, window: LogDateWindow): IntRange {
+    val from = if (year == window.minYear && month == window.minMonth) window.minDay else 1
+    val to = if (year == window.maxYear && month == window.maxMonth) window.maxDay else daysInMonth(year, month)
+    return from..to
 }
 
 private fun dateMillis(year: Int, month: Int, day: Int, startOfDay: Boolean): Long {
     val calendar = Calendar.getInstance()
-    calendar.set(year, month - 1, day, if (startOfDay) 0 else 23, if (startOfDay) 0 else 59, if (startOfDay) 0 else 59)
+    calendar.set(year, month - 1, day.coerceIn(1, daysInMonth(year, month)), if (startOfDay) 0 else 23, if (startOfDay) 0 else 59, if (startOfDay) 0 else 59)
+    calendar.set(Calendar.MILLISECOND, if (startOfDay) 0 else 999)
     return calendar.timeInMillis
 }
