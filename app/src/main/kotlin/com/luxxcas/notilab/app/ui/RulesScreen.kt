@@ -117,8 +117,8 @@ fun RulesScreen(
                         },
                     )
                 }
-                Spacer(Modifier.height(AppLayout.SectionSpacing))
             }
+            Spacer(Modifier.height(AppLayout.SectionSpacing))
         }
     }
 
