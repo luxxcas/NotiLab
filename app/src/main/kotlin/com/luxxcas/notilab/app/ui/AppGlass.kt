@@ -10,16 +10,11 @@ import androidx.compose.foundation.layout.RowScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.runtime.Composable
 import top.yukonga.miuix.kmp.blur.LayerBackdrop
 import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.glass.GlassDialogButton
 import top.yukonga.miuix.kmp.glass.GlassDialogButtonRole
-import top.yukonga.miuix.kmp.material.GlassColorBlendMode
-import top.yukonga.miuix.kmp.material.GlassColorLayer
-import top.yukonga.miuix.kmp.material.GlassMaterial
-import top.yukonga.miuix.kmp.material.GlassMaterials
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.symbol.SymbolWeights
 import top.yukonga.miuix.kmp.symbol.VariableSymbol
@@ -36,21 +31,6 @@ fun Modifier.glassAmbient(backdrop: LayerBackdrop): Modifier {
     return this
         .layerBackdrop(backdrop)
         .background(MiuixTheme.colorScheme.surface)
-}
-
-/**
- * 自主设计（未采用 Miuix 默认玻璃材质原色）：在 puredThinGlass 上叠加 surfaceContainerHighest 72%。
- * 原因：用户要求纯色页面上顶栏圆形图标按钮的轮廓必须可见；模糊与形状仍由 Miuix 提供。
- */
-@Composable
-fun appBarGlassMaterial(): GlassMaterial {
-    val isDark = MiuixTheme.colorScheme.background.luminance() < 0.5f
-    return GlassMaterials.puredThinGlass(isDark).copy(
-        first = GlassColorLayer(
-            color = MiuixTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.72f),
-            mode = GlassColorBlendMode.SrcOver,
-        ),
-    )
 }
 
 @Composable
