@@ -16,7 +16,6 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -118,37 +117,25 @@ fun SettingsScreen(
     var pendingImportPlatforms by remember { mutableStateOf(true) }
     var pendingImportCredentials by remember { mutableStateOf(false) }
     var pendingExportCredentials by remember { mutableStateOf(false) }
-    val customDefaultDays = settings.customRetentionDays
+    val xDays = settings.customRetentionDays
     var retentionDraft by remember(settings.logRetentionDays) { mutableIntStateOf(settings.logRetentionDays) }
     var retentionWheelValue by remember(settings.logRetentionDays) {
         mutableIntStateOf(if (settings.logRetentionDays <= 30) settings.logRetentionDays else 31)
     }
-    var customDaysInput by remember(settings.logRetentionDays, customDefaultDays) {
-        mutableStateOf(settings.logRetentionDays.toString())
-    }
-    var syncingInputFromWheel by remember { mutableStateOf(false) }
+    var customDaysInput by remember(xDays) { mutableStateOf(xDays.toString()) }
     val customDaysState = rememberMiuixTextFieldState(Unit, customDaysInput) { text ->
         customDaysInput = text
-        if (syncingInputFromWheel) {
-            syncingInputFromWheel = false
-        } else {
+        text.toIntOrNull()?.takeIf { it in 31..365 }?.let { days ->
             retentionWheelValue = 31
-            text.toIntOrNull()?.takeIf { it in 31..365 }?.let { days ->
-                retentionDraft = days
-                if (customDefaultDays != days) {
-                    state.updateSettings { current -> current.copy(customRetentionDays = days) }
-                }
+            retentionDraft = days
+            if (xDays != days) {
+                state.updateSettings { current -> current.copy(customRetentionDays = days) }
             }
         }
     }
-    fun setCustomInputFromWheel(value: String) {
-        customDaysInput = value
-        syncingInputFromWheel = true
-        customDaysState.setTextAndPlaceCursorAtEnd(value)
-    }
     val customDaysValue = customDaysInput.toIntOrNull()
     val customDaysValid = customDaysValue != null && customDaysValue in 31..365
-    val showCustomDaysError = retentionWheelValue == 31 && customDaysInput.isNotBlank() && !customDaysValid
+    val showCustomDaysError = customDaysInput.isNotBlank() && !customDaysValid
 
     val versionName = remember {
         runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrDefault("未知").orEmpty()
@@ -382,7 +369,7 @@ fun SettingsScreen(
         endAction = {
             GlassIconButton(onClick = {
                 haptic()
-                val days = customDaysValue?.takeIf { it in 31..365 } ?: retentionDraft
+                val days = if (retentionWheelValue == 31) xDays else retentionDraft
                 retentionDraft = days
                 val cutoff = System.currentTimeMillis() - days * 24L * 60 * 60 * 1000
                 val hasOldRecords = logs.any { it.at < cutoff }
@@ -409,17 +396,11 @@ fun SettingsScreen(
                 value = retentionWheelValue,
                 onValueChange = { slot ->
                     retentionWheelValue = slot
-                    if (slot <= 30) {
-                        retentionDraft = slot
-                        setCustomInputFromWheel(slot.toString())
-                    } else {
-                        retentionDraft = customDefaultDays
-                        setCustomInputFromWheel(customDefaultDays.toString())
-                    }
+                    retentionDraft = if (slot <= 30) slot else xDays
                 },
                 range = 1..31,
                 label = { slot ->
-                    if (slot <= 30) "$slot 天" else if (customDaysValid) "$customDaysValue 天" else "X 天"
+                    if (slot <= 30) "$slot 天" else "$xDays 天"
                 },
                 enabled = settings.hapticEnabled,
                 modifier = Modifier.fillMaxWidth(),
@@ -431,14 +412,16 @@ fun SettingsScreen(
                 useLabelAsPlaceholder = true,
                 modifier = Modifier.fillMaxWidth(),
             )
-            if (showCustomDaysError) {
-                Text(
-                    text = "仅支持 31-365",
-                    style = MiuixTheme.textStyles.footnote1,
-                    color = MiuixTheme.colorScheme.error,
-                    modifier = Modifier.padding(horizontal = 4.dp),
-                )
-            }
+            Text(
+                text = "请X天数，数值仅31~365有效",
+                style = MiuixTheme.textStyles.footnote1,
+                color = if (showCustomDaysError) {
+                    MiuixTheme.colorScheme.error
+                } else {
+                    MiuixTheme.colorScheme.onSurfaceVariantSummary
+                },
+                modifier = Modifier.padding(horizontal = 4.dp),
+            )
             Spacer(Modifier.height(64.dp))
         }
     }
