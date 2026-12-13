@@ -8,11 +8,9 @@ import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.drawable.Drawable
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -96,6 +94,10 @@ object AppLayout {
     val SectionTitleTop = 20.dp
     val SectionTitleBottom = 8.dp
     val CardSpacing = 12.dp
+    val NavigationBarHorizontal = 24.dp
+    val TabRowHorizontal = 16.dp
+    val DialogMaxWidth = 1000.dp
+    val DialogOutsideMargin = DpSize(ScreenHorizontal, 0.dp)
 }
 
 /** 顶栏标题默认 26.dp，按 Miuix 默认值动态补足到卡片文字位置，升级后自动跟随。 */
@@ -273,7 +275,6 @@ fun AppPickerSheet(
         show = show,
         onDismissRequest = onDismiss,
         backdrop = backdrop,
-        insideMargin = DpSize(AppLayout.ScreenHorizontal, 0.dp),
         progressiveBlur = true,
         title = title,
         startAction = { GlassIconButton(onClick = { haptic(); onDismiss() }) { GlassSymbol(MiuixIcons.Symbol.Close1, "关闭") } },
@@ -288,8 +289,7 @@ fun AppPickerSheet(
                 expanded = false,
                 onExpandedChange = {},
                 label = "搜索应用",
-                color = MiuixTheme.colorScheme.surfaceContainerHigh,
-                modifier = Modifier.fillMaxWidth().border(1.dp, MiuixTheme.colorScheme.outline, RoundedCornerShape(50)),
+                modifier = Modifier.fillMaxWidth(),
             )
             Spacer(Modifier.height(12.dp))
             GlassCard {

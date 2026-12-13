@@ -27,7 +27,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import com.luxxcas.notilab.app.AppState
 import com.luxxcas.notilab.core.model.Condition
@@ -47,7 +46,7 @@ import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.blur.LayerBackdrop
 import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
-import top.yukonga.miuix.kmp.glass.GlassCard
+import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.glass.GlassIconButton
 import top.yukonga.miuix.kmp.glass.GlassTabRow
 import top.yukonga.miuix.kmp.glass.GlassTopAppBar
@@ -276,7 +275,6 @@ fun RuleEditorScreen(
                         onClick = onBack,
                         backdrop = backdrop,
                         surfaceAlpha = if (listState.canScrollBackward) 1f else 0f,
-                        fill = MiuixTheme.colorScheme.surfaceContainerHigh,
                     ) { GlassSymbol(MiuixIcons.Symbol.Back, "返回") }
                 },
                 actions = {
@@ -288,7 +286,6 @@ fun RuleEditorScreen(
                         },
                         backdrop = backdrop,
                         surfaceAlpha = if (listState.canScrollBackward) 1f else 0f,
-                        fill = MiuixTheme.colorScheme.surfaceContainerHigh,
                     ) { GlassSymbol(MiuixIcons.Symbol.Ok, "保存") }
                 },
                 bottomContent = {
@@ -322,7 +319,6 @@ fun RuleEditorScreen(
                             label = "请输入规则名称",
                             colors = appTextFieldColors(),
                             useLabelAsPlaceholder = true,
-                            insideMargin = DpSize(16.dp, 14.dp),
                             modifier = Modifier.fillMaxWidth(),
                         )
                         MiuixGroup("应用范围") {
@@ -341,11 +337,10 @@ fun RuleEditorScreen(
                             label = "请输入关键词，多个词用英文逗号隔开",
                             colors = appTextFieldColors(),
                             useLabelAsPlaceholder = true,
-                            insideMargin = DpSize(16.dp, 14.dp),
                             modifier = Modifier.fillMaxWidth(),
                         )
                         Spacer(Modifier.height(8.dp))
-                        GlassCard {
+                        Card {
                             OverlayDropdownMenu(
                                 title = "匹配位置",
                                 summary = MATCH_LABELS[fieldIndex],
@@ -375,8 +370,7 @@ fun RuleEditorScreen(
                                     label = "请输入类别，多个类别用英文逗号隔开",
                                     colors = appTextFieldColors(),
                                     useLabelAsPlaceholder = true,
-                                    insideMargin = DpSize(16.dp, 14.dp),
-                                    modifier = Modifier.fillMaxWidth(),
+                                            modifier = Modifier.fillMaxWidth(),
                                 )
                             }
                             OverlayDropdownMenu(
@@ -425,8 +419,7 @@ fun RuleEditorScreen(
                                 label = "请输入新标题，{{title}}=原标题",
                                 colors = appTextFieldColors(),
                                 useLabelAsPlaceholder = true,
-                                insideMargin = DpSize(16.dp, 14.dp),
-                                modifier = Modifier.fillMaxWidth(),
+                                    modifier = Modifier.fillMaxWidth(),
                             )
                             Spacer(Modifier.height(12.dp))
                             TextField(
@@ -435,8 +428,7 @@ fun RuleEditorScreen(
                                 label = "请输入新正文，{{body}}=原正文",
                                 colors = appTextFieldColors(),
                                 useLabelAsPlaceholder = true,
-                                insideMargin = DpSize(16.dp, 14.dp),
-                                modifier = Modifier.fillMaxWidth(),
+                                    modifier = Modifier.fillMaxWidth(),
                             )
                         }
                         MiuixGroup("转发处理") {

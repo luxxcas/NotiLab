@@ -41,13 +41,11 @@ import androidx.compose.ui.hapticfeedback.HapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.luxxcas.notilab.app.AppState
 import com.luxxcas.notilab.core.model.LogEntry
@@ -231,7 +229,6 @@ fun LogsScreen(
                 expanded = false,
                 onExpandedChange = {},
                 label = "搜索应用或通知内容",
-                color = MiuixTheme.colorScheme.surfaceContainerHigh,
                 modifier = Modifier.fillMaxWidth(),
             )
         }
@@ -339,7 +336,7 @@ fun LogsScreen(
                                             .align(androidx.compose.ui.Alignment.TopEnd)
                                             .offset(x = 4.dp, y = (-4).dp),
                                         containerColor = MiuixTheme.colorScheme.primary,
-                                        contentColor = Color.White,
+                                        contentColor = MiuixTheme.colorScheme.onPrimary,
                                     ) { Text(text = view.count.toString()) }
                                 }
                             }
@@ -352,7 +349,7 @@ fun LogsScreen(
                                     } else {
                                         entry.title.orEmpty().ifBlank { appLabels[entry.packageName].orEmpty() }
                                     },
-                                    style = MiuixTheme.textStyles.body1.copy(fontWeight = FontWeight.Medium),
+                                    style = MiuixTheme.textStyles.body1,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis,
                                     modifier = Modifier.weight(1f).height(18.dp),
@@ -408,7 +405,6 @@ fun LogsScreen(
         show = showFilter,
         onDismissRequest = { onShowFilterChange(false) },
         backdrop = backdrop,
-        insideMargin = DpSize(AppLayout.ScreenHorizontal, 0.dp),
         progressiveBlur = true,
         title = "筛选记录",
         startAction = { GlassIconButton(onClick = { haptic(); onShowFilterChange(false) }) { GlassSymbol(MiuixIcons.Symbol.Close1, "关闭") } },
@@ -535,7 +531,6 @@ private fun RulePickerSheet(
         show = show,
         onDismissRequest = onDismiss,
         backdrop = backdrop,
-        insideMargin = DpSize(AppLayout.ScreenHorizontal, 0.dp),
         progressiveBlur = true,
         title = "命中规则",
         startAction = { GlassIconButton(onClick = { haptic(); onDismiss() }) { GlassSymbol(MiuixIcons.Symbol.Close1, "关闭") } },
@@ -596,7 +591,6 @@ private fun DateRangeSheet(
         show = show,
         onDismissRequest = onDismiss,
         backdrop = backdrop,
-        insideMargin = DpSize(AppLayout.ScreenHorizontal, 0.dp),
         progressiveBlur = true,
         title = "日期范围",
         startAction = { GlassIconButton(onClick = { haptic(); onDismiss() }) { GlassSymbol(MiuixIcons.Symbol.Close1, "关闭") } },

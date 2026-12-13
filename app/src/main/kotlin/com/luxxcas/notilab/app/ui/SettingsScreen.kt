@@ -49,7 +49,6 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
@@ -70,7 +69,6 @@ import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.basic.TextField
 import top.yukonga.miuix.kmp.blur.LayerBackdrop
 import top.yukonga.miuix.kmp.glass.GlassBottomSheet
-import top.yukonga.miuix.kmp.glass.GlassCard
 import top.yukonga.miuix.kmp.glass.GlassDialog
 import top.yukonga.miuix.kmp.glass.GlassDialogButton
 import top.yukonga.miuix.kmp.glass.GlassDialogButtonRole
@@ -374,7 +372,6 @@ fun SettingsScreen(
         show = showRetentionPicker,
         onDismissRequest = { showRetentionPicker = false },
         backdrop = backdrop,
-        insideMargin = DpSize(AppLayout.ScreenHorizontal, 0.dp),
         progressiveBlur = true,
         title = "通知记录保存时间",
         startAction = { GlassIconButton(onClick = { haptic(); showRetentionPicker = false }) { GlassSymbol(MiuixIcons.Symbol.Close1, "关闭") } },
@@ -413,7 +410,6 @@ fun SettingsScreen(
                 label = "请输入数值（天数：1-365）",
                 colors = appTextFieldColors(),
                 useLabelAsPlaceholder = true,
-                insideMargin = DpSize(16.dp, 14.dp),
                 modifier = Modifier.fillMaxWidth(),
             )
             Spacer(Modifier.height(64.dp))
@@ -424,8 +420,8 @@ fun SettingsScreen(
         show = pendingRetentionDays > 0,
         onDismissRequest = { pendingRetentionDays = 0 },
         backdrop = backdrop,
-        maxWidth = 1000.dp,
-        outsideMargin = DpSize(AppLayout.ScreenHorizontal, 0.dp),
+        maxWidth = AppLayout.DialogMaxWidth,
+        outsideMargin = AppLayout.DialogOutsideMargin,
         title = "修改保存日期",
     ) {
         Text(
@@ -460,8 +456,8 @@ fun SettingsScreen(
         onDismissRequest = { showRewardSheet = false },
         backdrop = backdrop,
         largeScreen = true,
-        maxWidth = 1000.dp,
-        outsideMargin = DpSize(AppLayout.ScreenHorizontal, 0.dp),
+        maxWidth = AppLayout.DialogMaxWidth,
+        outsideMargin = AppLayout.DialogOutsideMargin,
         title = "给作者打Call",
     ) {
         Column(
@@ -483,8 +479,8 @@ fun SettingsScreen(
         show = showOpenHomeDialog,
         onDismissRequest = { showOpenHomeDialog = false },
         backdrop = backdrop,
-        maxWidth = 1000.dp,
-        outsideMargin = DpSize(AppLayout.ScreenHorizontal, 0.dp),
+        maxWidth = AppLayout.DialogMaxWidth,
+        outsideMargin = AppLayout.DialogOutsideMargin,
         title = "打开项目主页",
     ) {
         Text(
@@ -519,8 +515,8 @@ fun SettingsScreen(
         show = dialog != null,
         onDismissRequest = { dialog = null },
         backdrop = backdrop,
-        maxWidth = 1000.dp,
-        outsideMargin = DpSize(AppLayout.ScreenHorizontal, 0.dp),
+        maxWidth = AppLayout.DialogMaxWidth,
+        outsideMargin = AppLayout.DialogOutsideMargin,
         title = dialog?.first.orEmpty(),
     ) {
         if (dialog?.first == "隐私说明") {
@@ -552,8 +548,8 @@ fun SettingsScreen(
         show = updateDialog != null,
         onDismissRequest = { updateDialog = null },
         backdrop = backdrop,
-        maxWidth = 1000.dp,
-        outsideMargin = DpSize(AppLayout.ScreenHorizontal, 0.dp),
+        maxWidth = AppLayout.DialogMaxWidth,
+        outsideMargin = AppLayout.DialogOutsideMargin,
         title = "发现新版本 ${updateDialog?.first.orEmpty()}",
     ) {
         Text(

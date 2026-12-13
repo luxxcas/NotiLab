@@ -25,7 +25,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import com.luxxcas.notilab.app.AppState
 import com.luxxcas.notilab.core.model.ForwardPlatformInfo
@@ -142,8 +141,8 @@ fun ForwardingScreen(state: AppState, onBack: () -> Unit) {
         show = testResult != null,
         onDismissRequest = { testResult = null },
         backdrop = backdrop,
-        maxWidth = 1000.dp,
-        outsideMargin = DpSize(AppLayout.ScreenHorizontal, 0.dp),
+        maxWidth = AppLayout.DialogMaxWidth,
+        outsideMargin = AppLayout.DialogOutsideMargin,
         title = "测试结果",
         summary = testResult.orEmpty(),
     ) {
@@ -184,7 +183,6 @@ private fun PlatformConfigSheet(
         onDismissRequest = onDismiss,
         onDismissFinished = onDismissFinished,
         backdrop = backdrop,
-        insideMargin = DpSize(AppLayout.ScreenHorizontal, 0.dp),
         progressiveBlur = true,
         title = info.name,
         startAction = { GlassIconButton(onClick = { haptic(); onDismiss() }) { GlassSymbol(MiuixIcons.Symbol.Close1, "关闭") } },
@@ -213,7 +211,6 @@ private fun PlatformConfigSheet(
                 label = "请输入 ${info.credentialLabel}",
                 colors = appTextFieldColors(),
                 useLabelAsPlaceholder = true,
-                insideMargin = DpSize(16.dp, 14.dp),
                 modifier = Modifier.fillMaxWidth(),
             )
             Text(
@@ -229,8 +226,7 @@ private fun PlatformConfigSheet(
                     label = "请输入加签密钥（可选）",
                     colors = appTextFieldColors(),
                     useLabelAsPlaceholder = true,
-                    insideMargin = DpSize(16.dp, 14.dp),
-                    modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier.fillMaxWidth(),
                 )
             }
             info.targetLabel?.let { label ->
@@ -240,8 +236,7 @@ private fun PlatformConfigSheet(
                     label = "请输入 $label",
                     colors = appTextFieldColors(),
                     useLabelAsPlaceholder = true,
-                    insideMargin = DpSize(16.dp, 14.dp),
-                    modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier.fillMaxWidth(),
                 )
                 Text(
                     text = info.targetHint.orEmpty(),

@@ -21,7 +21,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.style.TextAlign
@@ -219,7 +218,7 @@ private fun HomeScreen(
                     scrollBehavior.state.contentOffset = 0f
                 },
                 backdrop = backdrop,
-                modifier = Modifier.padding(horizontal = 24.dp),
+                modifier = Modifier.padding(horizontal = AppLayout.NavigationBarHorizontal),
             )
         },
     ) { padding ->
@@ -262,8 +261,8 @@ private fun HomeScreen(
         show = !privacyAccepted,
         onDismissRequest = {},
         backdrop = backdrop,
-        maxWidth = 1000.dp,
-        outsideMargin = DpSize(AppLayout.ScreenHorizontal, 0.dp),
+        maxWidth = AppLayout.DialogMaxWidth,
+        outsideMargin = AppLayout.DialogOutsideMargin,
         title = "隐私说明",
     ) {
         Text(
