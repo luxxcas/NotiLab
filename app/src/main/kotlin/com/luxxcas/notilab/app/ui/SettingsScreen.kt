@@ -423,17 +423,19 @@ fun SettingsScreen(
                 label = "请输入数值（天数：31-365）",
                 colors = appTextFieldColors(),
                 useLabelAsPlaceholder = true,
-                modifier = Modifier.fillMaxWidth(),
-            )
-            Text(
-                text = if (showCustomDaysError) "请正确输入有效数字" else "自定义X天数，数值仅31~365有效",
-                style = MiuixTheme.textStyles.footnote1,
-                color = if (showCustomDaysError) {
-                    MiuixTheme.colorScheme.error
-                } else {
-                    MiuixTheme.colorScheme.onSurfaceVariantSummary
+                trailingIcon = {
+                    Text(
+                        text = if (showCustomDaysError) "请正确输入有效数字" else "自定义X天数，数值仅31~365有效",
+                        style = MiuixTheme.textStyles.footnote1,
+                        color = if (showCustomDaysError) {
+                            MiuixTheme.colorScheme.error
+                        } else {
+                            MiuixTheme.colorScheme.onSurfaceVariantSummary
+                        },
+                        textAlign = TextAlign.End,
+                    )
                 },
-                modifier = Modifier.padding(horizontal = 4.dp),
+                modifier = Modifier.fillMaxWidth(),
             )
             Spacer(Modifier.height(AppLayout.SheetBottomSpacer))
         }
