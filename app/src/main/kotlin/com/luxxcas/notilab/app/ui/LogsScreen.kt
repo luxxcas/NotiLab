@@ -204,8 +204,6 @@ fun LogsScreen(
         contentPadding = PaddingValues(
             top = contentPadding.calculateTopPadding(),
             bottom = contentPadding.calculateBottomPadding() + AppLayout.ListBottom,
-            start = AppLayout.ScreenHorizontal,
-            end = AppLayout.ScreenHorizontal,
         ),
         verticalArrangement = Arrangement.spacedBy(AppLayout.CardSpacing),
     ) {
@@ -217,12 +215,12 @@ fun LogsScreen(
                 expanded = false,
                 onExpandedChange = {},
                 label = "搜索应用或通知内容",
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().padding(horizontal = AppLayout.ScreenHorizontal),
             )
         }
         if (visible.isEmpty()) {
             item {
-                Card(modifier = Modifier.fillMaxWidth()) {
+                Card(modifier = Modifier.fillMaxWidth().padding(horizontal = AppLayout.ScreenHorizontal)) {
                     Text(
                         text = "没有符合条件的通知",
                         style = MiuixTheme.textStyles.body2,
@@ -243,7 +241,7 @@ fun LogsScreen(
                 )
             }
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().padding(horizontal = AppLayout.ScreenHorizontal),
                 verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
