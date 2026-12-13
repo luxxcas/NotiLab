@@ -50,8 +50,11 @@ import top.yukonga.miuix.kmp.icon.symbol.Settings
 import top.yukonga.miuix.kmp.icon.symbol.Filter
 import top.yukonga.miuix.kmp.symbol.toImageVector
 import top.yukonga.miuix.kmp.nav.core.NavDisplay
+import top.yukonga.miuix.kmp.nav.core.NavDisplayEffects
+import top.yukonga.miuix.kmp.nav.core.rememberNavSystemCornerRadius
 import top.yukonga.miuix.kmp.nav.core.NavKey
 import top.yukonga.miuix.kmp.nav.core.rememberNavBackStack
+import top.yukonga.miuix.kmp.nav.transition.NavSwipeDirection
 import top.yukonga.miuix.kmp.nav.transition.NavTransitions
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
@@ -87,6 +90,10 @@ fun AppRoot(state: AppState) {
             backStack = backStack,
             onBack = { backStack.removeLastOrNull() },
             transition = NavTransitions.MiuixDefault,
+            effects = NavDisplayEffects(
+                cornerClipRadius = rememberNavSystemCornerRadius(),
+                backdropColor = MiuixTheme.colorScheme.background,
+            ),
         ) {
             entry<Route.Home> {
                 HomeScreen(
@@ -98,7 +105,7 @@ fun AppRoot(state: AppState) {
                     onOpenForwarding = { backStack.add(Route.Forwarding) },
                 )
             }
-            entry<Route.RuleEditor> { route ->
+            entry<Route.RuleEditor>(swipeDismiss = NavSwipeDirection.LeftToRight) { route ->
                 val editorBackdrop = rememberLayerBackdrop()
                 RuleEditorScreen(
                     state = state,
@@ -107,7 +114,7 @@ fun AppRoot(state: AppState) {
                     onBack = { backStack.removeLastOrNull() },
                 )
             }
-            entry<Route.Forwarding> {
+            entry<Route.Forwarding>(swipeDismiss = NavSwipeDirection.LeftToRight) {
                 ForwardingScreen(
                     state = state,
                     onBack = { backStack.removeLastOrNull() },
@@ -154,7 +161,6 @@ private fun HomeScreen(
         topBar = {
             GlassTopAppBar(
                 title = TAB_TITLES[tab],
-                contentModifier = Modifier.padding(start = topBarTitleInsetAdjustment()),
                 isContentScrolled = when (tab) {
                     0 -> rulesListState.canScrollBackward
                     1 -> logsListState.canScrollBackward
@@ -163,7 +169,6 @@ private fun HomeScreen(
                 largeTitle = TAB_TITLES[tab],
                 subtitle = TAB_SUMMARIES[tab],
                 backdrop = backdrop,
-                material = appBarGlassMaterial(),
                 scrollBehavior = scrollBehavior,
                 actions = {
                     if (managing && manageActions != null) {

@@ -59,8 +59,6 @@ fun RulesScreen(
         contentPadding = PaddingValues(
             top = contentPadding.calculateTopPadding(),
             bottom = contentPadding.calculateBottomPadding() + AppLayout.ListBottom,
-            start = AppLayout.ScreenHorizontal,
-            end = AppLayout.ScreenHorizontal,
         ),
     ) {
         item {
@@ -68,7 +66,7 @@ fun RulesScreen(
         }
         if (rules.isEmpty()) {
             item {
-                Card(modifier = Modifier.fillMaxWidth()) {
+                Card(modifier = Modifier.fillMaxWidth().padding(horizontal = AppLayout.ScreenHorizontal)) {
                     Text(
                         text = "点右上角加号新建：先选应用，再定命中条件，最后选动作。",
                         style = MiuixTheme.textStyles.body2,
@@ -93,7 +91,7 @@ fun RulesScreen(
                 is Condition.AnyOf -> "任一条件"
             }
             val summary = if (rule.priority == 0) "$target · $condition" else "$target · $condition · 优先 ${rule.priority}"
-            Card(modifier = Modifier.fillMaxWidth()) {
+            Card(modifier = Modifier.fillMaxWidth().padding(horizontal = AppLayout.ScreenHorizontal)) {
                 if (managing) {
                     CheckboxPreference(
                         title = rule.name,

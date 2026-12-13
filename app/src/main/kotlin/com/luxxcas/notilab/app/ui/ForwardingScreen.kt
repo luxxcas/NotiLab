@@ -67,11 +67,9 @@ fun ForwardingScreen(state: AppState, onBack: () -> Unit) {
         topBar = {
             GlassTopAppBar(
                 title = "通知转发平台",
-                contentModifier = Modifier.padding(start = topBarTitleInsetAdjustment()),
                 isContentScrolled = listState.canScrollBackward,
                 subtitle = "配置凭证后即可在规则中启用",
                 backdrop = backdrop,
-                material = appBarGlassMaterial(),
                 scrollBehavior = scrollBehavior,
                 navigationIcon = {
                     GlassIconButton(onClick = onBack) { GlassSymbol(MiuixIcons.Symbol.Back, "返回") }
@@ -87,8 +85,6 @@ fun ForwardingScreen(state: AppState, onBack: () -> Unit) {
             contentPadding = PaddingValues(
                 top = padding.calculateTopPadding(),
                 bottom = padding.calculateBottomPadding() + AppLayout.ListBottom,
-                start = AppLayout.ScreenHorizontal,
-                end = AppLayout.ScreenHorizontal,
             ),
         ) {
             item {
@@ -115,7 +111,7 @@ fun ForwardingScreen(state: AppState, onBack: () -> Unit) {
                     text = "凭证保存在本机加密存储中。导出平台配置时默认不包含密钥，请谨慎分享备份文件。",
                     style = MiuixTheme.textStyles.footnote1,
                     color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                    modifier = Modifier.padding(horizontal = 4.dp, vertical = 12.dp),
+                    modifier = Modifier.padding(horizontal = AppLayout.SectionTitleInset, vertical = 12.dp),
                 )
             }
         }
@@ -203,7 +199,6 @@ private fun PlatformConfigSheet(
             TextField(
                 state = credentialInput,
                 label = "请输入 ${info.credentialLabel}",
-                colors = appSheetTextFieldColors(),
                 useLabelAsPlaceholder = true,
                 modifier = Modifier.fillMaxWidth(),
             )
@@ -217,7 +212,6 @@ private fun PlatformConfigSheet(
                 TextField(
                     state = secretInput,
                     label = "请输入加签密钥（可选）",
-                    colors = appSheetTextFieldColors(),
                     useLabelAsPlaceholder = true,
                         modifier = Modifier.fillMaxWidth(),
                 )
@@ -226,7 +220,6 @@ private fun PlatformConfigSheet(
                 TextField(
                     state = targetInput,
                     label = "请输入 $label",
-                    colors = appSheetTextFieldColors(),
                     useLabelAsPlaceholder = true,
                         modifier = Modifier.fillMaxWidth(),
                 )
