@@ -43,6 +43,7 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
@@ -433,11 +434,15 @@ fun SettingsScreen(
                             MiuixTheme.colorScheme.onSurfaceVariantSummary
                         },
                         textAlign = TextAlign.End,
+                        maxLines = 1,
+                        softWrap = false,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.padding(start = 8.dp),
                     )
                 },
                 modifier = Modifier.fillMaxWidth(),
             )
-            Spacer(Modifier.height(AppLayout.SheetBottomSpacer))
+            Spacer(Modifier.height(AppLayout.WheelSheetBottomSpacer))
         }
     }
 

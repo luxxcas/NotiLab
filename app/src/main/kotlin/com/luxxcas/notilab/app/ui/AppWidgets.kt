@@ -89,6 +89,7 @@ object AppLayout {
     val DialogMaxWidth = 1000.dp
     val DialogOutsideMargin = DpSize(ScreenHorizontal, 0.dp)
     val SheetBottomSpacer = 16.dp
+    val WheelSheetBottomSpacer = 48.dp
 }
 
 /** 创建 Miuix 状态版输入框状态，并把文本变更同步回现有草稿变量。 */
