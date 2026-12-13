@@ -157,6 +157,7 @@ private fun HomeScreen(
         topBar = {
             GlassTopAppBar(
                 title = TAB_TITLES[tab],
+                contentModifier = Modifier.padding(start = AppLayout.TopBarTitleInsetAdjustment),
                 isContentScrolled = when (tab) {
                     0 -> rulesListState.canScrollBackward
                     1 -> logsListState.canScrollBackward
@@ -262,7 +263,7 @@ private fun HomeScreen(
         onDismissRequest = {},
         backdrop = backdrop,
         maxWidth = 1000.dp,
-        outsideMargin = DpSize(16.dp, 0.dp),
+        outsideMargin = DpSize(AppLayout.ScreenHorizontal, 0.dp),
         title = "隐私说明",
     ) {
         Text(

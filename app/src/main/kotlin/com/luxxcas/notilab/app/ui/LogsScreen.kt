@@ -219,10 +219,10 @@ fun LogsScreen(
         contentPadding = PaddingValues(
             top = contentPadding.calculateTopPadding(),
             bottom = contentPadding.calculateBottomPadding() + 72.dp,
-            start = 16.dp,
-            end = 16.dp,
+            start = AppLayout.ScreenHorizontal,
+            end = AppLayout.ScreenHorizontal,
         ),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+        verticalArrangement = Arrangement.spacedBy(AppLayout.SectionSpacing),
     ) {
         item {
             InputField(
@@ -409,7 +409,7 @@ fun LogsScreen(
         show = showFilter,
         onDismissRequest = { onShowFilterChange(false) },
         backdrop = backdrop,
-        insideMargin = DpSize(16.dp, 0.dp),
+        insideMargin = DpSize(AppLayout.ScreenHorizontal, 0.dp),
         progressiveBlur = true,
         title = "筛选记录",
         startAction = { IconButton(onClick = { haptic(); onShowFilterChange(false) }) { GlassSymbol(MiuixIcons.Symbol.Close1, "关闭") } },
@@ -536,7 +536,7 @@ private fun RulePickerSheet(
         show = show,
         onDismissRequest = onDismiss,
         backdrop = backdrop,
-        insideMargin = DpSize(16.dp, 0.dp),
+        insideMargin = DpSize(AppLayout.ScreenHorizontal, 0.dp),
         progressiveBlur = true,
         title = "命中规则",
         startAction = { IconButton(onClick = { haptic(); onDismiss() }) { GlassSymbol(MiuixIcons.Symbol.Close1, "关闭") } },
@@ -597,7 +597,7 @@ private fun DateRangeSheet(
         show = show,
         onDismissRequest = onDismiss,
         backdrop = backdrop,
-        insideMargin = DpSize(16.dp, 0.dp),
+        insideMargin = DpSize(AppLayout.ScreenHorizontal, 0.dp),
         progressiveBlur = true,
         title = "日期范围",
         startAction = { IconButton(onClick = { haptic(); onDismiss() }) { GlassSymbol(MiuixIcons.Symbol.Close1, "关闭") } },
@@ -613,7 +613,7 @@ private fun DateRangeSheet(
     ) { padding ->
         Column(
             modifier = Modifier.padding(padding),
-            verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(12.dp),
+            verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(AppLayout.SectionSpacing),
         ) {
             SectionTitle("开始")
             DatePickers(startYear, onStartYear, startMonth, onStartMonth, startDay, onStartDay, hapticsEnabled, (currentYear - 5)..currentYear)

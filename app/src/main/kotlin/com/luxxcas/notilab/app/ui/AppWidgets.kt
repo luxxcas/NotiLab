@@ -77,11 +77,25 @@ import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.NumberPicker
-import top.yukonga.miuix.kmp.basic.SmallTitle
-import top.yukonga.miuix.kmp.basic.SmallTitleDefaults
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.icon.MiuixIcons
+
+/**
+ * 全局排版度量：对齐 Miuix / HyperOS 现行规范。
+ * - 卡片距屏幕左右 12.dp；
+ * - 小标题文字与卡片内文字同为 28.dp（12 + 16）；
+ * - 小标题上下使用 SmallTitle 默认的 8.dp；
+ * - 卡片/分区之间保持 12.dp 呼吸间距。
+ */
+object AppLayout {
+    val ScreenHorizontal = 12.dp
+    val SectionTitleInset = 16.dp
+    val SectionTitleVertical = 8.dp
+    val SectionSpacing = 12.dp
+    // GlassTopAppBar 的标题默认从 26.dp 开始，补足 2.dp 与卡片内文字对齐。
+    val TopBarTitleInsetAdjustment = 2.dp
+}
 
 @Composable
 fun PrimaryTextButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
@@ -102,7 +116,12 @@ fun SectionTitle(text: String) {
         color = MiuixTheme.colorScheme.onBackgroundVariant,
         modifier = Modifier
             .fillMaxWidth()
-            .padding(start = 16.dp, top = 8.dp, end = 16.dp, bottom = 4.dp),
+            .padding(
+                start = AppLayout.SectionTitleInset,
+                top = AppLayout.SectionTitleVertical,
+                end = AppLayout.SectionTitleInset,
+                bottom = AppLayout.SectionTitleVertical,
+            ),
     )
 }
 
@@ -255,7 +274,7 @@ fun AppPickerSheet(
         show = show,
         onDismissRequest = onDismiss,
         backdrop = backdrop,
-        insideMargin = DpSize(16.dp, 0.dp),
+        insideMargin = DpSize(AppLayout.ScreenHorizontal, 0.dp),
         progressiveBlur = true,
         title = title,
         startAction = { IconButton(onClick = { haptic(); onDismiss() }) { GlassSymbol(MiuixIcons.Symbol.Close1, "关闭") } },

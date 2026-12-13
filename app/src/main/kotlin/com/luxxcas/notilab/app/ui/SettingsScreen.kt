@@ -212,8 +212,8 @@ fun SettingsScreen(
         contentPadding = PaddingValues(
             top = contentPadding.calculateTopPadding(),
             bottom = contentPadding.calculateBottomPadding() + 64.dp,
-            start = 16.dp,
-            end = 16.dp,
+            start = AppLayout.ScreenHorizontal,
+            end = AppLayout.ScreenHorizontal,
         ),
     ) {
         item {
@@ -374,7 +374,7 @@ fun SettingsScreen(
         show = showRetentionPicker,
         onDismissRequest = { showRetentionPicker = false },
         backdrop = backdrop,
-        insideMargin = DpSize(16.dp, 0.dp),
+        insideMargin = DpSize(AppLayout.ScreenHorizontal, 0.dp),
         progressiveBlur = true,
         title = "通知记录保存时间",
         startAction = { IconButton(onClick = { haptic(); showRetentionPicker = false }) { GlassSymbol(MiuixIcons.Symbol.Close1, "关闭") } },
@@ -397,7 +397,7 @@ fun SettingsScreen(
     ) { padding ->
         Column(
             modifier = Modifier.padding(padding),
-            verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(12.dp),
+            verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(AppLayout.SectionSpacing),
         ) {
             NumberPickerWithHaptics(
                 value = retentionDraft,
@@ -425,7 +425,7 @@ fun SettingsScreen(
         onDismissRequest = { pendingRetentionDays = 0 },
         backdrop = backdrop,
         maxWidth = 1000.dp,
-        outsideMargin = DpSize(16.dp, 0.dp),
+        outsideMargin = DpSize(AppLayout.ScreenHorizontal, 0.dp),
         title = "修改保存日期",
     ) {
         Text(
@@ -461,7 +461,7 @@ fun SettingsScreen(
         backdrop = backdrop,
         largeScreen = true,
         maxWidth = 1000.dp,
-        outsideMargin = DpSize(16.dp, 0.dp),
+        outsideMargin = DpSize(AppLayout.ScreenHorizontal, 0.dp),
         title = "给作者打Call",
     ) {
         Column(
@@ -484,7 +484,7 @@ fun SettingsScreen(
         onDismissRequest = { showOpenHomeDialog = false },
         backdrop = backdrop,
         maxWidth = 1000.dp,
-        outsideMargin = DpSize(16.dp, 0.dp),
+        outsideMargin = DpSize(AppLayout.ScreenHorizontal, 0.dp),
         title = "打开项目主页",
     ) {
         Text(
@@ -520,7 +520,7 @@ fun SettingsScreen(
         onDismissRequest = { dialog = null },
         backdrop = backdrop,
         maxWidth = 1000.dp,
-        outsideMargin = DpSize(16.dp, 0.dp),
+        outsideMargin = DpSize(AppLayout.ScreenHorizontal, 0.dp),
         title = dialog?.first.orEmpty(),
     ) {
         if (dialog?.first == "隐私说明") {
@@ -553,7 +553,7 @@ fun SettingsScreen(
         onDismissRequest = { updateDialog = null },
         backdrop = backdrop,
         maxWidth = 1000.dp,
-        outsideMargin = DpSize(16.dp, 0.dp),
+        outsideMargin = DpSize(AppLayout.ScreenHorizontal, 0.dp),
         title = "发现新版本 ${updateDialog?.first.orEmpty()}",
     ) {
         Text(

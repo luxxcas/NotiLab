@@ -76,6 +76,7 @@ fun ForwardingScreen(state: AppState, onBack: () -> Unit) {
         topBar = {
             GlassTopAppBar(
                 title = "通知转发平台",
+                contentModifier = Modifier.padding(start = AppLayout.TopBarTitleInsetAdjustment),
                 isContentScrolled = listState.canScrollBackward,
                 subtitle = "配置凭证后即可在规则中启用",
                 backdrop = backdrop,
@@ -93,10 +94,10 @@ fun ForwardingScreen(state: AppState, onBack: () -> Unit) {
             state = listState,
             modifier = Modifier.fillMaxWidth().glassAmbient(backdrop).nestedScroll(scrollBehavior.nestedScrollConnection),
             contentPadding = PaddingValues(
-                top = padding.calculateTopPadding() + 12.dp,
+                top = padding.calculateTopPadding(),
                 bottom = padding.calculateBottomPadding() + 64.dp,
-                start = 16.dp,
-                end = 16.dp,
+                start = AppLayout.ScreenHorizontal,
+                end = AppLayout.ScreenHorizontal,
             ),
         ) {
             item {
@@ -144,7 +145,7 @@ fun ForwardingScreen(state: AppState, onBack: () -> Unit) {
         onDismissRequest = { testResult = null },
         backdrop = backdrop,
         maxWidth = 1000.dp,
-        outsideMargin = DpSize(16.dp, 0.dp),
+        outsideMargin = DpSize(AppLayout.ScreenHorizontal, 0.dp),
         title = "测试结果",
         summary = testResult.orEmpty(),
     ) {
@@ -185,7 +186,7 @@ private fun PlatformConfigSheet(
         onDismissRequest = onDismiss,
         onDismissFinished = onDismissFinished,
         backdrop = backdrop,
-        insideMargin = DpSize(16.dp, 0.dp),
+        insideMargin = DpSize(AppLayout.ScreenHorizontal, 0.dp),
         progressiveBlur = true,
         title = info.name,
         startAction = { IconButton(onClick = { haptic(); onDismiss() }) { GlassSymbol(MiuixIcons.Symbol.Close1, "关闭") } },
@@ -199,7 +200,7 @@ private fun PlatformConfigSheet(
     ) { padding ->
         Column(
             modifier = Modifier.padding(padding),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            verticalArrangement = Arrangement.spacedBy(AppLayout.SectionSpacing),
         ) {
             GlassCard(colors = CardDefaults.defaultColors(color = Color.White)) {
                 SwitchPreference(

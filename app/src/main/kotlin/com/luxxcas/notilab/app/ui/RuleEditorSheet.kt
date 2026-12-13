@@ -265,6 +265,7 @@ fun RuleEditorScreen(
         topBar = {
             GlassTopAppBar(
                 title = if (ruleId == "new") "新建规则" else "编辑规则",
+                contentModifier = Modifier.padding(start = AppLayout.TopBarTitleInsetAdjustment),
                 isContentScrolled = listState.canScrollBackward,
                 subtitle = "按三步完成配置",
                 backdrop = backdrop,
@@ -307,12 +308,12 @@ fun RuleEditorScreen(
             state = listState,
             modifier = Modifier.fillMaxSize().glassAmbient(backdrop).nestedScroll(scrollBehavior.nestedScrollConnection),
             contentPadding = PaddingValues(
-                start = 16.dp,
-                end = 16.dp,
+                start = AppLayout.ScreenHorizontal,
+                end = AppLayout.ScreenHorizontal,
                 top = padding.calculateTopPadding() + 8.dp,
                 bottom = padding.calculateBottomPadding() + 64.dp,
             ),
-            verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(12.dp),
+            verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(AppLayout.SectionSpacing),
         ) {
                 when (step) {
                     0 -> item {
