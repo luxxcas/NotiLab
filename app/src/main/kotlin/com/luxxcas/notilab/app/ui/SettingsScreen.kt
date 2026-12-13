@@ -15,7 +15,9 @@ import android.util.Log
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
@@ -43,7 +45,6 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
@@ -419,28 +420,24 @@ fun SettingsScreen(
                 enabled = settings.hapticEnabled,
                 modifier = Modifier.fillMaxWidth(),
             )
+            Text(
+                text = if (showCustomDaysError) "请正确输入有效数字" else "自定义X天数，数值仅31~365有效",
+                style = MiuixTheme.textStyles.footnote1,
+                color = if (showCustomDaysError) {
+                    MiuixTheme.colorScheme.error
+                } else {
+                    MiuixTheme.colorScheme.onSurfaceVariantSummary
+                },
+                modifier = Modifier.padding(horizontal = 4.dp),
+            )
             TextField(
                 state = customDaysState,
                 label = "请输入数值（天数：31-365）",
-                colors = appTextFieldColors(),
+                colors = appSheetTextFieldColors(),
                 useLabelAsPlaceholder = true,
-                trailingIcon = {
-                    Text(
-                        text = if (showCustomDaysError) "请正确输入有效数字" else "自定义X天数，数值仅31~365有效",
-                        style = MiuixTheme.textStyles.footnote1,
-                        color = if (showCustomDaysError) {
-                            MiuixTheme.colorScheme.error
-                        } else {
-                            MiuixTheme.colorScheme.onSurfaceVariantSummary
-                        },
-                        textAlign = TextAlign.End,
-                        maxLines = 1,
-                        softWrap = false,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.padding(start = 8.dp),
-                    )
-                },
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .border(1.dp, MiuixTheme.colorScheme.outline, RoundedCornerShape(16.dp)),
             )
             Spacer(Modifier.height(AppLayout.WheelSheetBottomSpacer))
         }
