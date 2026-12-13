@@ -157,7 +157,7 @@ private fun HomeScreen(
         topBar = {
             GlassTopAppBar(
                 title = TAB_TITLES[tab],
-                contentModifier = Modifier.padding(start = AppLayout.TopBarTitleInsetAdjustment),
+                contentModifier = Modifier.padding(start = topBarTitleInsetAdjustment()),
                 isContentScrolled = when (tab) {
                     0 -> rulesListState.canScrollBackward
                     1 -> logsListState.canScrollBackward

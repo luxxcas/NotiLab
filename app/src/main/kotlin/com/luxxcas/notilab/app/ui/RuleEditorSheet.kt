@@ -39,7 +39,6 @@ import com.luxxcas.notilab.notification.NotificationChannelManager
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import top.yukonga.miuix.kmp.basic.Button
-import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.DropdownEntry
 import top.yukonga.miuix.kmp.basic.DropdownItem
@@ -265,7 +264,7 @@ fun RuleEditorScreen(
         topBar = {
             GlassTopAppBar(
                 title = if (ruleId == "new") "新建规则" else "编辑规则",
-                contentModifier = Modifier.padding(start = AppLayout.TopBarTitleInsetAdjustment),
+                contentModifier = Modifier.padding(start = topBarTitleInsetAdjustment()),
                 isContentScrolled = listState.canScrollBackward,
                 subtitle = "按三步完成配置",
                 backdrop = backdrop,
@@ -346,7 +345,7 @@ fun RuleEditorScreen(
                             modifier = Modifier.fillMaxWidth(),
                         )
                         Spacer(Modifier.height(8.dp))
-                        GlassCard(colors = CardDefaults.defaultColors(color = Color.White)) {
+                        GlassCard {
                             OverlayDropdownMenu(
                                 title = "匹配位置",
                                 summary = MATCH_LABELS[fieldIndex],

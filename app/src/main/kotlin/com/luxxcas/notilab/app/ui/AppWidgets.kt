@@ -74,9 +74,10 @@ import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Card
-import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.NumberPicker
+import top.yukonga.miuix.kmp.basic.SmallTitle
+import top.yukonga.miuix.kmp.basic.TopAppBarDefaults
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.icon.MiuixIcons
@@ -88,7 +89,6 @@ import top.yukonga.miuix.kmp.icon.MiuixIcons
  * - 小标题遵循 Miuix SmallTitle 字号与颜色；仅采用自主设计：下方留白 8.dp，让标题相对靠近下方功能区；
  * - 功能区之间通过标题上方 20.dp 留白实现（等价于 Miuix SmallTitle 8.dp + 卡片底部 12.dp）；
  * - 独立卡片列表内部保持 12.dp 间距。
- * - 卡片/分区之间保持 12.dp 呼吸间距。
  */
 object AppLayout {
     val ScreenHorizontal = 12.dp
@@ -96,9 +96,12 @@ object AppLayout {
     val SectionTitleTop = 20.dp
     val SectionTitleBottom = 8.dp
     val CardSpacing = 12.dp
-    // GlassTopAppBar 的标题默认从 26.dp 开始，补足 2.dp 与卡片内文字对齐。
-    val TopBarTitleInsetAdjustment = 2.dp
 }
+
+/** 顶栏标题默认 26.dp，按 Miuix 默认值动态补足到卡片文字位置，升级后自动跟随。 */
+@Composable
+fun topBarTitleInsetAdjustment() =
+    (AppLayout.ScreenHorizontal + AppLayout.SectionTitleInset - TopAppBarDefaults.TitlePadding).coerceAtLeast(0.dp)
 
 @Composable
 fun PrimaryTextButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
@@ -113,18 +116,14 @@ fun PrimaryTextButton(text: String, onClick: () -> Unit, modifier: Modifier = Mo
 /** 统一功能区小标题：字号与颜色遵循 Miuix SmallTitle，位置相对靠近下方卡片并与卡片内容左对齐。 */
 @Composable
 fun SectionTitle(text: String) {
-    Text(
+    SmallTitle(
         text = text,
-        style = MiuixTheme.textStyles.subtitle,
-        color = MiuixTheme.colorScheme.onBackgroundVariant,
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(
-                start = AppLayout.SectionTitleInset,
-                top = AppLayout.SectionTitleTop,
-                end = AppLayout.SectionTitleInset,
-                bottom = AppLayout.SectionTitleBottom,
-            ),
+        insideMargin = PaddingValues(
+            start = AppLayout.SectionTitleInset,
+            top = AppLayout.SectionTitleTop,
+            end = AppLayout.SectionTitleInset,
+            bottom = AppLayout.SectionTitleBottom,
+        ),
     )
 }
 
@@ -241,10 +240,7 @@ fun privacySummaryAnnotated() = buildAnnotatedString {
 }
 
 @Composable
-fun appTextFieldColors() = TextFieldDefaults.textFieldColors(
-    backgroundColor = Color.White,
-    labelColor = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-)
+fun appTextFieldColors() = TextFieldDefaults.textFieldColors()
 
 @Composable
 fun rememberActionHaptics(enabled: Boolean): () -> Unit {
@@ -280,8 +276,8 @@ fun AppPickerSheet(
         insideMargin = DpSize(AppLayout.ScreenHorizontal, 0.dp),
         progressiveBlur = true,
         title = title,
-        startAction = { IconButton(onClick = { haptic(); onDismiss() }) { GlassSymbol(MiuixIcons.Symbol.Close1, "关闭") } },
-        endAction = { IconButton(onClick = { haptic(); onConfirm(draft) }) { GlassSymbol(MiuixIcons.Symbol.Ok, "确定") } },
+        startAction = { GlassIconButton(onClick = { haptic(); onDismiss() }) { GlassSymbol(MiuixIcons.Symbol.Close1, "关闭") } },
+        endAction = { GlassIconButton(onClick = { haptic(); onConfirm(draft) }) { GlassSymbol(MiuixIcons.Symbol.Ok, "确定") } },
     ) { padding ->
         Column(modifier = Modifier.padding(padding)) {
             Spacer(Modifier.height(24.dp))
@@ -296,7 +292,7 @@ fun AppPickerSheet(
                 modifier = Modifier.fillMaxWidth().border(1.dp, MiuixTheme.colorScheme.outline, RoundedCornerShape(50)),
             )
             Spacer(Modifier.height(12.dp))
-            GlassCard(colors = CardDefaults.defaultColors(color = MiuixTheme.colorScheme.surface)) {
+            GlassCard {
                 SwitchPreferenceRow("显示系统应用", showSystem) { showSystem = it; haptic() }
                 LazyColumn(
                     modifier = Modifier.fillMaxHeight(0.6f).heightIn(max = 420.dp),

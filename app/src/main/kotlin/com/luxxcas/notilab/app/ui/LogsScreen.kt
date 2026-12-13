@@ -58,7 +58,6 @@ import top.yukonga.miuix.kmp.basic.Badge
 import top.yukonga.miuix.kmp.basic.Button
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Card
-import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.Checkbox
 import top.yukonga.miuix.kmp.basic.HorizontalDivider
 import top.yukonga.miuix.kmp.basic.IconButton
@@ -412,11 +411,11 @@ fun LogsScreen(
         insideMargin = DpSize(AppLayout.ScreenHorizontal, 0.dp),
         progressiveBlur = true,
         title = "筛选记录",
-        startAction = { IconButton(onClick = { haptic(); onShowFilterChange(false) }) { GlassSymbol(MiuixIcons.Symbol.Close1, "关闭") } },
-        endAction = { IconButton(onClick = { haptic(); onShowFilterChange(false) }) { GlassSymbol(MiuixIcons.Symbol.Ok, "完成") } },
+        startAction = { GlassIconButton(onClick = { haptic(); onShowFilterChange(false) }) { GlassSymbol(MiuixIcons.Symbol.Close1, "关闭") } },
+        endAction = { GlassIconButton(onClick = { haptic(); onShowFilterChange(false) }) { GlassSymbol(MiuixIcons.Symbol.Ok, "完成") } },
     ) { padding ->
         Column(Modifier.padding(padding)) {
-            GlassCard(colors = CardDefaults.defaultColors(color = Color.White)) {
+            GlassCard {
                 ArrowPreference(
                     title = "按应用",
                     summary = appSummary,
@@ -434,7 +433,7 @@ fun LogsScreen(
                 )
             }
             Spacer(Modifier.height(12.dp))
-            GlassCard(colors = CardDefaults.defaultColors(color = Color.White)) {
+            GlassCard {
                 SwitchPreference(
                     title = "按应用聚合",
                     summary = "点击应用图标可聚合应用通知",
@@ -539,7 +538,7 @@ private fun RulePickerSheet(
         insideMargin = DpSize(AppLayout.ScreenHorizontal, 0.dp),
         progressiveBlur = true,
         title = "命中规则",
-        startAction = { IconButton(onClick = { haptic(); onDismiss() }) { GlassSymbol(MiuixIcons.Symbol.Close1, "关闭") } },
+        startAction = { GlassIconButton(onClick = { haptic(); onDismiss() }) { GlassSymbol(MiuixIcons.Symbol.Close1, "关闭") } },
         endAction = {
             GlassIconButton(onClick = { haptic(); onSelectAll(draft, true); onDismiss() }) {
                 GlassSymbol(MiuixIcons.Symbol.Ok, "确定")
@@ -547,7 +546,7 @@ private fun RulePickerSheet(
         },
     ) { padding ->
         Column(Modifier.padding(padding)) {
-            GlassCard(colors = CardDefaults.defaultColors(color = Color.White)) {
+            GlassCard {
                 LazyColumn(Modifier.fillMaxHeight(0.6f).heightIn(max = 420.dp)) {
                     items(rules, key = { it.id }) { rule ->
                         Row(
@@ -600,9 +599,9 @@ private fun DateRangeSheet(
         insideMargin = DpSize(AppLayout.ScreenHorizontal, 0.dp),
         progressiveBlur = true,
         title = "日期范围",
-        startAction = { IconButton(onClick = { haptic(); onDismiss() }) { GlassSymbol(MiuixIcons.Symbol.Close1, "关闭") } },
+        startAction = { GlassIconButton(onClick = { haptic(); onDismiss() }) { GlassSymbol(MiuixIcons.Symbol.Close1, "关闭") } },
         endAction = {
-            IconButton(onClick = {
+            GlassIconButton(onClick = {
                 haptic()
                 onConfirm(
                     dateMillis(startYear, startMonth, startDay, true),

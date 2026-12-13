@@ -31,7 +31,6 @@ import com.luxxcas.notilab.app.AppState
 import com.luxxcas.notilab.core.model.ForwardPlatformInfo
 import com.luxxcas.notilab.core.model.ForwardPlatforms
 import com.luxxcas.notilab.core.model.PlatformForwardConfig
-import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.basic.Scaffold
@@ -75,7 +74,7 @@ fun ForwardingScreen(state: AppState, onBack: () -> Unit) {
         topBar = {
             GlassTopAppBar(
                 title = "通知转发平台",
-                contentModifier = Modifier.padding(start = AppLayout.TopBarTitleInsetAdjustment),
+                contentModifier = Modifier.padding(start = topBarTitleInsetAdjustment()),
                 isContentScrolled = listState.canScrollBackward,
                 subtitle = "配置凭证后即可在规则中启用",
                 backdrop = backdrop,
@@ -188,9 +187,9 @@ private fun PlatformConfigSheet(
         insideMargin = DpSize(AppLayout.ScreenHorizontal, 0.dp),
         progressiveBlur = true,
         title = info.name,
-        startAction = { IconButton(onClick = { haptic(); onDismiss() }) { GlassSymbol(MiuixIcons.Symbol.Close1, "关闭") } },
+        startAction = { GlassIconButton(onClick = { haptic(); onDismiss() }) { GlassSymbol(MiuixIcons.Symbol.Close1, "关闭") } },
         endAction = {
-            IconButton(onClick = {
+            GlassIconButton(onClick = {
                 haptic()
                 savePlatform(state, info, config, credentialInput, secretInput, targetInput)
                 onDismiss()
@@ -200,7 +199,7 @@ private fun PlatformConfigSheet(
         Column(
             modifier = Modifier.padding(padding),
         ) {
-            GlassCard(colors = CardDefaults.defaultColors(color = Color.White)) {
+            GlassCard {
                 SwitchPreference(
                     checked = config.enabled,
                     onCheckedChange = { checked -> haptic(); state.updatePlatform(info.id) { it.copy(enabled = checked) } },
@@ -251,7 +250,7 @@ private fun PlatformConfigSheet(
                     modifier = Modifier.padding(horizontal = 4.dp),
                 )
             }
-            GlassCard(colors = CardDefaults.defaultColors(color = Color.White)) {
+            GlassCard {
                 if (info.modes.isNotEmpty()) {
                     GlassDropdownPreference(
                         items = info.modes.map { it.second },
