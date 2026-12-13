@@ -25,8 +25,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.Image
 import androidx.compose.runtime.Composable
-import kotlinx.coroutines.delay
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -138,13 +136,6 @@ fun SettingsScreen(
             showInvalidHint = false
         } else if (text.isNotBlank()) {
             showInvalidHint = true
-        }
-    }
-    LaunchedEffect(customDaysInput) {
-        delay(600)
-        if (showInvalidHint && customDaysInput != lastValidInput) {
-            customDaysInput = lastValidInput
-            inputEpoch++
         }
     }
     val customDaysValue = customDaysInput.toIntOrNull()
@@ -383,21 +374,28 @@ fun SettingsScreen(
         endAction = {
             GlassIconButton(onClick = {
                 haptic()
-                val days = if (retentionWheelValue == 31) customDaysValue?.takeIf { it in 31..365 } ?: lastValidInput.toIntOrNull() ?: xDays else retentionDraft
-                retentionDraft = days
-                val cutoff = System.currentTimeMillis() - days * 24L * 60 * 60 * 1000
-                val hasOldRecords = logs.any { it.at < cutoff }
-                showRetentionPicker = false
-                if (days < settings.logRetentionDays && hasOldRecords) {
-                    pendingRetentionDays = days
+                val customDays = customDaysValue?.takeIf { it in 31..365 }
+                if (retentionWheelValue == 31 && customDays == null) {
+                    showInvalidHint = true
+                    customDaysInput = lastValidInput
+                    inputEpoch++
                 } else {
-                    state.updateSettings { current ->
-                        current.copy(
-                            logRetentionDays = days,
-                            customRetentionDays = if (days > 30) days else current.customRetentionDays,
-                        )
+                    val days = if (retentionWheelValue == 31) customDays!! else retentionDraft
+                    retentionDraft = days
+                    val cutoff = System.currentTimeMillis() - days * 24L * 60 * 60 * 1000
+                    val hasOldRecords = logs.any { it.at < cutoff }
+                    showRetentionPicker = false
+                    if (days < settings.logRetentionDays && hasOldRecords) {
+                        pendingRetentionDays = days
+                    } else {
+                        state.updateSettings { current ->
+                            current.copy(
+                                logRetentionDays = days,
+                                customRetentionDays = if (days > 30) days else current.customRetentionDays,
+                            )
+                        }
+                        state.pruneLogs(days)
                     }
-                    state.pruneLogs(days)
                 }
             }) { GlassSymbol(MiuixIcons.Symbol.Ok, "确定") }
         },
