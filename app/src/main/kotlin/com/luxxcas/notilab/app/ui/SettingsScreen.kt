@@ -14,6 +14,7 @@ import android.service.notification.NotificationListenerService
 import android.util.Log
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
@@ -209,6 +210,7 @@ fun SettingsScreen(
     LazyColumn(
         state = listState,
         modifier = Modifier.fillMaxWidth().glassAmbient(backdrop).nestedScroll(scrollBehavior.nestedScrollConnection),
+        verticalArrangement = Arrangement.spacedBy(AppLayout.SectionSpacing),
         contentPadding = PaddingValues(
             top = contentPadding.calculateTopPadding(),
             bottom = contentPadding.calculateBottomPadding() + 64.dp,
