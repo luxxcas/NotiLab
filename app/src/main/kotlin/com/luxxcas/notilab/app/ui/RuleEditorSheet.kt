@@ -253,15 +253,13 @@ fun RuleEditorScreen(
     }
 
     Scaffold(
-        containerColor = MiuixTheme.colorScheme.surface,
+        containerColor = MiuixTheme.colorScheme.background,
         topBar = {
             GlassTopAppBar(
                 title = if (ruleId == "new") "新建规则" else "编辑规则",
-                contentModifier = Modifier.padding(start = topBarTitleInsetAdjustment()),
                 isContentScrolled = listState.canScrollBackward,
                 subtitle = "按三步完成配置",
                 backdrop = backdrop,
-                material = appBarGlassMaterial(),
                 scrollBehavior = scrollBehavior,
                 progressiveBlur = true,
                 navigationIcon = {
@@ -307,11 +305,9 @@ fun RuleEditorScreen(
                 when (step) {
                     0 -> item {
                         SectionTitle("基本信息")
-                        // 提示文字为自主设计灰色（appTextFieldColors），背景与形状仍为 Miuix 默认。
                         TextField(
                             state = nameState,
                             label = "请输入规则名称",
-                            colors = appTextFieldColors(),
                             useLabelAsPlaceholder = true,
                             modifier = Modifier.fillMaxWidth(),
                         )
@@ -328,7 +324,6 @@ fun RuleEditorScreen(
                         TextField(
                             state = keywordState,
                             label = "请输入关键词，多个词用英文逗号隔开",
-                            colors = appTextFieldColors(),
                             useLabelAsPlaceholder = true,
                             modifier = Modifier.fillMaxWidth(),
                         )
@@ -360,8 +355,7 @@ fun RuleEditorScreen(
                                 TextField(
                                     state = customCategoryState,
                                     label = "请输入类别，多个类别用英文逗号隔开",
-                                    colors = appTextFieldColors(),
-                                    useLabelAsPlaceholder = true,
+                                            useLabelAsPlaceholder = true,
                                 modifier = Modifier.fillMaxWidth(),
                                 )
                             }
@@ -408,16 +402,14 @@ fun RuleEditorScreen(
                             TextField(
                                 state = titleTemplateState,
                                 label = "请输入新标题，{{title}}=原标题",
-                                colors = appTextFieldColors(),
-                                useLabelAsPlaceholder = true,
+                                    useLabelAsPlaceholder = true,
                                 modifier = Modifier.fillMaxWidth(),
                             )
                             Spacer(Modifier.height(12.dp))
                             TextField(
                                 state = bodyTemplateState,
                                 label = "请输入新正文，{{body}}=原正文",
-                                colors = appTextFieldColors(),
-                                useLabelAsPlaceholder = true,
+                                    useLabelAsPlaceholder = true,
                                 modifier = Modifier.fillMaxWidth(),
                             )
                         }

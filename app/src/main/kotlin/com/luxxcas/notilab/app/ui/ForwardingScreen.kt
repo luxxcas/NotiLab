@@ -63,15 +63,13 @@ fun ForwardingScreen(state: AppState, onBack: () -> Unit) {
     val backdrop = rememberLayerBackdrop()
 
     Scaffold(
-        containerColor = MiuixTheme.colorScheme.surface,
+        containerColor = MiuixTheme.colorScheme.background,
         topBar = {
             GlassTopAppBar(
                 title = "通知转发平台",
-                contentModifier = Modifier.padding(start = topBarTitleInsetAdjustment()),
                 isContentScrolled = listState.canScrollBackward,
                 subtitle = "配置凭证后即可在规则中启用",
                 backdrop = backdrop,
-                material = appBarGlassMaterial(),
                 scrollBehavior = scrollBehavior,
                 navigationIcon = {
                     GlassIconButton(onClick = onBack) { GlassSymbol(MiuixIcons.Symbol.Back, "返回") }
@@ -203,7 +201,6 @@ private fun PlatformConfigSheet(
             TextField(
                 state = credentialInput,
                 label = "请输入 ${info.credentialLabel}",
-                colors = appSheetTextFieldColors(),
                 useLabelAsPlaceholder = true,
                 modifier = Modifier.fillMaxWidth(),
             )
@@ -217,7 +214,6 @@ private fun PlatformConfigSheet(
                 TextField(
                     state = secretInput,
                     label = "请输入加签密钥（可选）",
-                    colors = appSheetTextFieldColors(),
                     useLabelAsPlaceholder = true,
                         modifier = Modifier.fillMaxWidth(),
                 )
@@ -226,7 +222,6 @@ private fun PlatformConfigSheet(
                 TextField(
                     state = targetInput,
                     label = "请输入 $label",
-                    colors = appSheetTextFieldColors(),
                     useLabelAsPlaceholder = true,
                         modifier = Modifier.fillMaxWidth(),
                 )
