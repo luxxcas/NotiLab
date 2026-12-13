@@ -91,7 +91,8 @@ import top.yukonga.miuix.kmp.icon.MiuixIcons
 object AppLayout {
     val ScreenHorizontal = 12.dp
     val SectionTitleInset = 16.dp
-    val SectionTitleVertical = 8.dp
+    val SectionTitleTop = 8.dp
+    val SectionTitleBottom = 8.dp
     val SectionSpacing = 12.dp
     // GlassTopAppBar 的标题默认从 26.dp 开始，补足 2.dp 与卡片内文字对齐。
     val TopBarTitleInsetAdjustment = 2.dp
@@ -118,9 +119,9 @@ fun SectionTitle(text: String) {
             .fillMaxWidth()
             .padding(
                 start = AppLayout.SectionTitleInset,
-                top = AppLayout.SectionTitleVertical,
+                top = AppLayout.SectionTitleTop,
                 end = AppLayout.SectionTitleInset,
-                bottom = AppLayout.SectionTitleVertical,
+                bottom = AppLayout.SectionTitleBottom,
             ),
     )
 }
