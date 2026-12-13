@@ -253,6 +253,12 @@ fun appGrayLabelTextFieldColors() = TextFieldDefaults.textFieldColors(
     labelColor = MiuixTheme.colorScheme.onSurfaceVariantSummary,
 )
 
+/** 玻璃浮层内的输入框：加深底色，避免与浮层背景糊在一起。 */
+@Composable
+fun appSheetTextFieldColors() = TextFieldDefaults.textFieldColors(
+    backgroundColor = MiuixTheme.colorScheme.surfaceContainerHighest,
+)
+
 @Composable
 fun rememberActionHaptics(enabled: Boolean): () -> Unit {
     val feedback = LocalHapticFeedback.current

@@ -3,6 +3,7 @@
  */
 package com.luxxcas.notilab.app.ui
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.text.input.TextFieldState
@@ -189,6 +190,7 @@ private fun PlatformConfigSheet(
     ) { padding ->
         Column(
             modifier = Modifier.padding(padding),
+            verticalArrangement = Arrangement.spacedBy(AppLayout.CardSpacing),
         ) {
             GlassCard {
                 SwitchPreference(
@@ -201,7 +203,7 @@ private fun PlatformConfigSheet(
             TextField(
                 state = credentialInput,
                 label = "请输入 ${info.credentialLabel}",
-                colors = appTextFieldColors(),
+                colors = appSheetTextFieldColors(),
                 useLabelAsPlaceholder = true,
                 modifier = Modifier.fillMaxWidth(),
             )
@@ -215,7 +217,7 @@ private fun PlatformConfigSheet(
                 TextField(
                     state = secretInput,
                     label = "请输入加签密钥（可选）",
-                    colors = appTextFieldColors(),
+                    colors = appSheetTextFieldColors(),
                     useLabelAsPlaceholder = true,
                         modifier = Modifier.fillMaxWidth(),
                 )
@@ -224,7 +226,7 @@ private fun PlatformConfigSheet(
                 TextField(
                     state = targetInput,
                     label = "请输入 $label",
-                    colors = appTextFieldColors(),
+                    colors = appSheetTextFieldColors(),
                     useLabelAsPlaceholder = true,
                         modifier = Modifier.fillMaxWidth(),
                 )
