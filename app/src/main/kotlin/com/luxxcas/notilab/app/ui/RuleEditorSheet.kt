@@ -310,7 +310,7 @@ fun RuleEditorScreen(
                         TextField(
                             state = nameState,
                             label = "请输入规则名称",
-                            colors = appTextFieldColors(),
+                            colors = appGrayLabelTextFieldColors(),
                             useLabelAsPlaceholder = true,
                             modifier = Modifier.fillMaxWidth(),
                         )

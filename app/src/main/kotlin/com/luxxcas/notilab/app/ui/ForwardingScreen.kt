@@ -182,7 +182,7 @@ private fun PlatformConfigSheet(
         endAction = {
             GlassIconButton(onClick = {
                 haptic()
-                savePlatform(state, info, config, credentialInput.text.toString(), secretInput.text.toString(), targetInput.text.toString())
+                savePlatform(state, info, credentialInput.text.toString(), secretInput.text.toString(), targetInput.text.toString())
                 onDismiss()
             }) { GlassSymbol(MiuixIcons.Symbol.Ok, "保存") }
         },
@@ -258,24 +258,8 @@ private fun PlatformConfigSheet(
                 text = "测试发送",
                 onClick = {
                     haptic()
-                    // 仅用当前输入临时试发，回调后恢复原配置；真正的保存由右上角“√”完成。
-                    val previousCredential = state.credential(info.id, info.credentialField)
-                    val previousSecret = info.secretField?.let { state.credential(info.id, it) }
-                    val previousTarget = config.target
-                    val previousEnabled = config.enabled
-                    savePlatform(
-                        state,
-                        info,
-                        config,
-                        credentialInput.text.toString(),
-                        secretInput.text.toString(),
-                        targetInput.text.toString(),
-                        enabled = true,
-                    )
+                    // 仅测试已保存的平台配置是否打通，不写入当前编辑内容；保存由右上角“√”完成。
                     state.testForwarding(info.id) { results ->
-                        state.setCredential(info.id, info.credentialField, previousCredential)
-                        info.secretField?.let { state.setCredential(info.id, it, previousSecret.orEmpty()) }
-                        state.updatePlatform(info.id) { it.copy(target = previousTarget, enabled = previousEnabled) }
                         onTestResult(results.joinToString("\n") { it.detail })
                     }
                 },
@@ -289,14 +273,12 @@ private fun PlatformConfigSheet(
 private fun savePlatform(
     state: AppState,
     info: ForwardPlatformInfo,
-    config: PlatformForwardConfig,
     credential: String,
     secret: String,
     target: String,
-    enabled: Boolean? = null,
 ) {
     state.setCredential(info.id, info.credentialField, credential)
     info.secretField?.let { state.setCredential(info.id, it, secret) }
-    // 普通保存不写 enabled：开关切换已经即时落库，避免用旧配置覆盖用户刚切换的状态。
-    state.updatePlatform(info.id) { current -> current.copy(target = target.trim(), enabled = enabled ?: current.enabled) }
+    // 开关切换已经即时落库；这里只保存输入内容，避免用旧配置覆盖启用状态。
+    state.updatePlatform(info.id) { current -> current.copy(target = target.trim()) }
 }

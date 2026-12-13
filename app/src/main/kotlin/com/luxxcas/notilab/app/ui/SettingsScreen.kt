@@ -16,6 +16,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -118,8 +119,25 @@ fun SettingsScreen(
     var pendingImportCredentials by remember { mutableStateOf(false) }
     var pendingExportCredentials by remember { mutableStateOf(false) }
     var retentionDraft by remember(settings.logRetentionDays) { mutableIntStateOf(settings.logRetentionDays) }
-    var customDaysInput by remember { mutableStateOf("") }
-    val customDaysState = rememberMiuixTextFieldState(Unit, customDaysInput) { customDaysInput = it }
+    var retentionWheelValue by remember(settings.logRetentionDays) {
+        mutableIntStateOf(if (settings.logRetentionDays <= 30) settings.logRetentionDays else 31)
+    }
+    var customDaysInput by remember(settings.logRetentionDays) {
+        mutableStateOf(settings.logRetentionDays.toString())
+    }
+    var syncingInputFromWheel by remember { mutableStateOf(false) }
+    val customDaysState = rememberMiuixTextFieldState(Unit, customDaysInput) { text ->
+        customDaysInput = text
+        if (syncingInputFromWheel) {
+            syncingInputFromWheel = false
+        } else {
+            retentionWheelValue = 31
+            text.toIntOrNull()?.takeIf { it in 31..365 }?.let { retentionDraft = it }
+        }
+    }
+    val customDaysValue = customDaysInput.toIntOrNull()
+    val customDaysValid = customDaysValue != null && customDaysValue in 31..365
+    val showCustomDaysError = retentionWheelValue == 31 && customDaysInput.isNotBlank() && !customDaysValid
 
     val versionName = remember {
         runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrDefault("未知").orEmpty()
@@ -353,7 +371,7 @@ fun SettingsScreen(
         endAction = {
             GlassIconButton(onClick = {
                 haptic()
-                val days = customDaysInput.toIntOrNull()?.coerceIn(1, 365) ?: retentionDraft
+                val days = customDaysValue?.takeIf { it in 31..365 } ?: retentionDraft
                 retentionDraft = days
                 val cutoff = System.currentTimeMillis() - days * 24L * 60 * 60 * 1000
                 val hasOldRecords = logs.any { it.at < cutoff }
@@ -372,20 +390,40 @@ fun SettingsScreen(
             verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(AppLayout.CardSpacing),
         ) {
             NumberPickerWithHaptics(
-                value = retentionDraft,
-                onValueChange = { value -> retentionDraft = value },
-                range = 1..30,
-                label = { "$it 天" },
+                value = retentionWheelValue,
+                onValueChange = { slot ->
+                    retentionWheelValue = slot
+                    if (slot <= 30) {
+                        retentionDraft = slot
+                        customDaysInput = slot.toString()
+                        syncingInputFromWheel = true
+                        customDaysState.setTextAndPlaceCursorAtEnd(slot.toString())
+                    } else {
+                        customDaysValue?.takeIf { it in 31..365 }?.let { retentionDraft = it }
+                    }
+                },
+                range = 1..31,
+                label = { slot ->
+                    if (slot <= 30) "$slot 天" else if (customDaysValid) "$customDaysValue 天" else "X 天"
+                },
                 enabled = settings.hapticEnabled,
                 modifier = Modifier.fillMaxWidth(),
             )
             TextField(
                 state = customDaysState,
-                label = "请输入数值（天数：1-365）",
+                label = "请输入数值（天数：31-365）",
                 colors = appTextFieldColors(),
                 useLabelAsPlaceholder = true,
                 modifier = Modifier.fillMaxWidth(),
             )
+            if (showCustomDaysError) {
+                Text(
+                    text = "仅支持 31-365",
+                    style = MiuixTheme.textStyles.footnote1,
+                    color = MiuixTheme.colorScheme.error,
+                    modifier = Modifier.padding(horizontal = 4.dp),
+                )
+            }
             Spacer(Modifier.height(64.dp))
         }
     }

@@ -35,6 +35,7 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.text.style.TextIndent
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.flow.drop
 import top.yukonga.miuix.kmp.basic.Checkbox
 import top.yukonga.miuix.kmp.basic.InputField
 import top.yukonga.miuix.kmp.basic.Switch
@@ -99,7 +100,7 @@ fun rememberMiuixTextFieldState(
     val state = remember(key) { TextFieldState(initial) }
     val currentOnValueChange = rememberUpdatedState(onValueChange)
     LaunchedEffect(state) {
-        snapshotFlow { state.text.toString() }.collect { currentOnValueChange.value(it) }
+        snapshotFlow { state.text.toString() }.drop(1).collect { currentOnValueChange.value(it) }
     }
     return state
 }
@@ -245,6 +246,12 @@ fun privacySummaryAnnotated() = buildAnnotatedString {
 
 @Composable
 fun appTextFieldColors() = TextFieldDefaults.textFieldColors()
+
+/** 规则名称输入框：保留 Miuix 背景与形状，仅把占位标签改为灰色。 */
+@Composable
+fun appGrayLabelTextFieldColors() = TextFieldDefaults.textFieldColors(
+    labelColor = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+)
 
 @Composable
 fun rememberActionHaptics(enabled: Boolean): () -> Unit {
