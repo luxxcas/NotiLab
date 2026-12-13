@@ -15,9 +15,7 @@ import android.util.Log
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
@@ -435,12 +433,9 @@ fun SettingsScreen(
             TextField(
                 state = customDaysState,
                 label = "请输入数值（天数：31-365）",
-                colors = appSheetTextFieldColors(),
                 useLabelAsPlaceholder = true,
                 // 自主设计（未采用 Miuix TextField 默认边框）：1.dp outline 描边用于解决玻璃浮层边界不清。
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .border(1.dp, MiuixTheme.colorScheme.outline, RoundedCornerShape(16.dp)),
+                modifier = Modifier.fillMaxWidth(),
             )
             Spacer(Modifier.height(AppLayout.WheelSheetBottomSpacer))
         }
