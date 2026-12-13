@@ -611,12 +611,10 @@ private fun DateRangeSheet(
             }) { GlassSymbol(MiuixIcons.Symbol.Ok, "确定") }
         },
     ) { padding ->
-        Column(
-            modifier = Modifier.padding(padding),
-            verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(AppLayout.SectionSpacing),
-        ) {
+        Column(modifier = Modifier.padding(padding)) {
             SectionTitle("开始")
             DatePickers(startYear, onStartYear, startMonth, onStartMonth, startDay, onStartDay, hapticsEnabled, (currentYear - 5)..currentYear)
+            Spacer(Modifier.height(AppLayout.SectionSpacing))
             SectionTitle("结束")
             DatePickers(endYear, onEndYear, endMonth, onEndMonth, endDay, onEndDay, hapticsEnabled, (currentYear - 5)..currentYear)
             Spacer(Modifier.height(64.dp))

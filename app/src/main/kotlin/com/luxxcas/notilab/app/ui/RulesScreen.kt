@@ -3,11 +3,12 @@
  */
 package com.luxxcas.notilab.app.ui
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
@@ -61,7 +62,6 @@ fun RulesScreen(
             start = AppLayout.ScreenHorizontal,
             end = AppLayout.ScreenHorizontal,
         ),
-        verticalArrangement = Arrangement.spacedBy(AppLayout.SectionSpacing),
     ) {
         item {
             SectionTitle("规则（${rules.size}）")
@@ -76,6 +76,7 @@ fun RulesScreen(
                         modifier = Modifier.padding(16.dp),
                     )
                 }
+                Spacer(Modifier.height(AppLayout.SectionSpacing))
             }
         }
         items(items = rules, key = { it.id }) { rule ->
@@ -116,6 +117,7 @@ fun RulesScreen(
                         },
                     )
                 }
+                Spacer(Modifier.height(AppLayout.SectionSpacing))
             }
         }
     }
