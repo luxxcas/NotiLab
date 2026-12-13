@@ -1,13 +1,12 @@
 /**
  * 玻璃材质公共能力：柔光背景采样层、语义图标与对话框操作按钮。
- * 背景只记录不透明底色与淡色光晕，玻璃表面本身不参与采样。
+ * 背景只记录不透明底色，玻璃表面本身不参与采样。
  */
 package com.luxxcas.notilab.app.ui
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.RowScope
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter

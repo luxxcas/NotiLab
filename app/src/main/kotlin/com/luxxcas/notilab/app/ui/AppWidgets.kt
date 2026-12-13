@@ -8,9 +8,6 @@ import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.drawable.Drawable
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.detectDragGestures
-import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -20,18 +17,13 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.platform.LocalFocusManager
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.ParagraphStyle
@@ -43,7 +35,6 @@ import top.yukonga.miuix.kmp.basic.InputField
 import top.yukonga.miuix.kmp.basic.Switch
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
-import top.yukonga.miuix.kmp.basic.TextField
 import top.yukonga.miuix.kmp.basic.TextFieldDefaults
 import top.yukonga.miuix.kmp.icon.symbol.Close1
 import top.yukonga.miuix.kmp.icon.symbol.Ok
@@ -51,18 +42,14 @@ import top.yukonga.miuix.kmp.blur.LayerBackdrop
 import top.yukonga.miuix.kmp.glass.GlassBottomSheet
 import top.yukonga.miuix.kmp.glass.GlassCard
 import top.yukonga.miuix.kmp.glass.GlassIconButton
-import top.yukonga.miuix.kmp.overlay.OverlayBottomSheet
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ImageBitmap
@@ -72,8 +59,6 @@ import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Card
-import top.yukonga.miuix.kmp.basic.IconButton
-import top.yukonga.miuix.kmp.basic.NumberPicker
 import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.basic.TopAppBarDefaults
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -81,7 +66,7 @@ import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 
 /**
- * 全局排版度量：对齐 Miuix / HyperOS 现行规范。
+ * 全局排版度量：以 Miuix 规范为基准，保留少量统一自主设计。
  * - 卡片距屏幕左右 12.dp；
  * - 小标题文字与卡片内文字同为 28.dp（12 + 16）；
  * - 小标题遵循 Miuix SmallTitle 字号与颜色；仅采用自主设计：下方留白 8.dp，让标题相对靠近下方功能区；
@@ -132,18 +117,16 @@ fun SectionTitle(text: String) {
 @Composable
 fun MiuixGroup(
     title: String,
-    insideMargin: PaddingValues = PaddingValues(0.dp),
     content: @Composable ColumnScope.() -> Unit,
 ) {
     SectionTitle(title)
     Card(
         modifier = Modifier.fillMaxWidth(),
-        insideMargin = insideMargin,
         content = content,
     )
 }
 
-/** Resolve a readable app name, with a launcher-label fallback for package-visibility edge cases. */
+/** 解析可读应用名；当包信息不可见时回退到启动器标签。 */
 fun appLabel(context: Context, packageName: String): String {
     val pm = context.packageManager
     val label = runCatching { pm.getApplicationInfo(packageName, 0).loadLabel(pm).toString() }.getOrNull()
@@ -156,7 +139,7 @@ fun appLabel(context: Context, packageName: String): String {
     return launcherLabel?.takeIf { it.isNotBlank() && it != packageName } ?: packageName
 }
 
-/** Rasterize a launcher icon once so the app picker shows a real high-res icon. */
+/** 将启动器图标栅格化一次，使应用选择器显示真实高清图标。 */
 @Composable
 fun rememberAppIcon(drawable: Drawable): ImageBitmap = remember(drawable) {
     val width = drawable.intrinsicWidth.coerceIn(1, 192)

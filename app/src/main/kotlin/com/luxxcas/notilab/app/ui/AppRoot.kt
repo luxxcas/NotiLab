@@ -21,7 +21,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -129,7 +128,6 @@ private fun HomeScreen(
     onOpenForwarding: () -> Unit,
 ) {
     val settings by state.settings.collectAsState()
-    val hapticFeedback = LocalHapticFeedback.current
     var tab by rememberSaveable { mutableIntStateOf(0) }
     var managing by rememberSaveable { mutableStateOf(false) }
     var manageActions by remember { mutableStateOf<ManageActions?>(null) }
@@ -149,7 +147,7 @@ private fun HomeScreen(
         scrollBehavior.state.contentOffset = 0f
     }
 
-    fun haptic() = hapticFeedback.performHapticFeedback(HapticFeedbackType.SegmentTick)
+    val haptic = rememberActionHaptics(settings.hapticEnabled)
 
     Scaffold(
         containerColor = MiuixTheme.colorScheme.surface,
