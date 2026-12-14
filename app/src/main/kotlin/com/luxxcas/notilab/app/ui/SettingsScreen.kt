@@ -472,16 +472,16 @@ fun SettingsScreen(
         }
     }
 
-    GlassBottomSheet(
+    GlassDialog(
         show = showRewardSheet,
         onDismissRequest = { showRewardSheet = false },
         backdrop = backdrop,
-        progressiveBlur = true,
+        maxWidth = AppLayout.DialogMaxWidth,
+        outsideMargin = AppLayout.DialogOutsideMargin,
         title = "给作者打Call",
-        startAction = { GlassIconButton(onClick = { haptic(); showRewardSheet = false }) { GlassSymbol(MiuixIcons.Symbol.Close1, "关闭") } },
-    ) { padding ->
+    ) {
         Column(
-            modifier = Modifier.padding(padding),
+            modifier = Modifier.fillMaxWidth(),
             horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally,
         ) {
             Image(
@@ -491,7 +491,14 @@ fun SettingsScreen(
             )
             Spacer(Modifier.height(AppLayout.SpacingMedium))
             RewardHint()
-            Spacer(Modifier.height(AppLayout.SheetBottomSpacer))
+            Spacer(Modifier.height(AppLayout.SpacingMedium))
+            GlassDialogButton(
+                onClick = { haptic(); showRewardSheet = false },
+                role = GlassDialogButtonRole.Primary,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Text(text = "知道了", style = MiuixTheme.textStyles.button)
+            }
         }
     }
 
