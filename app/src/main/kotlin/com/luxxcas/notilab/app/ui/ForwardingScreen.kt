@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -24,7 +25,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.unit.dp
 import com.luxxcas.notilab.app.AppState
 import com.luxxcas.notilab.core.model.ForwardPlatformInfo
 import com.luxxcas.notilab.core.model.ForwardPlatforms
@@ -67,11 +67,9 @@ fun ForwardingScreen(state: AppState, onBack: () -> Unit) {
         topBar = {
             GlassTopAppBar(
                 title = "通知转发平台",
-                contentModifier = Modifier.padding(start = topBarTitleInsetAdjustment()),
                 isContentScrolled = listState.canScrollBackward,
                 subtitle = "配置凭证后即可在规则中启用",
                 backdrop = backdrop,
-                material = appBarGlassMaterial(),
                 scrollBehavior = scrollBehavior,
                 navigationIcon = {
                     GlassIconButton(onClick = onBack) { GlassSymbol(MiuixIcons.Symbol.Back, "返回") }
@@ -80,16 +78,16 @@ fun ForwardingScreen(state: AppState, onBack: () -> Unit) {
         },
     ) { padding ->
         val platform = selectedPlatform
-        Box(Modifier.fillMaxSize()) {
+        Box(
+            Modifier
+                .fillMaxSize()
+                .glassAmbient(backdrop)
+                .padding(padding),
+        ) {
         LazyColumn(
             state = listState,
-            modifier = Modifier.fillMaxWidth().glassAmbient(backdrop).nestedScroll(scrollBehavior.nestedScrollConnection),
-            contentPadding = PaddingValues(
-                top = padding.calculateTopPadding(),
-                bottom = padding.calculateBottomPadding() + AppLayout.ListBottom,
-                start = AppLayout.ScreenHorizontal,
-                end = AppLayout.ScreenHorizontal,
-            ),
+            modifier = Modifier.fillMaxWidth().nestedScroll(scrollBehavior.nestedScrollConnection),
+            contentPadding = PaddingValues(bottom = AppLayout.ListBottom),
         ) {
             item {
                 MiuixGroup("转发设置") {
@@ -115,7 +113,7 @@ fun ForwardingScreen(state: AppState, onBack: () -> Unit) {
                     text = "凭证保存在本机加密存储中。导出平台配置时默认不包含密钥，请谨慎分享备份文件。",
                     style = MiuixTheme.textStyles.footnote1,
                     color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                    modifier = Modifier.padding(horizontal = 4.dp, vertical = 12.dp),
+                    modifier = Modifier.padding(horizontal = AppLayout.SectionTitleInset, vertical = AppLayout.SpacingMedium),
                 )
             }
         }
@@ -203,7 +201,6 @@ private fun PlatformConfigSheet(
             TextField(
                 state = credentialInput,
                 label = "请输入 ${info.credentialLabel}",
-                colors = appSheetTextFieldColors(),
                 useLabelAsPlaceholder = true,
                 modifier = Modifier.fillMaxWidth(),
             )
@@ -211,13 +208,12 @@ private fun PlatformConfigSheet(
                 text = info.credentialHint,
                 style = MiuixTheme.textStyles.footnote1,
                 color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                modifier = Modifier.padding(horizontal = 4.dp),
+                modifier = Modifier.padding(horizontal = AppLayout.SpacingTiny),
             )
             if (info.secretField != null) {
                 TextField(
                     state = secretInput,
                     label = "请输入加签密钥（可选）",
-                    colors = appSheetTextFieldColors(),
                     useLabelAsPlaceholder = true,
                         modifier = Modifier.fillMaxWidth(),
                 )
@@ -226,7 +222,6 @@ private fun PlatformConfigSheet(
                 TextField(
                     state = targetInput,
                     label = "请输入 $label",
-                    colors = appSheetTextFieldColors(),
                     useLabelAsPlaceholder = true,
                         modifier = Modifier.fillMaxWidth(),
                 )
@@ -234,7 +229,7 @@ private fun PlatformConfigSheet(
                     text = info.targetHint.orEmpty(),
                     style = MiuixTheme.textStyles.footnote1,
                     color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                    modifier = Modifier.padding(horizontal = 4.dp),
+                    modifier = Modifier.padding(horizontal = AppLayout.SpacingTiny),
                 )
             }
             GlassCard {
@@ -255,7 +250,7 @@ private fun PlatformConfigSheet(
                     onSelectedIndexChange = { index -> haptic(); state.updatePlatform(info.id) { it.copy(contentType = info.contentTypes[index].first) } },
                 )
             }
-            Spacer(Modifier.height(20.dp))
+            Spacer(Modifier.height(AppLayout.SpacingXLarge))
             PrimaryTextButton(
                 text = "测试发送",
                 onClick = {
