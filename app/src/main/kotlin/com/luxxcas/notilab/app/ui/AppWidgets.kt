@@ -318,19 +318,22 @@ fun NumberPickerWithHaptics(
     )
 }
 
-/** 自主设计：隐私说明使用编号列，左右两列固定对齐，避免项目符号换行缩进不齐。 */
+/** 自主设计：隐私说明拆成短段并使用编号列，编号与正文左右对齐，长中文按均衡断行。 */
 @Composable
 fun PrivacySummaryContent() {
+    val intro = listOf(
+        "NotiLab 只在本机读取通知，并按你设定的规则改写或转发。",
+        "规则、记录和平台配置都保存在本机，",
+        "不会自动上传。",
+    )
     val items = listOf(
         "通知使用权可在系统设置中随时关闭。",
         "导出的平台配置包含平台凭证，请勿分享给陌生人，以免泄露。",
         "可以关闭本应用的联网权限，继续使用本地功能，但关闭后将无法使用转发功能。",
     )
+    val bodyStyle = MiuixTheme.textStyles.body2
     Column(verticalArrangement = Arrangement.spacedBy(AppLayout.SpacingSmall)) {
-        Text(
-            text = "NotiLab 只在本机读取通知，并按你设定的规则改写或转发。规则、记录和平台配置都保存在本机，不会自动上传。",
-            style = MiuixTheme.textStyles.body2,
-        )
+        intro.forEach { text -> Text(text = text, style = bodyStyle) }
         items.forEachIndexed { index, text ->
             Row(verticalAlignment = Alignment.Top) {
                 Text(
@@ -341,7 +344,7 @@ fun PrivacySummaryContent() {
                 )
                 Text(
                     text = text,
-                    style = MiuixTheme.textStyles.body2,
+                    style = bodyStyle,
                     modifier = Modifier.weight(1f),
                 )
             }
