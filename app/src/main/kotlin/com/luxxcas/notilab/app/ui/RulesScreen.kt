@@ -21,7 +21,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.unit.dp
 import com.luxxcas.notilab.app.AppState
 import com.luxxcas.notilab.core.model.Condition
 import top.yukonga.miuix.kmp.basic.Card
@@ -30,13 +29,13 @@ import top.yukonga.miuix.kmp.basic.Switch
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.blur.LayerBackdrop
 import top.yukonga.miuix.kmp.preference.ArrowPreference
+import top.yukonga.miuix.kmp.preference.CheckboxLocation
 import top.yukonga.miuix.kmp.preference.CheckboxPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
 fun RulesScreen(
     state: AppState,
-    contentPadding: PaddingValues,
     scrollBehavior: ScrollBehavior,
     listState: LazyListState,
     backdrop: LayerBackdrop,
@@ -54,26 +53,20 @@ fun RulesScreen(
         state = listState,
         modifier = Modifier
             .fillMaxSize()
-            .glassAmbient(backdrop)
             .nestedScroll(scrollBehavior.nestedScrollConnection),
-        contentPadding = PaddingValues(
-            top = contentPadding.calculateTopPadding(),
-            bottom = contentPadding.calculateBottomPadding() + AppLayout.ListBottom,
-            start = AppLayout.ScreenHorizontal,
-            end = AppLayout.ScreenHorizontal,
-        ),
+        contentPadding = PaddingValues(bottom = AppLayout.ListBottom),
     ) {
         item {
             SectionTitle("规则（${rules.size}）")
         }
         if (rules.isEmpty()) {
             item {
-                Card(modifier = Modifier.fillMaxWidth()) {
+                Card(modifier = Modifier.fillMaxWidth().padding(horizontal = AppLayout.ScreenHorizontal)) {
                     Text(
                         text = "点右上角加号新建：先选应用，再定命中条件，最后选动作。",
                         style = MiuixTheme.textStyles.body2,
                         color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                        modifier = Modifier.padding(16.dp),
+                        modifier = Modifier.padding(AppLayout.SpacingLarge),
                     )
                 }
                 Spacer(Modifier.height(AppLayout.CardSpacing))
@@ -93,7 +86,7 @@ fun RulesScreen(
                 is Condition.AnyOf -> "任一条件"
             }
             val summary = if (rule.priority == 0) "$target · $condition" else "$target · $condition · 优先 ${rule.priority}"
-            Card(modifier = Modifier.fillMaxWidth()) {
+            Card(modifier = Modifier.fillMaxWidth().padding(horizontal = AppLayout.ScreenHorizontal)) {
                 if (managing) {
                     CheckboxPreference(
                         title = rule.name,
@@ -103,6 +96,7 @@ fun RulesScreen(
                             haptic()
                             selectedIds = if (rule.id in selectedIds) selectedIds - rule.id else selectedIds + rule.id
                         },
+                        checkboxLocation = CheckboxLocation.End,
                     )
                 } else {
                     ArrowPreference(
