@@ -53,14 +53,13 @@ import kotlinx.coroutines.withContext
 import top.yukonga.miuix.kmp.basic.Badge
 import top.yukonga.miuix.kmp.basic.Button
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
+import top.yukonga.miuix.kmp.glass.GlassCard
+import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.basic.Card
-import top.yukonga.miuix.kmp.basic.Checkbox
-import top.yukonga.miuix.kmp.basic.InputField
 import top.yukonga.miuix.kmp.basic.ScrollBehavior
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.blur.LayerBackdrop
 import top.yukonga.miuix.kmp.glass.GlassBottomSheet
-import top.yukonga.miuix.kmp.glass.GlassCard
 import top.yukonga.miuix.kmp.glass.GlassIconButton
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.Close1
@@ -75,7 +74,6 @@ import java.util.Locale
 @Composable
 fun LogsScreen(
     state: AppState,
-    contentPadding: PaddingValues,
     scrollBehavior: ScrollBehavior,
     listState: LazyListState,
     backdrop: LayerBackdrop,
@@ -125,19 +123,22 @@ fun LogsScreen(
     val oldest = remember(logs) {
         logs.filter { it.stage == "通知" }.minOfOrNull { it.at } ?: System.currentTimeMillis() - 7L * 24 * 60 * 60 * 1000
     }
-    val today = remember { Calendar.getInstance() }
-    var startMs by remember { mutableLongStateOf(oldest) }
+    val window = remember { logDateWindow() }
+    val defaultStartMs = remember(window, oldest) {
+        maxOf(oldest, dateMillis(window.minYear, window.minMonth, window.minDay, startOfDay = true))
+    }
+    var startMs by remember { mutableLongStateOf(defaultStartMs) }
     var endMs by remember { mutableLongStateOf(System.currentTimeMillis()) }
-    var startYear by remember { mutableIntStateOf(0) }
-    var startMonth by remember { mutableIntStateOf(1) }
-    var startDay by remember { mutableIntStateOf(1) }
-    var endYear by remember { mutableIntStateOf(today.get(Calendar.YEAR)) }
-    var endMonth by remember { mutableIntStateOf(today.get(Calendar.MONTH) + 1) }
-    var endDay by remember { mutableIntStateOf(today.get(Calendar.DAY_OF_MONTH)) }
+    var startYear by remember { mutableIntStateOf(window.minYear) }
+    var startMonth by remember { mutableIntStateOf(window.minMonth) }
+    var startDay by remember { mutableIntStateOf(window.minDay) }
+    var endYear by remember { mutableIntStateOf(window.maxYear) }
+    var endMonth by remember { mutableIntStateOf(window.maxMonth) }
+    var endDay by remember { mutableIntStateOf(window.maxDay) }
 
-    LaunchedEffect(oldest) {
+    LaunchedEffect(defaultStartMs) {
         if (!dateTouched) {
-            startMs = oldest
+            startMs = defaultStartMs
             endMs = System.currentTimeMillis()
             val calendar = Calendar.getInstance().apply { timeInMillis = startMs }
             startYear = calendar.get(Calendar.YEAR)
@@ -183,7 +184,7 @@ fun LogsScreen(
         query = ""
         selectedApps = emptySet()
         selectedRules = emptySet()
-        startMs = oldest
+        startMs = defaultStartMs
         endMs = System.currentTimeMillis()
         dateTouched = false
         dateSelected = false
@@ -196,38 +197,28 @@ fun LogsScreen(
         state = listState,
         modifier = Modifier
             .fillMaxWidth()
-            .glassAmbient(backdrop)
             .nestedScroll(scrollBehavior.nestedScrollConnection)
             .pointerInput(Unit) {
                 detectTapGestures(onTap = { selectionResetKey++ })
             },
-        contentPadding = PaddingValues(
-            top = contentPadding.calculateTopPadding(),
-            bottom = contentPadding.calculateBottomPadding() + AppLayout.ListBottom,
-            start = AppLayout.ScreenHorizontal,
-            end = AppLayout.ScreenHorizontal,
-        ),
+        contentPadding = PaddingValues(bottom = AppLayout.ListBottom),
         verticalArrangement = Arrangement.spacedBy(AppLayout.CardSpacing),
     ) {
         item {
-            InputField(
+            AppSearchBar(
                 query = query,
                 onQueryChange = { query = it },
-                onSearch = {},
-                expanded = false,
-                onExpandedChange = {},
                 label = "搜索应用或通知内容",
-                modifier = Modifier.fillMaxWidth(),
             )
         }
         if (visible.isEmpty()) {
             item {
-                Card(modifier = Modifier.fillMaxWidth()) {
+                Card(modifier = Modifier.fillMaxWidth().padding(horizontal = AppLayout.ScreenHorizontal)) {
                     Text(
                         text = "没有符合条件的通知",
                         style = MiuixTheme.textStyles.body2,
                         color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                        modifier = Modifier.padding(16.dp),
+                        modifier = Modifier.padding(AppLayout.SpacingLarge),
                     )
                 }
             }
@@ -239,28 +230,23 @@ fun LogsScreen(
                     text = appLabels[entry.packageName].orEmpty(),
                     style = MiuixTheme.textStyles.footnote1,
                     color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                    modifier = Modifier.padding(start = 12.dp, bottom = 2.dp),
+                    modifier = Modifier.padding(start = AppLayout.ScreenHorizontal + AppLayout.SpacingMedium, bottom = AppLayout.AggregateTitleBottom),
                 )
             }
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().padding(horizontal = AppLayout.ScreenHorizontal),
                 verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                horizontalArrangement = Arrangement.spacedBy(AppLayout.SpacingSmall),
             ) {
-                if (managing) {
-                    Checkbox(
-                        state = if (entry.id in selectedIds) androidx.compose.ui.state.ToggleableState.On else androidx.compose.ui.state.ToggleableState.Off,
-                        onClick = {
-                            haptic()
-                            selectedIds = if (entry.id in selectedIds) selectedIds - entry.id else selectedIds + entry.id
-                        },
-                    )
-                }
                 val expanded = entry.id in expandedIds
                 val grouped = aggregated && view.count > 1 && entry.packageName !in expandedPackages
                 var bodyOverflows by remember(entry.id) { mutableStateOf(false) }
                 fun toggleExpand() {
                     haptic()
+                    if (managing) {
+                        selectedIds = if (entry.id in selectedIds) selectedIds - entry.id else selectedIds + entry.id
+                        return
+                    }
                     if (grouped) {
                         expandedPackages = expandedPackages + entry.packageName
                     } else if (bodyOverflows || expanded) {
@@ -285,7 +271,7 @@ fun LogsScreen(
                         .fillMaxWidth()
                         .weight(1f)
                         .animateContentSize(),
-                    insideMargin = PaddingValues(horizontal = 12.dp, vertical = 12.dp),
+                    insideMargin = PaddingValues(horizontal = AppLayout.SpacingMedium, vertical = AppLayout.SpacingMedium),
                 ) {
                     Box(Modifier.fillMaxWidth()) {
                         Box(
@@ -295,19 +281,21 @@ fun LogsScreen(
                         )
                         Row(
                             modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            horizontalArrangement = Arrangement.spacedBy(AppLayout.SpacingMedium),
                             verticalAlignment = androidx.compose.ui.Alignment.Top,
                         ) {
                         appIcons[entry.packageName]?.let { icon ->
                             Box(modifier = Modifier
-                                .size(42.dp)
+                                .size(AppLayout.LogIconSize)
                                 .align(androidx.compose.ui.Alignment.CenterVertically)
                                 .clickable(
                                     interactionSource = remember { MutableInteractionSource() },
                                     indication = null,
                                 ) {
                                     haptic()
-                                    if (!aggregated) {
+                                    if (managing) {
+                                        selectedIds = if (entry.id in selectedIds) selectedIds - entry.id else selectedIds + entry.id
+                                    } else if (!aggregated) {
                                         aggregated = true
                                         expandedPackages = emptySet()
                                     } else if (expandedPackages.isEmpty()) {
@@ -318,12 +306,12 @@ fun LogsScreen(
                                         expandedPackages = emptySet()
                                     }
                                 }) {
-                                AppIcon(icon, 42.dp)
+                                AppIcon(icon, AppLayout.LogIconSize)
                                 if (grouped) {
                                     Badge(
                                         modifier = Modifier
                                             .align(androidx.compose.ui.Alignment.TopEnd)
-                                            .offset(x = 4.dp, y = (-4).dp),
+                                            .offset(x = AppLayout.SpacingTiny, y = (-4).dp),
                                         containerColor = MiuixTheme.colorScheme.primary,
                                         contentColor = MiuixTheme.colorScheme.onPrimary,
                                     ) { Text(text = view.count.toString()) }
@@ -341,16 +329,16 @@ fun LogsScreen(
                                     style = MiuixTheme.textStyles.body1,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis,
-                                    modifier = Modifier.weight(1f).height(18.dp),
+                                    modifier = Modifier.weight(1f).height(AppLayout.LogTitleHeight),
                                 )
-                                Spacer(Modifier.width(8.dp))
+                                Spacer(Modifier.width(AppLayout.SpacingSmall))
                                 Text(
                                     text = formatter.format(entry.at),
-                                    style = MiuixTheme.textStyles.footnote1,
+                                    style = MiuixTheme.textStyles.footnote2,
                                     color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                                 )
                             }
-                            Spacer(Modifier.height(6.dp))
+                            Spacer(Modifier.height(AppLayout.LogBodySpacing))
                             val body = if (grouped) {
                                 entry.text.orEmpty().ifBlank { entry.title.orEmpty() }
                             } else {
@@ -381,6 +369,16 @@ fun LogsScreen(
                                         )
                                     }
                                 }
+                            }
+                        }
+                        if (managing) {
+                            Box(
+                                modifier = Modifier
+                                    .align(androidx.compose.ui.Alignment.CenterVertically)
+                                    .size(AppLayout.SelectionIndicatorSize),
+                                contentAlignment = androidx.compose.ui.Alignment.Center,
+                            ) {
+                                SelectionIndicator(entry.id in selectedIds)
                             }
                         }
                     }
@@ -417,7 +415,7 @@ fun LogsScreen(
                     onClick = { haptic(); showDatePicker = true },
                 )
             }
-            Spacer(Modifier.height(12.dp))
+            Spacer(Modifier.height(AppLayout.SpacingMedium))
             GlassCard {
                 SwitchPreference(
                     title = "按应用聚合",
@@ -426,7 +424,7 @@ fun LogsScreen(
                     onCheckedChange = { haptic(); aggregated = it },
                 )
             }
-            Spacer(Modifier.height(12.dp))
+            Spacer(Modifier.height(AppLayout.SpacingMedium))
             Button(
                 onClick = { haptic(); resetFilters() },
                 colors = ButtonDefaults.buttonColorsPrimary(),
@@ -477,6 +475,7 @@ fun LogsScreen(
         onEndDay = { endDay = it },
         haptic = haptic,
         hapticsEnabled = settings.hapticEnabled,
+        window = window,
         onConfirm = { from, to ->
             startMs = from; endMs = to; dateTouched = true; dateSelected = true; showDatePicker = false
         },
@@ -531,23 +530,20 @@ private fun RulePickerSheet(
     ) { padding ->
         Column(Modifier.padding(padding)) {
             GlassCard {
-                LazyColumn(Modifier.fillMaxHeight(0.6f).heightIn(max = 420.dp)) {
+                LazyColumn(Modifier.fillMaxHeight(0.6f).heightIn(max = AppLayout.SheetListMaxHeight)) {
                     items(rules, key = { it.id }) { rule ->
-                        Row(
-                            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
-                            horizontalArrangement = Arrangement.spacedBy(16.dp),
-                            verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
-                        ) {
-                            Checkbox(
-                                state = if (rule.id in draft) androidx.compose.ui.state.ToggleableState.On else androidx.compose.ui.state.ToggleableState.Off,
-                                onClick = { haptic(); draft = if (rule.id in draft) draft - rule.id else draft + rule.id },
-                            )
-                            Text(text = rule.name, style = MiuixTheme.textStyles.body1)
-                        }
+                        BasicComponent(
+                            title = rule.name,
+                            onClick = {
+                                haptic()
+                                draft = if (rule.id in draft) draft - rule.id else draft + rule.id
+                            },
+                            endActions = { SelectionIndicator(rule.id in draft) },
+                        )
                     }
                 }
             }
-            Spacer(Modifier.height(20.dp))
+            Spacer(Modifier.height(AppLayout.SpacingXLarge))
             PrimaryTextButton(
                 text = if (allSelected) "取消全选" else "全选",
                 onClick = {
@@ -572,10 +568,38 @@ private fun DateRangeSheet(
     onEndYear: (Int) -> Unit, onEndMonth: (Int) -> Unit, onEndDay: (Int) -> Unit,
     haptic: () -> Unit,
     hapticsEnabled: Boolean,
+    window: LogDateWindow,
     onConfirm: (Long, Long) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    val currentYear = Calendar.getInstance().get(Calendar.YEAR)
+    fun applyStartYear(year: Int) {
+        onStartYear(year)
+        val month = startMonth.coerceIn(monthRange(year, window))
+        if (month != startMonth) onStartMonth(month)
+        val day = startDay.coerceIn(dayRange(year, month, window))
+        if (day != startDay) onStartDay(day)
+    }
+    fun applyStartMonth(month: Int) {
+        onStartMonth(month)
+        val day = startDay.coerceIn(dayRange(startYear, month, window))
+        if (day != startDay) onStartDay(day)
+    }
+    fun applyStartDay(day: Int) = onStartDay(day.coerceIn(dayRange(startYear, startMonth, window)))
+
+    fun applyEndYear(year: Int) {
+        onEndYear(year)
+        val month = endMonth.coerceIn(monthRange(year, window))
+        if (month != endMonth) onEndMonth(month)
+        val day = endDay.coerceIn(dayRange(year, month, window))
+        if (day != endDay) onEndDay(day)
+    }
+    fun applyEndMonth(month: Int) {
+        onEndMonth(month)
+        val day = endDay.coerceIn(dayRange(endYear, month, window))
+        if (day != endDay) onEndDay(day)
+    }
+    fun applyEndDay(day: Int) = onEndDay(day.coerceIn(dayRange(endYear, endMonth, window)))
+
     GlassBottomSheet(
         show = show,
         onDismissRequest = onDismiss,
@@ -586,18 +610,33 @@ private fun DateRangeSheet(
         endAction = {
             GlassIconButton(onClick = {
                 haptic()
-                onConfirm(
-                    dateMillis(startYear, startMonth, startDay, true),
-                    dateMillis(endYear, endMonth, endDay, false),
-                )
+                val to = dateMillis(endYear, endMonth, endDay, startOfDay = false)
+                val from = dateMillis(startYear, startMonth, startDay, startOfDay = true).coerceAtMost(to)
+                onConfirm(from, to)
             }) { GlassSymbol(MiuixIcons.Symbol.Ok, "确定") }
         },
     ) { padding ->
         Column(modifier = Modifier.padding(padding)) {
             SectionTitle("开始")
-            DatePickers(startYear, onStartYear, startMonth, onStartMonth, startDay, onStartDay, hapticsEnabled, (currentYear - 5)..currentYear)
+            DatePickers(
+                year = startYear, onYear = ::applyStartYear,
+                month = startMonth, onMonth = ::applyStartMonth,
+                day = startDay, onDay = ::applyStartDay,
+                yearRange = window.minYear..window.maxYear,
+                monthRange = monthRange(startYear, window),
+                dayRange = dayRange(startYear, startMonth, window),
+                hapticsEnabled = hapticsEnabled,
+            )
             SectionTitle("结束")
-            DatePickers(endYear, onEndYear, endMonth, onEndMonth, endDay, onEndDay, hapticsEnabled, (currentYear - 5)..currentYear)
+            DatePickers(
+                year = endYear, onYear = ::applyEndYear,
+                month = endMonth, onMonth = ::applyEndMonth,
+                day = endDay, onDay = ::applyEndDay,
+                yearRange = window.minYear..window.maxYear,
+                monthRange = monthRange(endYear, window),
+                dayRange = dayRange(endYear, endMonth, window),
+                hapticsEnabled = hapticsEnabled,
+            )
             Spacer(Modifier.height(AppLayout.SheetBottomSpacer))
         }
     }
@@ -608,18 +647,58 @@ private fun DatePickers(
     year: Int, onYear: (Int) -> Unit,
     month: Int, onMonth: (Int) -> Unit,
     day: Int, onDay: (Int) -> Unit,
-    hapticsEnabled: Boolean,
     yearRange: IntRange,
+    monthRange: IntRange,
+    dayRange: IntRange,
+    hapticsEnabled: Boolean,
 ) {
-    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(AppLayout.SpacingTiny)) {
         NumberPickerWithHaptics(value = year, onValueChange = onYear, range = yearRange, label = { "$it" }, enabled = hapticsEnabled, visibleItemCount = 3, modifier = Modifier.weight(1f))
-        NumberPickerWithHaptics(value = month, onValueChange = onMonth, range = 1..12, label = { "$it" }, enabled = hapticsEnabled, visibleItemCount = 3, modifier = Modifier.weight(1f))
-        NumberPickerWithHaptics(value = day, onValueChange = onDay, range = 1..31, label = { "$it" }, enabled = hapticsEnabled, visibleItemCount = 3, modifier = Modifier.weight(1f))
+        NumberPickerWithHaptics(value = month, onValueChange = onMonth, range = monthRange, label = { "$it" }, enabled = hapticsEnabled, visibleItemCount = 3, modifier = Modifier.weight(1f))
+        NumberPickerWithHaptics(value = day, onValueChange = onDay, range = dayRange, label = { "$it" }, enabled = hapticsEnabled, visibleItemCount = 3, modifier = Modifier.weight(1f))
     }
+}
+
+private data class LogDateWindow(
+    val minYear: Int, val minMonth: Int, val minDay: Int,
+    val maxYear: Int, val maxMonth: Int, val maxDay: Int,
+)
+
+private fun logDateWindow(): LogDateWindow {
+    val now = Calendar.getInstance()
+    val min = Calendar.getInstance().apply {
+        timeInMillis = now.timeInMillis
+        add(Calendar.DAY_OF_YEAR, -365)
+        set(Calendar.DAY_OF_MONTH, 1)
+    }
+    return LogDateWindow(
+        minYear = min.get(Calendar.YEAR),
+        minMonth = min.get(Calendar.MONTH) + 1,
+        minDay = min.get(Calendar.DAY_OF_MONTH),
+        maxYear = now.get(Calendar.YEAR),
+        maxMonth = now.get(Calendar.MONTH) + 1,
+        maxDay = now.get(Calendar.DAY_OF_MONTH),
+    )
+}
+
+private fun daysInMonth(year: Int, month: Int): Int =
+    Calendar.getInstance().apply { set(year, month - 1, 1) }.getActualMaximum(Calendar.DAY_OF_MONTH)
+
+private fun monthRange(year: Int, window: LogDateWindow): IntRange {
+    val from = if (year == window.minYear) window.minMonth else 1
+    val to = if (year == window.maxYear) window.maxMonth else 12
+    return from..to
+}
+
+private fun dayRange(year: Int, month: Int, window: LogDateWindow): IntRange {
+    val from = if (year == window.minYear && month == window.minMonth) window.minDay else 1
+    val to = if (year == window.maxYear && month == window.maxMonth) window.maxDay else daysInMonth(year, month)
+    return from..to
 }
 
 private fun dateMillis(year: Int, month: Int, day: Int, startOfDay: Boolean): Long {
     val calendar = Calendar.getInstance()
-    calendar.set(year, month - 1, day, if (startOfDay) 0 else 23, if (startOfDay) 0 else 59, if (startOfDay) 0 else 59)
+    calendar.set(year, month - 1, day.coerceIn(1, daysInMonth(year, month)), if (startOfDay) 0 else 23, if (startOfDay) 0 else 59, if (startOfDay) 0 else 59)
+    calendar.set(Calendar.MILLISECOND, if (startOfDay) 0 else 999)
     return calendar.timeInMillis
 }

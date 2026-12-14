@@ -4,8 +4,9 @@
  */
 package com.luxxcas.notilab.app.ui
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
@@ -22,8 +23,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.dp
 import com.luxxcas.notilab.app.AppState
 import com.luxxcas.notilab.app.ui.theme.NotiLabTheme
 import kotlinx.serialization.Serializable
@@ -50,8 +49,11 @@ import top.yukonga.miuix.kmp.icon.symbol.Settings
 import top.yukonga.miuix.kmp.icon.symbol.Filter
 import top.yukonga.miuix.kmp.symbol.toImageVector
 import top.yukonga.miuix.kmp.nav.core.NavDisplay
+import top.yukonga.miuix.kmp.nav.core.NavDisplayEffects
+import top.yukonga.miuix.kmp.nav.core.rememberNavSystemCornerRadius
 import top.yukonga.miuix.kmp.nav.core.NavKey
 import top.yukonga.miuix.kmp.nav.core.rememberNavBackStack
+import top.yukonga.miuix.kmp.nav.transition.NavSwipeDirection
 import top.yukonga.miuix.kmp.nav.transition.NavTransitions
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
@@ -87,6 +89,10 @@ fun AppRoot(state: AppState) {
             backStack = backStack,
             onBack = { backStack.removeLastOrNull() },
             transition = NavTransitions.MiuixDefault,
+            effects = NavDisplayEffects(
+                cornerClipRadius = rememberNavSystemCornerRadius(),
+                backdropColor = MiuixTheme.colorScheme.background,
+            ),
         ) {
             entry<Route.Home> {
                 HomeScreen(
@@ -98,7 +104,7 @@ fun AppRoot(state: AppState) {
                     onOpenForwarding = { backStack.add(Route.Forwarding) },
                 )
             }
-            entry<Route.RuleEditor> { route ->
+            entry<Route.RuleEditor>(swipeDismiss = NavSwipeDirection.LeftToRight) { route ->
                 val editorBackdrop = rememberLayerBackdrop()
                 RuleEditorScreen(
                     state = state,
@@ -107,7 +113,7 @@ fun AppRoot(state: AppState) {
                     onBack = { backStack.removeLastOrNull() },
                 )
             }
-            entry<Route.Forwarding> {
+            entry<Route.Forwarding>(swipeDismiss = NavSwipeDirection.LeftToRight) {
                 ForwardingScreen(
                     state = state,
                     onBack = { backStack.removeLastOrNull() },
@@ -154,7 +160,6 @@ private fun HomeScreen(
         topBar = {
             GlassTopAppBar(
                 title = TAB_TITLES[tab],
-                contentModifier = Modifier.padding(start = topBarTitleInsetAdjustment()),
                 isContentScrolled = when (tab) {
                     0 -> rulesListState.canScrollBackward
                     1 -> logsListState.canScrollBackward
@@ -163,7 +168,6 @@ private fun HomeScreen(
                 largeTitle = TAB_TITLES[tab],
                 subtitle = TAB_SUMMARIES[tab],
                 backdrop = backdrop,
-                material = appBarGlassMaterial(),
                 scrollBehavior = scrollBehavior,
                 actions = {
                     if (managing && manageActions != null) {
@@ -171,11 +175,11 @@ private fun HomeScreen(
                         GlassIconButton(onClick = { haptic(); actions?.onSelectAll?.invoke() }) {
                             GlassSymbol(MiuixIcons.Symbol.SelectAll, "全选")
                         }
-                        Spacer(Modifier.width(8.dp))
+                        Spacer(Modifier.width(AppLayout.SpacingSmall))
                         GlassIconButton(onClick = { haptic(); actions?.onDelete?.invoke() }) {
                             GlassSymbol(MiuixIcons.Symbol.Delete, "删除")
                         }
-                        Spacer(Modifier.width(8.dp))
+                        Spacer(Modifier.width(AppLayout.SpacingSmall))
                         GlassIconButton(onClick = { haptic(); actions?.onCancel?.invoke() }) {
                             GlassSymbol(MiuixIcons.Symbol.Close1, "取消管理")
                         }
@@ -184,7 +188,7 @@ private fun HomeScreen(
                             GlassIconButton(onClick = { haptic(); managing = true }) {
                                 GlassSymbol(MiuixIcons.Symbol.MultiSelect, "管理${TAB_TITLES[tab]}")
                             }
-                            Spacer(Modifier.width(8.dp))
+                            Spacer(Modifier.width(AppLayout.SpacingSmall))
                         }
                         when (tab) {
                             0 -> GlassIconButton(onClick = { haptic(); onCreateRule() }) {
@@ -220,38 +224,42 @@ private fun HomeScreen(
             )
         },
     ) { padding ->
-        when (tab) {
-            0 -> RulesScreen(
-                state = state,
-                contentPadding = padding,
-                scrollBehavior = scrollBehavior,
-                listState = rulesListState,
-                backdrop = backdrop,
-                onEdit = onEditRule,
-                managing = managing,
-                onManagingChange = { managing = it },
-                onManageActions = { manageActions = it },
-            )
-            1 -> LogsScreen(
-                state = state,
-                contentPadding = padding,
-                scrollBehavior = scrollBehavior,
-                listState = logsListState,
-                backdrop = backdrop,
-                showFilter = showLogFilter,
-                onShowFilterChange = { showLogFilter = it },
-                managing = managing,
-                onManagingChange = { managing = it },
-                onManageActions = { manageActions = it },
-            )
-            else -> SettingsScreen(
-                state = state,
-                contentPadding = padding,
-                scrollBehavior = scrollBehavior,
-                listState = settingsListState,
-                backdrop = backdrop,
-                onOpenForwarding = onOpenForwarding,
-            )
+        Box(
+            Modifier
+                .fillMaxSize()
+                .glassAmbient(backdrop)
+                .padding(padding),
+        ) {
+            when (tab) {
+                0 -> RulesScreen(
+                    state = state,
+                    scrollBehavior = scrollBehavior,
+                    listState = rulesListState,
+                    backdrop = backdrop,
+                    onEdit = onEditRule,
+                    managing = managing,
+                    onManagingChange = { managing = it },
+                    onManageActions = { manageActions = it },
+                )
+                1 -> LogsScreen(
+                    state = state,
+                    scrollBehavior = scrollBehavior,
+                    listState = logsListState,
+                    backdrop = backdrop,
+                    showFilter = showLogFilter,
+                    onShowFilterChange = { showLogFilter = it },
+                    managing = managing,
+                    onManagingChange = { managing = it },
+                    onManageActions = { manageActions = it },
+                )
+                else -> SettingsScreen(
+                    state = state,
+                    scrollBehavior = scrollBehavior,
+                    listState = settingsListState,
+                    backdrop = backdrop,
+                    onOpenForwarding = onOpenForwarding,
+                )
+            }
         }
     }
 
@@ -263,13 +271,7 @@ private fun HomeScreen(
         outsideMargin = AppLayout.DialogOutsideMargin,
         title = "隐私说明",
     ) {
-        Text(
-            text = "NotiLab 只在本机读取通知，并按你设定的规则改写或转发。规则、记录和平台配置都保存在本机，不会自动上传。",
-            style = MiuixTheme.textStyles.body2,
-            textAlign = TextAlign.Start,
-        )
-        Spacer(Modifier.height(16.dp))
-        Text(text = privacySummaryAnnotated(), style = MiuixTheme.textStyles.body2)
+        PrivacySummaryContent()
         GlassDialogButton(
             onClick = onAcceptPrivacy,
             role = GlassDialogButtonRole.Primary,

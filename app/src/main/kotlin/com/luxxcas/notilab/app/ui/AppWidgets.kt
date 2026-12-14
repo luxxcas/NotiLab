@@ -8,10 +8,16 @@ import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.drawable.Drawable
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
+import top.yukonga.miuix.kmp.basic.Text
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -24,28 +30,23 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.hapticfeedback.HapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.state.ToggleableState
-import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.ParagraphStyle
-import androidx.compose.ui.text.withStyle
-import androidx.compose.ui.text.style.TextIndent
-import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.drop
-import top.yukonga.miuix.kmp.basic.Checkbox
+import androidx.compose.ui.Alignment
+import top.yukonga.miuix.kmp.basic.BasicComponent
+import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.glass.GlassCard
+import top.yukonga.miuix.kmp.symbol.SymbolWeights
+import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 import top.yukonga.miuix.kmp.basic.InputField
-import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
-import top.yukonga.miuix.kmp.basic.TextFieldDefaults
 import top.yukonga.miuix.kmp.icon.symbol.Close1
 import top.yukonga.miuix.kmp.icon.symbol.Ok
 import top.yukonga.miuix.kmp.blur.LayerBackdrop
 import top.yukonga.miuix.kmp.glass.GlassBottomSheet
-import top.yukonga.miuix.kmp.glass.GlassCard
 import top.yukonga.miuix.kmp.glass.GlassIconButton
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.ColumnScope
@@ -59,13 +60,15 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Card
+import top.yukonga.miuix.kmp.basic.SearchBar
+import top.yukonga.miuix.kmp.basic.SearchBarDefaults
 import top.yukonga.miuix.kmp.basic.SmallTitle
-import top.yukonga.miuix.kmp.basic.TopAppBarDefaults
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.preference.SwitchPreference
@@ -79,21 +82,41 @@ import top.yukonga.miuix.kmp.preference.SwitchPreference
  * - 独立卡片列表内部保持 12.dp 间距。
  */
 object AppLayout {
-    val ScreenHorizontal = 12.dp
-    val SectionTitleInset = 16.dp
-    val SectionTitleTop = 20.dp
-    val SectionTitleBottom = 8.dp
-    val CardSpacing = 12.dp
+    /** 全局基础间距：统一各页面重复使用的 dp，降低维护成本。 */
+    val SpacingTiny = 4.dp
+    val SpacingSmall = 8.dp
+    val SpacingMedium = 12.dp
+    val SpacingLarge = 16.dp
+    val SpacingXLarge = 20.dp
+    val SpacingXXLarge = 24.dp
+
+    val ScreenHorizontal = SpacingMedium
+    val SectionTitleInset = SpacingLarge
+    val SectionTitleTop = SpacingXLarge
+    val SectionTitleBottom = SpacingSmall
+    val CardSpacing = SpacingMedium
+    /** 小标题水平边距沿用 Miuix SmallTitle 默认 28.dp；垂直间距为自主设计。 */
+    val SmallTitleHorizontal = 28.dp
     /** 长列表底部呼吸区；统一各页，避免不同页签滚动到底的留白不一致。 */
     val ListBottom = 64.dp
-    val NavigationBarHorizontal = 24.dp
-    val TabRowHorizontal = 16.dp
+    val NavigationBarHorizontal = SpacingXXLarge
     val DialogMaxWidth = 1000.dp
     val DialogOutsideMargin = DpSize(ScreenHorizontal, 0.dp)
-    /** 自主设计：浮层底部留白按内容类型区分，未沿用统一的 64.dp，防止键盘弹出时顶栏被挤出屏幕。 */
-    val SheetBottomSpacer = 16.dp
-    /** 自主设计：带轮盘的输入浮层额外抬高输入框，避免贴底。 */
-    val WheelSheetBottomSpacer = 48.dp
+    val SheetListMaxHeight = 420.dp
+    /**
+     * 自主设计：所有底部浮层统一保留 64.dp 底部留白。
+     * 用户实机核实：过小的留白会让底部按钮几乎贴住屏幕底部；统一 64.dp 后留白正常。
+     * 轮盘浮层同时通过 3 行轮盘控制总高度，避免输入法弹出时顶栏被挤出屏幕。
+     */
+    val SheetBottomSpacer = 64.dp
+    /** 自主设计：空心细圆待选指示器，替代 Miuix 默认 26.dp 实心复选框。 */
+    val SelectionIndicatorSize = 20.dp
+    val SelectionStroke = 1.5.dp
+    /** 记录列表局部尺寸：集中管理，避免各页面散落硬编码。 */
+    val LogIconSize = 42.dp
+    val LogTitleHeight = 18.dp
+    val LogBodySpacing = 6.dp
+    val AggregateTitleBottom = 2.dp
 }
 
 /** 创建 Miuix 状态版输入框状态，并把文本变更同步回现有草稿变量。 */
@@ -111,10 +134,60 @@ fun rememberMiuixTextFieldState(
     return state
 }
 
-/** 顶栏标题默认 26.dp，按 Miuix 默认值动态补足到卡片文字位置，升级后自动跟随。 */
+/**
+ * Miuix 标准搜索框：SearchBar 负责胶囊外壳与边距，InputField 负责输入。
+ * 当前业务结果直接在本页列表中展示，因此搜索栏保持折叠态，不额外展开结果面板。
+ */
 @Composable
-fun topBarTitleInsetAdjustment() =
-    (AppLayout.ScreenHorizontal + AppLayout.SectionTitleInset - TopAppBarDefaults.TitlePadding).coerceAtLeast(0.dp)
+fun AppSearchBar(
+    query: String,
+    onQueryChange: (String) -> Unit,
+    label: String,
+    modifier: Modifier = Modifier,
+    insideMargin: DpSize = SearchBarDefaults.InsideMargin,
+) {
+    SearchBar(
+        inputField = {
+            InputField(
+                query = query,
+                onQueryChange = onQueryChange,
+                onSearch = {},
+                expanded = false,
+                onExpandedChange = {},
+                label = label,
+                modifier = Modifier.fillMaxWidth(),
+            )
+        },
+        onExpandedChange = {},
+        expanded = false,
+        modifier = modifier,
+        insideMargin = insideMargin,
+        content = {},
+    )
+}
+
+/** 自主设计：空心灰色细圆；选中态用 Miuix primary 填充并显示对勾。 */
+@Composable
+fun SelectionIndicator(checked: Boolean) {
+    val color = if (checked) MiuixTheme.colorScheme.primary else MiuixTheme.colorScheme.secondary
+    Box(
+        modifier = Modifier
+            .size(AppLayout.SelectionIndicatorSize)
+            .border(AppLayout.SelectionStroke, color, CircleShape)
+            .clip(CircleShape)
+            .background(if (checked) color else androidx.compose.ui.graphics.Color.Transparent),
+        contentAlignment = Alignment.Center,
+    ) {
+        if (checked) {
+            Icon(
+                painter = rememberSymbolPainter(MiuixIcons.Symbol.Ok, weight = SymbolWeights.Medium),
+                contentDescription = null,
+                tint = MiuixTheme.colorScheme.onPrimary,
+                modifier = Modifier.size(12.dp),
+            )
+        }
+    }
+}
 
 @Composable
 fun PrimaryTextButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
@@ -126,15 +199,20 @@ fun PrimaryTextButton(text: String, onClick: () -> Unit, modifier: Modifier = Mo
     )
 }
 
-/** 统一功能区小标题：字号与颜色遵循 Miuix SmallTitle，位置相对靠近下方卡片并与卡片内容左对齐。 */
+/**
+ * 统一功能区小标题：
+ * - 水平边距 28.dp 沿用 Miuix SmallTitle 默认值，与卡片内文字对齐；
+ * - 垂直方向为自主设计：top 20.dp 拉开功能区间距，bottom 8.dp 保持靠近下方功能区。
+ * 该间距调整对所有页面统一生效，不需要各页面单独设置。
+ */
 @Composable
 fun SectionTitle(text: String) {
     SmallTitle(
         text = text,
         insideMargin = PaddingValues(
-            start = AppLayout.SectionTitleInset,
+            start = AppLayout.SmallTitleHorizontal,
             top = AppLayout.SectionTitleTop,
-            end = AppLayout.SectionTitleInset,
+            end = AppLayout.SmallTitleHorizontal,
             bottom = AppLayout.SectionTitleBottom,
         ),
     )
@@ -147,7 +225,7 @@ fun MiuixGroup(
 ) {
     SectionTitle(title)
     Card(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth().padding(horizontal = AppLayout.ScreenHorizontal),
         content = content,
     )
 }
@@ -228,6 +306,7 @@ fun NumberPickerWithHaptics(
     modifier: Modifier = Modifier,
     visibleItemCount: Int = 5,
 ) {
+    // 用户实机核实：Miuix 原生 NumberPicker 在连续滑动中会丢失逐格触感反馈；恢复项目自研的逐格触感轮盘。
     HapticNumberPicker(
         value = value,
         onValueChange = onValueChange,
@@ -239,36 +318,36 @@ fun NumberPickerWithHaptics(
     )
 }
 
-/** 隐私说明：项目符号后的段落使用悬挂缩进，换行文字与首行首字对齐。 */
-fun privacySummaryAnnotated() = buildAnnotatedString {
+/** 自主设计：隐私说明使用编号列，左右两列固定对齐，避免项目符号换行缩进不齐。 */
+@Composable
+fun PrivacySummaryContent() {
     val items = listOf(
         "通知使用权可在系统设置中随时关闭。",
         "导出的平台配置包含平台凭证，请勿分享给陌生人，以免泄露。",
         "可以关闭本应用的联网权限，继续使用本地功能，但关闭后将无法使用转发功能。",
     )
-    items.forEachIndexed { index, text ->
-        withStyle(ParagraphStyle(textIndent = TextIndent(firstLine = 0.sp, restLine = 18.sp))) {
-            append("• $text")
-            if (index < items.lastIndex) append("\n")
+    Column(verticalArrangement = Arrangement.spacedBy(AppLayout.SpacingSmall)) {
+        Text(
+            text = "NotiLab 只在本机读取通知，并按你设定的规则改写或转发。规则、记录和平台配置都保存在本机，不会自动上传。",
+            style = MiuixTheme.textStyles.body2,
+        )
+        items.forEachIndexed { index, text ->
+            Row(verticalAlignment = Alignment.Top) {
+                Text(
+                    text = "${index + 1}",
+                    style = MiuixTheme.textStyles.footnote1,
+                    color = MiuixTheme.colorScheme.primary,
+                    modifier = Modifier.width(AppLayout.SpacingXLarge),
+                )
+                Text(
+                    text = text,
+                    style = MiuixTheme.textStyles.body2,
+                    modifier = Modifier.weight(1f),
+                )
+            }
         }
     }
 }
-
-@Composable
-/** 普通输入框：沿用 Miuix 背景与形状，统一占位标签为灰色提示。 */
-fun appTextFieldColors() = TextFieldDefaults.textFieldColors(
-    labelColor = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-)
-
-/**
- * 自主设计（未采用 Miuix 默认 secondaryContainer）：玻璃浮层内输入框改用 surfaceContainerHighest。
- * 原因：用户反馈默认底色与玻璃浮层背景几乎一致，边界难以辨认；调用处再补 1.dp outline 描边。
- */
-@Composable
-fun appSheetTextFieldColors() = TextFieldDefaults.textFieldColors(
-    backgroundColor = MiuixTheme.colorScheme.surfaceContainerHighest,
-    labelColor = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-)
 
 @Composable
 fun rememberActionHaptics(enabled: Boolean): () -> Unit {
@@ -288,6 +367,7 @@ fun AppPickerSheet(
     haptic: () -> Unit,
     onConfirm: (Set<String>) -> Unit,
     onDismiss: () -> Unit,
+    progressiveBlur: Boolean = true,
 ) {
     var draft by remember(show, selected) { mutableStateOf(selected) }
     var search by remember(show) { mutableStateOf("") }
@@ -301,23 +381,21 @@ fun AppPickerSheet(
         show = show,
         onDismissRequest = onDismiss,
         backdrop = backdrop,
-        progressiveBlur = true,
+        progressiveBlur = progressiveBlur,
         title = title,
         startAction = { GlassIconButton(onClick = { haptic(); onDismiss() }) { GlassSymbol(MiuixIcons.Symbol.Close1, "关闭") } },
         endAction = { GlassIconButton(onClick = { haptic(); onConfirm(draft) }) { GlassSymbol(MiuixIcons.Symbol.Ok, "确定") } },
     ) { padding ->
         Column(modifier = Modifier.padding(padding)) {
-            Spacer(Modifier.height(24.dp))
-            InputField(
+            Spacer(Modifier.height(AppLayout.SpacingXXLarge))
+            // GlassBottomSheet 已自带 12.dp 水平内边距，清零 SearchBar 自身边距以与卡片同宽。
+            AppSearchBar(
                 query = search,
                 onQueryChange = { search = it },
-                onSearch = {},
-                expanded = false,
-                onExpandedChange = {},
                 label = "搜索应用",
-                modifier = Modifier.fillMaxWidth(),
+                insideMargin = DpSize(0.dp, 0.dp),
             )
-            Spacer(Modifier.height(12.dp))
+            Spacer(Modifier.height(AppLayout.SpacingMedium))
             GlassCard {
                 SwitchPreference(
                     title = "显示系统应用",
@@ -325,26 +403,23 @@ fun AppPickerSheet(
                     onCheckedChange = { showSystem = it; haptic() },
                 )
                 LazyColumn(
-                    modifier = Modifier.fillMaxHeight(0.6f).heightIn(max = 420.dp),
-                    contentPadding = PaddingValues(bottom = 8.dp),
+                    modifier = Modifier.fillMaxHeight(0.6f).heightIn(max = AppLayout.SheetListMaxHeight),
+                    contentPadding = PaddingValues(bottom = AppLayout.SpacingSmall),
                 ) {
                     items(items = filtered, key = { it.packageName }) { app ->
-                        Row(
-                            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
-                            horizontalArrangement = Arrangement.spacedBy(16.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Checkbox(
-                                state = if (app.packageName in draft) ToggleableState.On else ToggleableState.Off,
-                                onClick = { haptic(); draft = if (app.packageName in draft) draft - app.packageName else draft + app.packageName },
-                            )
-                            AppIcon(app.icon)
-                            Text(text = app.label, style = MiuixTheme.textStyles.body1, maxLines = 1)
-                        }
+                        BasicComponent(
+                            title = app.label,
+                            onClick = {
+                                haptic()
+                                draft = if (app.packageName in draft) draft - app.packageName else draft + app.packageName
+                            },
+                            startAction = { AppIcon(app.icon) },
+                            endActions = { SelectionIndicator(app.packageName in draft) },
+                        )
                     }
                 }
             }
-            Spacer(Modifier.height(20.dp))
+            Spacer(Modifier.height(AppLayout.SpacingXLarge))
             PrimaryTextButton(
                 text = if (allSelected) "取消全选" else "全选",
                 onClick = {
