@@ -3,6 +3,7 @@
  */
 package com.luxxcas.notilab.app.ui
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -23,7 +24,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.unit.dp
 import com.luxxcas.notilab.app.AppState
 import com.luxxcas.notilab.core.model.Condition
 import com.luxxcas.notilab.core.model.ForwardPlatforms
@@ -257,11 +257,9 @@ fun RuleEditorScreen(
         topBar = {
             GlassTopAppBar(
                 title = if (ruleId == "new") "新建规则" else "编辑规则",
-                contentModifier = Modifier.padding(start = topBarTitleInsetAdjustment()),
                 isContentScrolled = listState.canScrollBackward,
                 subtitle = "按三步完成配置",
                 backdrop = backdrop,
-                material = appBarGlassMaterial(),
                 scrollBehavior = scrollBehavior,
                 progressiveBlur = true,
                 navigationIcon = {
@@ -288,32 +286,34 @@ fun RuleEditorScreen(
                         selectedIndex = step,
                         onSelect = { haptic(); step = it },
                         backdrop = backdrop,
-                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                        modifier = Modifier.padding(horizontal = AppLayout.SpacingLarge, vertical = AppLayout.SpacingSmall),
                     )
                 },
             )
         },
     ) { padding ->
+        Box(
+            Modifier
+                .fillMaxSize()
+                .glassAmbient(backdrop)
+                .padding(padding),
+        ) {
         LazyColumn(
             state = listState,
-            modifier = Modifier.fillMaxSize().glassAmbient(backdrop).nestedScroll(scrollBehavior.nestedScrollConnection),
+            modifier = Modifier.fillMaxSize().nestedScroll(scrollBehavior.nestedScrollConnection),
             contentPadding = PaddingValues(
-                start = AppLayout.ScreenHorizontal,
-                end = AppLayout.ScreenHorizontal,
-                top = padding.calculateTopPadding() + 8.dp,
-                bottom = padding.calculateBottomPadding() + AppLayout.ListBottom,
+                top = AppLayout.SpacingSmall,
+                bottom = AppLayout.ListBottom,
             ),
         ) {
                 when (step) {
                     0 -> item {
                         SectionTitle("基本信息")
-                        // 提示文字为自主设计灰色（appTextFieldColors），背景与形状仍为 Miuix 默认。
                         TextField(
                             state = nameState,
                             label = "请输入规则名称",
-                            colors = appTextFieldColors(),
                             useLabelAsPlaceholder = true,
-                            modifier = Modifier.fillMaxWidth(),
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = AppLayout.ScreenHorizontal),
                         )
                         MiuixGroup("应用范围") {
                             ArrowPreference(
@@ -328,12 +328,11 @@ fun RuleEditorScreen(
                         TextField(
                             state = keywordState,
                             label = "请输入关键词，多个词用英文逗号隔开",
-                            colors = appTextFieldColors(),
                             useLabelAsPlaceholder = true,
-                            modifier = Modifier.fillMaxWidth(),
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = AppLayout.ScreenHorizontal),
                         )
                         Spacer(Modifier.height(AppLayout.CardSpacing))
-                        Card {
+                        Card(modifier = Modifier.fillMaxWidth().padding(horizontal = AppLayout.ScreenHorizontal)) {
                             OverlayDropdownMenu(
                                 title = "匹配位置",
                                 summary = MATCH_LABELS[fieldIndex],
@@ -360,9 +359,8 @@ fun RuleEditorScreen(
                                 TextField(
                                     state = customCategoryState,
                                     label = "请输入类别，多个类别用英文逗号隔开",
-                                    colors = appTextFieldColors(),
-                                    useLabelAsPlaceholder = true,
-                                modifier = Modifier.fillMaxWidth(),
+                                useLabelAsPlaceholder = true,
+                                modifier = Modifier.fillMaxWidth().padding(horizontal = AppLayout.ScreenHorizontal),
                                 )
                             }
                             OverlayDropdownMenu(
@@ -404,21 +402,19 @@ fun RuleEditorScreen(
                             )
                         }
                         if (rewrite && !forwardOnly) {
-                            Spacer(Modifier.height(12.dp))
+                            Spacer(Modifier.height(AppLayout.SpacingMedium))
                             TextField(
                                 state = titleTemplateState,
                                 label = "请输入新标题，{{title}}=原标题",
-                                colors = appTextFieldColors(),
                                 useLabelAsPlaceholder = true,
-                                modifier = Modifier.fillMaxWidth(),
+                                modifier = Modifier.fillMaxWidth().padding(horizontal = AppLayout.ScreenHorizontal),
                             )
-                            Spacer(Modifier.height(12.dp))
+                            Spacer(Modifier.height(AppLayout.SpacingMedium))
                             TextField(
                                 state = bodyTemplateState,
                                 label = "请输入新正文，{{body}}=原正文",
-                                colors = appTextFieldColors(),
                                 useLabelAsPlaceholder = true,
-                                modifier = Modifier.fillMaxWidth(),
+                                modifier = Modifier.fillMaxWidth().padding(horizontal = AppLayout.ScreenHorizontal),
                             )
                         }
                         MiuixGroup("转发处理") {
@@ -450,13 +446,14 @@ fun RuleEditorScreen(
                                 text = "请先在「设置 → 转发平台配置」中完成平台配置",
                                 style = MiuixTheme.textStyles.footnote1,
                                 color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                                modifier = Modifier.padding(horizontal = AppLayout.SpacingLarge, vertical = AppLayout.SpacingSmall),
                             )
                         }
                     }
                 }
             }
 
+        }
         AppPickerSheet(
             show = showAppPicker,
             backdrop = backdrop,
